@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- A phone in the player's hand (blue button, or O on a keyboard) with the Sonex app: order food, groceries or a parcel, and a rider in blue brings it by bike in a few seconds. Riders also deliver to students around the campus. Works alone and online, where friends see the rider and the package.
 - Play online, first version: up to 20 players on the same Wi-Fi see each other walk and jump, with names, among the same students and guards. The server decides every position. Start it with `pnpm online`.
 - Choose who you are at the start: boy or girl, and your school. You start in your own residence and go to class at your own school.
 - Residences are closed by walls that cannot be climbed, with one main gate each, on the east side, and guards on duty. Boys: Mahelma 1 and 3. Girls: 2, 4 and 5. The guards chase you out of the wrong one.

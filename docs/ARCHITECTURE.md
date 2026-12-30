@@ -372,6 +372,7 @@ Commit format: `type(area): summary`, for example `fix(server): reject inputs wh
 | Code: `apps/`, `packages/shared`, `pipeline/`, `infra/`, `tests/` | **AGPL-3.0-or-later** | Anyone can use and modify it. Whoever runs a modified version online must offer its source to the players. |
 | Content: `assets/`, `packages/content`, `docs/` | **CC BY-SA 4.0** | Anyone can reuse it with credit, under the same licence. |
 | Map data: `packages/map`, OSM files in `pipeline/` | **ODbL 1.0** | Required by OpenStreetMap for databases derived from it. |
+| Name and logo "Sonex" | Not licensed | Belongs to the delivery service. A modified version must remove it (`packages/content/src/sonex.ts`, `apps/client/src/ui/phone.ts`). |
 | Name and logo "Pole Life" | Not licensed | A modified version must use another name. |
 
 ### Why AGPL for the code

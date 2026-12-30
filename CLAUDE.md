@@ -96,6 +96,7 @@ pnpm online                                  # build, then game + server on port
 pnpm dev                                     # client only, reloads on change
 pnpm typecheck && pnpm test                  # types, rules without a browser
 python tests/online/test_online.py           # two players, needs pnpm build
+python tests/online/test_sonex.py            # phone, orders and riders, needs pnpm build
 python tools/map/export.py                   # after any change of the map or an obstacle in web/
 cd web && python3 -m http.server 8000        # prototype
 pip install playwright && playwright install chromium
