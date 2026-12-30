@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- Choose who you are at the start: boy or girl, and your school. You start in your own residence and go to class at your own school.
+- Residences are closed by walls that cannot be climbed, with one main gate each and guards on duty. Boys: Mahelma 1 and 3. Girls: 2, 4 and 5. The guards chase you out of the wrong one.
+
 ### Changed
 - Three graphics levels: Light, Medium, Full. Picked automatically, can be changed in the pause menu or forced with `?q=low|mid|high`.
 - Much less graphics memory and far fewer triangles. If the device still drops the 3D view, the game saves, steps down one level and offers a restart.

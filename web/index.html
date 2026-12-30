@@ -25,11 +25,21 @@ canvas{display:block}[hidden]{display:none!important}
 .go{display:block;width:100%;min-height:56px;border-radius:14px;background:var(--hot);color:#fff;font:400 24px "Lilita One",Impact,sans-serif;box-shadow:0 5px 0 #b83708}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #b83708}
 .alt{display:block;width:100%;min-height:44px;background:none;text-decoration:underline;margin-top:8px}
+#who h2{font-size:28px}#who h3{font:400 18px "Lilita One",Impact,sans-serif;margin:12px 0 6px}
+.seg{display:flex;gap:8px;margin-top:10px}.seg button{flex:1}.seg button,#slist button{min-height:48px;border-radius:12px;background:#e6eaf2;border:3px solid transparent}
+#slist{display:grid;gap:6px}#slist button{display:flex;align-items:center;gap:10px;padding:0 12px;text-align:left;font-size:14px}#slist b{font:400 18px "Lilita One",Impact,sans-serif;width:76px}
+#who [aria-pressed=true]{background:#ffe3d6;border-color:var(--hot)}#who #lives{color:var(--ink);text-shadow:none;font-size:16px;margin:10px 0}
+#who{max-height:calc(100vh - 40px);overflow-y:auto;touch-action:pan-y}#who button{touch-action:manipulation}
+@media(max-height:800px){#title:has(#who:not([hidden]))>div:first-child{display:none}#title:has(#who:not([hidden])){justify-content:center;padding:14px 22px}#slist{grid-template-columns:1fr 1fr}#slist button{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;font-size:12px;line-height:1.2}}
 .card small{display:block;font-size:14px;margin-top:12px}
 </style>
 <canvas id="view"></canvas>
 <section id="title"><div><h1>Pole Life</h1><p>The real campus, five schools, three absences before you're out.</p></div>
-<div class="card"><button class="go" id="play" disabled>Loading campus…</button><button class="alt" id="fresh" hidden>Start over</button>
+<div class="card" id="who" hidden><h2>Who are you?</h2>
+<div class="seg" role="group" aria-label="Gender"><button data-k="g" data-v="m">Boy</button><button data-k="g" data-v="f">Girl</button></div>
+<div class="seg" id="hjrow" role="group" aria-label="Hair" hidden><button data-k="hj" data-v="0">Hair</button><button data-k="hj" data-v="1">Headscarf</button></div>
+<h3>Your school</h3><div id="slist" role="group" aria-label="School"></div><p id="lives" role="status"></p><button class="go" id="whogo">Start</button></div>
+<div class="card" id="tcard"><button class="go" id="play" disabled>Loading campus…</button><button class="alt" id="fresh" hidden>Start over</button>
 <button class="alt" id="mus">Tap for music</button><small id="help"></small><small>Map data © <a href="https://www.openstreetmap.org/copyright" style="color:inherit">OpenStreetMap contributors</a>. Heights: Copernicus DEM © DLR/Airbus, ESA. Vegetation and surroundings: modified Copernicus Sentinel data 2026.</small></div></section>
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 3px #000b,0 0 2px #000}
@@ -106,13 +116,20 @@ const DOORS=[
 {id:'ai',n:'ENSIA',at:[8,10]},{id:'math',n:'NHSM Math',at:[128,-8]},{id:'cyber',n:'ENSCS Cyber',at:[-196,-72]},{id:'nano',n:'ENSNN Nano',at:[222,-46]},{id:'auto',n:'ENSTSA',at:[-112,-6]},
 {id:'lib',n:'Main Library',at:[-139.6,-136.4]},{id:'aud',n:'Auditorium',at:[13,-150]},{id:'dorm',n:'Mahelma 1',at:[218,276]},{id:'resto',n:'Restaurant',at:[196,212]},{id:'dir',n:'Dorm Office',at:[206,262]},
 ...[[-75,236],[64,222],[-219,252],[-360,264],[352,194]].map((a,i)=>({id:'resto',key:'r'+i,n:'Restaurant',at:a})),
-...[[-56,302],[88,292],[-196,314],[-338,328],[380,254]].map((a,i)=>({id:'dorm',key:'d'+i,n:'Mahelma '+[3,2,4,5,6][i],at:a}))];
-const D={},door=id=>D[id];
+...[[-56,302],[88,292],[-196,314],[-338,328],[380,254]].map((a,i)=>({id:'dorm',key:'d'+i,n:'Mahelma '+[3,2,4,5,6][i],at:a})),
+...[[-566,54,5],[-425,41,4],[-285,26,3],[-142,12,2],[146,-16,6]].map(([a,b,n])=>({id:'dir',key:'o'+n,n:'Dorm Office',at:[206+a,262+b]}))];
+/* Residences: who lives where. 5 is for girls but nobody is sent there yet, 6 has no rule yet */
+const RES={1:{g:'m',key:'dorm',off:'dir',s:['cyber','auto','nano']},3:{g:'m',key:'d0',off:'o3',s:['math','ai']},2:{g:'f',key:'d1',off:'o2',s:['nano','auto','cyber']},4:{g:'f',key:'d2',off:'o4',s:['math','ai']},5:{g:'f',key:'d3',off:'o5',s:[]},6:{key:'d4',off:'o6',s:[]}};
+const SCHOOL={ai:'ENSIA',math:'NHSM',cyber:'ENSCS',nano:'ENSNN',auto:'ENSTSA'},SUBJ={ai:'Artificial intelligence',math:'Mathematics',cyber:'Cybersecurity',nano:'Nanoscience',auto:'Autonomous systems'};
+const liveIn=(g,sch)=>+Object.keys(RES).find(n=>RES[n].g==g&&RES[n].s.includes(sch));
+const D={},door=id=>D[id],mine=()=>RES[liveIn(S.g,S.sch)],home=()=>D[mine().key],school=()=>D[S.sch];
+const DM=CAMPUS.dm,dormAt=(x,z)=>{for(const d of DM)if(x>d.x0&&x<d.x1&&z>d.z0&&z<d.z1&&inP(d.p,x,z))return d};for(const d of DM){const X=d.p.map(a=>a[0]),Z=d.p.map(a=>a[1]);d.x0=Math.min(...X);d.x1=Math.max(...X);d.z0=Math.min(...Z);d.z1=Math.max(...Z)}
+const notFor=d=>d&&RES[d.n].g&&RES[d.n].g!=S.g; // a residence of the other gender
 /* spots used by missions */
-const SPOT={fight:[205,113],lawn:[-28,-150],ballAt:[272,247],gate:[22,-37]};for(const k in SPOT)SPOT[k]={x:SPOT[k][0]/2,z:SPOT[k][1]/2};
+const SPOT={fight:[205,113],lawn:[-28,-150],ballAt:[158,214],gate:[22,-37]};for(const k in SPOT)SPOT[k]={x:SPOT[k][0]/2,z:SPOT[k][1]/2};
 
 /* ---------- STATE ---------- */
-const fresh=()=>({day:0,t:465,abs:0,rep:0,m:0,done:[0,0],cash:200,it:[99,5,3],w:0,fac:{ai:50,math:50,cyber:50,nano:50,auto:50},ko:0,er:0});
+const fresh=()=>({g:'m',sch:'ai',hj:0,day:0,t:465,abs:0,rep:0,m:0,done:[0,0],cash:200,it:[99,5,3],w:0,fac:{ai:50,math:50,cyber:50,nano:50,auto:50},ko:0,er:0});
 let S=fresh(),mode='title',lock=null,tr=0,seen=0,hp=100,st=100,step=0,ring=0,raceT=0,combo=0,comboT=0,shake=0;
 const load=()=>{try{return JSON.parse(localStorage.getItem('polelife1'))}catch(e){return null}};
 const save=()=>{try{localStorage.setItem('polelife1',JSON.stringify(S))}catch(e){}};
@@ -239,11 +256,11 @@ let isGreen=()=>false;
  const len=Math.hypot(L,dy),pt=-Math.atan2(dy,L);for(const e of[-1,1]){const cx=(x0+x1)/2+nx*e*(w/2+.2),cz=(z0+z1)/2+nz*e*(w/2+.2),cy=(y0+y1)/2;ch.push([cx,cy,cz,.4,1.1,len+.5,ry,pt]);ra.push([cx,cy+1.35,cz,.1,.1,len,ry,pt]);for(const t of[.03,.5,.97])ra.push([x0+(x1-x0)*t+nx*e*(w/2+.2),y0+dy*t+.9,z0+(z1-z0)*t+nz*e*(w/2+.2),.1,1,.1,ry,0])}}
  inst(st,'#ece4d2',{far:300});inst(ch,'#d3c8b3',{far:300});inst(ra,'#e4e7e4',{far:160,sh:0})}
 // ---------- CLOTURE: low concrete base, white posts and metal grillage ----------
-{const P=[],Q=[],U=[],posts=[],rail=[];for(const[k,ax,az,bx,bz]of CAMPUS.f){const L=Math.hypot(bx-ax,bz-az)||1,nx=-(bz-az)/L*.14,nz=(bx-ax)/L*.14,ya=H(ax,az),yb=H(bx,bz),b=.55,h=k?2.7:2.4;
+{const P=[],Q=[],U=[],posts=[],rail=[];for(const[k,ax,az,bx,bz]of CAMPUS.f){const L=Math.hypot(bx-ax,bz-az)||1,nx=-(bz-az)/L*.14,nz=(bx-ax)/L*.14,ya=H(ax,az),yb=H(bx,bz),b=k?1.1:.6,h=k?4.1:3.4; // people are drawn large: 4.1 here is a 2.5 m wall next to them
  const quad=(O,e,f,lo,hi)=>O.push(ax+e*nx,ya+lo,az+e*nz,bx+e*nx,yb+lo,bz+e*nz,bx+f*nx,yb+hi,bz+f*nz,ax+e*nx,ya+lo,az+e*nz,bx+f*nx,yb+hi,bz+f*nz,ax+f*nx,ya+hi,az+f*nz);
  quad(P,-1,-1,-1.5,b);quad(P,1,1,-1.5,b);quad(P,-1,1,b,b);quad(Q,0,0,b,h);const u=L/.9,v=(h-b)/.9;U.push(0,0,u,0,u,v,0,0,u,v,0,v);
  for(const t of[0,.5]){const x=ax+(bx-ax)*t,z=az+(bz-az)*t;posts.push([x,H(x,z)+h/2+.05,z,.13,h+.1,.13,0,0])}const ry=Math.atan2(bx-ax,bz-az),pt=-Math.atan2(yb-ya,L);for(const y of[b+.12,h-.05])rail.push([(ax+bx)/2,(ya+yb)/2+y,(az+bz)/2,.07,.07,Math.hypot(L,yb-ya),ry,pt]);
- const p=[[ax+nx,az+nz],[bx+nx,bz+nz],[bx-nx,bz-nz],[ax-nx,az-nz]],X=p.map(a=>a[0]),Z=p.map(a=>a[1]);addSolid({p,thin:1,h,y:(ya+yb)/2,x0:Math.min(...X),x1:Math.max(...X),z0:Math.min(...Z),z1:Math.max(...Z)})}
+ const p=[[ax+nx,az+nz],[bx+nx,bz+nz],[bx-nx,bz-nz],[ax-nx,az-nz]],X=p.map(a=>a[0]),Z=p.map(a=>a[1]);addSolid({p,thin:1,h,climb:!k,seg:[ax,az,bx,bz],y:(ya+yb)/2,x0:Math.min(...X),x1:Math.max(...X),z0:Math.min(...Z),z1:Math.max(...Z)})}
  build(two('#ded5c4'),P,0,1);
  const mt=tex(128,128,g=>{g.clearRect(0,0,128,128);g.strokeStyle='#e9ecea';g.lineWidth=5;for(let i=0;i<128;i+=32){g.beginPath();g.moveTo(i+16,0);g.lineTo(i+16,128);g.stroke()}g.lineWidth=3.4;for(let i=0;i<128;i+=43){g.beginPath();g.moveTo(0,i+20);g.lineTo(128,i+20);g.stroke()}});mt.wrapS=mt.wrapT=T.RepeatWrapping;const f=build(new T.MeshLambertMaterial({map:mt,transparent:true,side:T.DoubleSide,depthWrite:false}),Q,U);f.receiveShadow=false;
  inst(posts,'#f3f3ee',{far:170,sh:0});inst(rail,'#e4e7e4',{far:170,sh:0})}
@@ -385,12 +402,12 @@ train=new T.Group();for(let i=-1;i<2;i++){box(3.2,3.4,17,'#f7f7f7',0,2.4,i*17.6,
 const RA=[60,-272],RB=[440,-96];
 // ---------- RESIDENCE GATES (same blueprint six times) ----------
 {const uy=Math.atan2(.9948,-.1015);for(const[n,kd,x,z,dr]of CAMPUS.e){const main=kd==2;const g=new T.Group();g.position.set(x,H(x,z),z);g.rotation.y=uy+(dr>0?0:Math.PI);sc.add(g); // local +z points out of the residence
- const post=(px,pz,w,h,d,c)=>{box(w,h+2,d,c,px,h/2-1,pz,g)};for(const e of[-1,1])post(e*3.4,0,main?.9:.45,main?4.6:2.9,main?.9:.45,'#f3efe6');
+ const post=(px,pz,w,h,d,c)=>{box(w,h+2,d,c,px,h/2-1,pz,g)};for(const e of[-1,1])post(e*3.4,0,main?.9:.45,main?5.2:4.1,main?.9:.45,'#f3efe6');
  const solidAt=(px,pz,w,d,h)=>{const c=Math.cos(g.rotation.y),q=Math.sin(g.rotation.y),p=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([a,b])=>{const X=px+a/2,Z=pz+b/2;return[x+X*c+Z*q,z-X*q+Z*c]}),X=p.map(a=>a[0]),Z=p.map(a=>a[1]);addSolid({p,thin:1,h,y:H(x,z),x0:Math.min(...X),x1:Math.max(...X),z0:Math.min(...Z),z1:Math.max(...Z)})};
- for(const e of[-1,1])solidAt(e*3.4,0,.9,.9,4);
- if(main){box(8.6,1.5,1.1,'#c0452f',0,5.2,0,g);for(const e of[1,-1]){const l=label('معالمة '+n+' · Mahelma '+n,'#c0452f',8,1.4);l.position.set(0,5.2,e*.57);if(e<0)l.rotation.y=Math.PI;g.add(l)}}
- for(const e of[-1,1]){const d=new T.Group();d.position.set(e*3,0,-.2);d.rotation.y=e*.25;for(let q=0;q<8;q++)box(.07,2.2,.07,'#e9ecea',0,1.2,-.15-q*.38,d,0);for(const y of[.2,2.2])box(.09,.09,2.9,'#e9ecea',0,y,-1.45,d,0);g.add(d)}
- if(kd){box(2.4,4.6,2.4,'#fbf7ec',5.4,1.3,-1.6,g);box(2.45,.9,2.45,'#3c6e96',5.4,2.2,-1.6,g);box(2.9,.3,2.9,'#98958a',5.4,3.7,-1.6,g);solidAt(5.4,-1.6,2.4,2.4,3.6);
+ for(const e of[-1,1])solidAt(e*3.4,0,.9,.9,4);if(!main)solidAt(0,0,6.6,.3,4.1);
+ if(main){box(8.6,1.5,1.1,'#c0452f',0,5.6,0,g);for(const e of[1,-1]){const l=label('معالمة '+n+' · Mahelma '+n,'#c0452f',8,1.4);l.position.set(0,5.6,e*.57);if(e<0)l.rotation.y=Math.PI;g.add(l)}}
+ for(const e of[-1,1]){const d=new T.Group();d.position.set(e*3,0,-.2);d.rotation.y=e*(main?.25:Math.PI/2);for(let q=0;q<8;q++)box(.07,3.4,.07,main?'#e9ecea':'#5d6b7a',0,1.8,-.15-q*.38,d,0);for(const y of[.2,1.8,3.4])box(.09,.09,2.9,'#e9ecea',0,y,-1.45,d,0);g.add(d)}
+ if(main){box(2.4,4.6,2.4,'#fbf7ec',5.4,1.3,-1.6,g);box(2.45,.9,2.45,'#3c6e96',5.4,2.2,-1.6,g);box(2.9,.3,2.9,'#98958a',5.4,3.7,-1.6,g);solidAt(5.4,-1.6,2.4,2.4,3.6);
   const a=box(.18,.18,5.4,'#d81f33',-2.7,3.1,-1.9,g);a.rotation.x=1.15;box(.4,1.2,.4,'#d81f33',-2.7,.6,.3,g)}bake(g)
 }}
 
@@ -423,7 +440,7 @@ const faceM={};function faceOf(sk,mood,v,fem){const k=[sk,mood,v,fem].join();ret
  S(1,fem?'#a84a48':dark(sk,.74));g.beginPath();g.moveTo(106,177);g.quadraticCurveTo(118,170,128,173);g.quadraticCurveTo(138,170,150,177);g.quadraticCurveTo(128,mood?186:194,106,177);g.fill();g.strokeStyle=X;g.lineWidth=2;g.beginPath();g.moveTo(105,177);g.quadraticCurveTo(128,mood?174:183,151,177);g.stroke()})}))}
 const handP=(sk,e)=>[part(sph(.088,12,9),sk,0,-.56,.01,.62,1.2,1.05),...[-.045,-.015,.015,.045].map((z,i)=>part(cyl(.022,.018,.11,7),sk,-e*.018,-.675+Math.abs(i-1.5)*.012,z*1.15+.01,1,1,1,0,-e*.3)),part(cyl(.023,.018,.1,7),sk,-e*.03,-.58,.095,1,1,1,-.6,0)];
 function person(kind,x,z,o={}){SEG=kind=='me'?1:SEG0; // the player is always close to the camera, so keep full detail
- const g=new T.Group(),k=o.size||1,sk=pick(SK),sch=o.sch||0,fem=!!o.scarf||(kind=='student'&&R()<.45),scf=o.scarf||(fem&&R()<.72?pick(['#d9cbb8','#2f3d57','#8a5560','#d6d6d0','#46564c','#6b4a3a']):0),raw=o.top||(sch?COL[sch]:'#55637d'),top=kind=='guard'?raw:mute(raw,kind=='me'?.12:kind=='bully'?.25:.38),leg=o.leg||pick(['#27334a','#33425e','#3a3a40','#4f4537','#2c2f33']),hair=pick(HR),shoe=pick(['#dcdcd6','#202227','#5a2f26']),J=dark(top,.72),st=kind=='guard'?'shirt':kind=='me'?'hoodie':fem?'tunic':pick(['jacket','hoodie','tee','jacket']),inner=pick(['#d8d5cc','#8e949c','#2c2f36']),bd=new T.Group();g.add(bd);
+ const g=new T.Group(),k=o.size||1,sk=pick(SK),sch=o.sch||0,fem=!!o.scarf||!!o.fem||(kind=='student'&&R()<.45),scf=o.scarf||(fem&&kind!='me'&&R()<.72?pick(['#d9cbb8','#2f3d57','#8a5560','#d6d6d0','#46564c','#6b4a3a']):0),raw=o.top||(sch?COL[sch]:'#55637d'),top=kind=='guard'?raw:mute(raw,kind=='me'?.12:kind=='bully'?.25:.38),leg=o.leg||pick(['#27334a','#33425e','#3a3a40','#4f4537','#2c2f33']),hair=pick(HR),shoe=pick(['#dcdcd6','#202227','#5a2f26']),J=dark(top,.72),st=kind=='guard'?'shirt':kind=='me'?'hoodie':fem?'tunic':pick(['jacket','hoodie','tee','jacket']),inner=pick(['#d8d5cc','#8e949c','#2c2f36']),bd=new T.Group();g.add(bd);
  const T0=[part(lat([[.02,-.12],[.3,-.12],[.325,0],[.3,.18],[.3,.32],[.36,.58],[.41,.82],[.385,.98],[.27,1.09],[.13,1.15],[.02,1.15]],22),top,0,0,0,1,1,.62),part(cyl(.115,.14,.26,14),sk,0,1.17,.01)];
  for(const e of[-1,1])T0.push(part(sph(.165,14,10),top,e*.36,.95,0,1,.95,.92));
  if(st=='jacket')T0.push(part(lat([[.05,.2],[.31,.24],[.368,.58],[.4,.84],[.2,1.09]],22),inner,0,0,.012,.42,1,.63),part(lat([[.17,1.05],[.2,1.12],[.165,1.19]],16),J,0,0,0,1,1,.9),part(bx(.035,.9,.03),J,-.15,.6,.235,1,1,1,-.06),part(bx(.035,.9,.03),J,.15,.6,.235,1,1,1,-.06));
@@ -448,20 +465,28 @@ function person(kind,x,z,o={}){SEG=kind=='me'?1:SEG0; // the player is always cl
  const legs=e=>{const a=bone([part(lat([[.02,.1],[.17,.07],[.195,-.08],[.175,-.38],[.135,-.72],[.02,-.8]],16),leg)],bd,e*.165,1.56,0),f=bone([part(lat([[.02,.06],[.13,.03],[.138,-.16],[.115,-.42],[.1,-.66],[.115,-.72],[.02,-.72]],16),leg),part(sph(.13,14,10),shoe,0,-.73,.06,.82,.62,1.75),part(sph(.11,12,8),shoe,0,-.68,-.05,.9,.8,.95),part(cyl(.14,.14,.045,18),shoe=='#dcdcd6'?'#f4f4f0':'#d9d6cc',0,-.8,.06,.8,1,1.7)],a,0,-.76,0);return[a,f]};
  const[la,lf]=arm(-1),[ra,rf]=arm(1),[ll,ls]=legs(-1),[rl,rs]=legs(1);
  g.scale.setScalar(k*.8);g.position.set(x,H(x,z),z);sc.add(g);
- const c={y:H(x,z),kind,sch,g,bd,tor,head,J:[la,lf,ra,rf,ll,ls,rl,rs],pz:new Float32Array(14),x,z,ry:R()*6,sp:0,ph:R()*6,hp:o.hp||4,max:o.hp||4,atk:0,mv:0,cd:1,hurt:0,down:0,stun:0,blk:0,kx:0,kz:0,home:{x,z},tx:x,tz:z,wait:R()*3,side:0,stuck:0,size:k,name:o.name,dmg:o.dmg||6,st:o.st||'wander',tag:o.tag,jh:0};
+ const c={y:H(x,z),kind,sch,fem,g,bd,tor,head,J:[la,lf,ra,rf,ll,ls,rl,rs],pz:new Float32Array(14),x,z,ry:R()*6,sp:0,ph:R()*6,hp:o.hp||4,max:o.hp||4,atk:0,mv:0,cd:1,hurt:0,down:0,stun:0,blk:0,kx:0,kz:0,home:{x,z},tx:x,tz:z,wait:R()*3,side:0,stuck:0,size:k,name:o.name,dmg:o.dmg||6,st:o.st||'wander',tag:o.tag,jh:0};
  if(kind!='me'){const b=new T.Mesh(new T.PlaneGeometry(1.5,.17),new T.MeshBasicMaterial({color:0xff3d4d}));b.position.y=3.75;b.visible=false;g.add(b);c.bar=b}
  if(o.name){const s=new T.Sprite(new T.SpriteMaterial({map:tex(256,64,q=>{q.font='900 40px Nunito,Arial';q.textAlign='center';q.lineWidth=9;q.strokeStyle='#14213a';q.strokeText(o.name,128,46);q.fillStyle='#fff';q.fillText(o.name,128,46)})}));s.scale.set(2.8,.7,1);s.position.y=4.15;g.add(s)}
  SEG=SEG0;people.push(c);return c}
 // speech bubbles
 const says=[];function say(c,t,d=2.2){if(c.bub){c.g.remove(c.bub.m);c.bub.m.material.map.dispose();c.bub.m.material.dispose();says.splice(says.indexOf(c.bub),1)}const m=new T.Sprite(new T.SpriteMaterial({depthTest:false,map:tex(512,112,g=>{g.font='900 38px Nunito,Arial';const w=Math.min(500,g.measureText(t).width+44);g.fillStyle='#fffdf6';g.strokeStyle='#14213a';g.lineWidth=5;const x=256-w/2;g.beginPath();g.moveTo(x+18,6);g.arcTo(x+w,6,x+w,84,18);g.arcTo(x+w,84,x,84,18);g.lineTo(272,84);g.lineTo(256,106);g.lineTo(242,84);g.arcTo(x,84,x,6,18);g.arcTo(x,6,x+w,6,18);g.closePath();g.fill();g.stroke();g.fillStyle='#14213a';g.textAlign='center';g.textBaseline='middle';g.fillText(t,256,47,470)})}));m.scale.set(6.4,1.4,1);m.position.y=4.7;m.renderOrder=9;c.g.add(m);c.bub={m,c,t:d};says.push(c.bub)}
-const me=person('me',D.d0.x,D.d0.z,{top:'#d9531e',leg:'#26324d',bag:'#14213a',hp:100});
+const ME={top:'#d9531e',leg:'#26324d',bag:'#14213a',hp:100},me=person('me',D.d0.x,D.d0.z,ME);
+// swap the player's body for the chosen one, keeping the same object everywhere else
+function dress(){const n=person('me',me.x,me.z,Object.assign({},ME,S.g=='f'?{fem:1,scarf:S.hj?'#2f3d57':0}:{}));people.splice(people.indexOf(n),1);sc.remove(me.g);me.g.traverse(m=>{if(m.isMesh&&m.geometry!=headG)m.geometry.dispose()});for(const k of['g','bd','tor','head','J','pz','fem'])me[k]=n[k];me.shw=undefined}
 const by=(id,s=4,o=2)=>[D[id].x+D[id].nx*o-D[id].nz*s,D[id].z+D[id].nz*o+D[id].nx*s];
 /* people stand on the ground at their own height: c.y */
 const amine=person('friend',...by('ai',6,3),{name:'Amine',top:'#19a866',st:'idle'}),yac=person('friend',SPOT.gate.x,SPOT.gate.z,{name:'Yacine',top:'#f2b01e',cap:'#d81f33',st:'idle'}),lina=person('friend',...by('lib',3,5),{name:'Lina',top:'#7a4fd6',scarf:'#f4d9c6',st:'idle'});
 const cop={top:'#1b2a49',leg:'#1b2a49',cap:'#1b2a49',angry:1};
 const guards=[person('guard',...by('dir',7,3),cop),person('guard',40,-6,cop),person('guard',-95,-30,cop)];
+// guards at every main gate. o points out of the gate
+const post=(d,s,f)=>{const x=d.g[0]+d.o[0]*f-d.o[1]*s,z=d.g[1]+d.o[1]*f+d.o[0]*s,c=person('guard',x,z,{...cop,st:'post'});c.dm=d.n;c.face=Math.atan2(d.o[0],d.o[1]);c.ry=c.face;c.rt=field(nearest(x,z));guards.push(c)};
+for(const d of DM){post(d,2.2,1.4);if(RES[d.n].s.length)post(d,-2.2,-1.6)}
+// paths inside a residence are only for the people who live there
+const ND=G.map(g=>{const d=dormAt(g[0],g[1]);return d?RES[d.n].g||0:0}),mayGo=(c,i)=>c.kind!='student'||!ND[i]||ND[i]==(c.fem?'f':'m');
 const CORE=G.map((g,i)=>i).filter(i=>Math.hypot((G[i][0]-10)/190,(G[i][1]-20)/170)<1);
 for(let i=0;i<30;i++){const n=pick(CORE);person('student',G[n][0]+R()*2,G[n][1]+R()*2,{sch:['ai','math','cyber','nano','auto'][i%5],bag:R()<.6?pick(['#14213a','#7a2230','#2c4a6e','#4b5a3a']):0}).node=n}
+for(const c of people)if(c.kind=='student'&&!mayGo(c,c.node)){const n=c.node=pick(CORE.filter(i=>!ND[i]));c.x=G[n][0];c.z=G[n][1];c.home={x:c.x,z:c.z}}
 const crew=(x,z,o={})=>person('bully',x,z,Object.assign({top:'#c21d30',leg:'#1d1d24',angry:1,hp:6,cap:R()<.5?'#1d1d24':0},o));
 for(const[x,z]of[[186,42],[190,46],[-196,28],[128,-166]])crew(x,z);
 /* ---------- THINGS TO USE: soda machines, bins to hide in, kiosk, bikes ---------- */
@@ -517,20 +542,20 @@ const rep=n=>{S.rep=Math.max(0,S.rep+n)};
 let q=null;const askQ=()=>{q.w=26-q.i*5;q.z=8+R()*(84-q.w);q.p=0;$('zone').style.left=q.z+'%';$('zone').style.width=q.w+'%';$('quiz').children[1].textContent=`Hit the button when the line is in the green. ${q.i+1} of 3.`};
 function goClass(i){mode='quiz';q={i:0,ok:0,c:i,v:70,p:0};$('quiz').hidden=false;askQ()}
 $('qok').onclick=()=>{if(!q)return;const ok=q.p>q.z-1&&q.p<q.z+q.w+1;q.ok+=ok;beep(ok?880:140,.12);q.i++;q.v+=30;if(q.i<3)return askQ();$('quiz').hidden=true;const n=q.ok,c=q.c;q=null;
- S.done[c]=1;rep(n*3);tr=0;S.cash+=n*50;fade(()=>{S.t=CLASSES[c]+CLASS_LEN;put(door('ai'));save();toast(['You slept. Still counts!','Survived the lecture','Good notes','Top of the class!'][n]+` +${n*3} respect, +${n*50} DA`);if(S.m==0)winM()})};
+ S.done[c]=1;rep(n*3);tr=0;S.cash+=n*50;fade(()=>{S.t=CLASSES[c]+CLASS_LEN;put(school());save();toast(['You slept. Still counts!','Survived the lecture','Good notes','Top of the class!'][n]+` +${n*3} respect, +${n*50} DA`);if(S.m==0)winM()})};
 
 /* ---------- MISSIONS ---------- */
 let foes=[];const RACE=Array.from({length:9},(_,i)=>{const a=(i+1)/9*6.283;return[-14+Math.sin(a)*80.5,-72.5+Math.cos(a)*55.5]});
 const spawn=(a)=>foes=a.map(([x,z,o])=>crew(x,z,Object.assign({st:'guardspot',tag:1},o)));
 const M=[
-{t:'First class',d:()=>S.done[0]&&S.t<800?'Next class is at 14:00. Explore until then.':'Get inside ENSIA. Doors open 45 min before class.',at:()=>door('ai')},
+{t:'First class',d:()=>S.done[0]&&S.t<800?'Next class is at 14:00. Explore until then.':`Get inside ${SCHOOL[S.sch]}. Doors open 45 min before class.`,at:()=>school()},
 {t:'Stolen notes',d:()=>['Find Amine in front of ENSIA.',`Beat the crew in the parking behind the math school. ${foes.filter(f=>!f.down).length} left.`,'Bring the notes back to Amine.'][step],at:()=>step==1?(foes.find(f=>!f.down)||amine):amine,
  use:()=>{if(step==0)talk('Amine',['The red crew took my algebra notes. The exam is this week!','They hang out in the parking behind the math school.',['You','I will ask nicely. Then I will not.']],()=>{step=1;spawn([[SPOT.fight.x-5,SPOT.fight.z],[SPOT.fight.x,SPOT.fight.z+2],[SPOT.fight.x+6,SPOT.fight.z]])});
   if(step==2)talk('Amine',['My notes! And only one page has ketchup on it.','You are a legend.'],winM)}},
 {t:'The oval lap',d:()=>step?`Ring ${ring+1} of ${RACE.length}. ${Math.ceil(raceT)} s left.`:'Yacine is waiting on the ring road, below ENSIA.',at:()=>step?{x:RACE[ring][0],z:RACE[ring][1]}:yac,
  use:()=>{if(!step)talk('Yacine',['Nobody runs the full oval in 65 seconds. Nobody.',['You','Start the timer.']],()=>{step=1;ring=0;raceT=65;toast('Go!')})}},
-{t:'Ball rescue',d:()=>['Lina has a plan. Meet her at the Library.','Take the ball from the residence security post.','Get the ball to the esplanade. Do not get caught!'][step],at:()=>[lina,SPOT.ballAt,SPOT.lawn][step],
- use:()=>{if(step==0)talk('Lina',['Security took our football. Again.','It is at the Mahelma 1 security post. Grab it and bring it back to the esplanade.',['You','What could go wrong?']],()=>{step=1});
+{t:'Ball rescue',d:()=>['Lina has a plan. Meet her at the Library.',`Take the ball from the guards at the ${home().n} gate.`,'Get the ball to the esplanade. Do not get caught!'][step],at:()=>[lina,SPOT.ballAt,SPOT.lawn][step],
+ use:()=>{if(step==0)talk('Lina',['Security took our football. Again.','The guards keep it at the gate of your own residence. Grab it and bring it back to the esplanade.',['You','What could go wrong?']],()=>{step=1});
   else if(step==1){step=2;tr=100;seen=0;toast('Run!');beep(700,.3)}else if(step==2){tr=0;winM()}}},
 {t:'The big match',d:()=>step?`Beat Moh and his crew. ${foes.filter(f=>!f.down).length} left.`:'Moh runs the red crew. He is on the red walkway between the Library and the Auditorium.',at:()=>step?(foes.find(f=>!f.down)||me):SPOT.lawn,
  use:()=>{if(!step)talk('Moh',['So you are the one who beat my boys.','This place is ours. This campus is ours.',['You','Bold words from a guy with nine absences.']],()=>{step=1;spawn([[SPOT.lawn.x+7,SPOT.lawn.z,{name:'Moh',hp:20,size:1.4,dmg:13,cap:'#ffd23c'}],[SPOT.lawn.x+10,SPOT.lawn.z-5],[SPOT.lawn.x+10,SPOT.lawn.z+5]])})}}];
@@ -548,8 +573,8 @@ function action(){ // the green button: whatever makes sense here
  if(me.ride)return['Get off',dismount];
  const m=M[S.m];if(m&&m.use&&!(S.m==1&&step==1)&&!(S.m==2&&step)&&!(S.m==4&&step)&&near(m.at(),S.m==4?9:3.4))return[S.m==3&&step?(step==1?'Take':'Drop it'):'Talk',m.use];
  if(E&&E.use&&near(E.at()))return[E.lab||'Give',E.use];
- if(near(door('ai'))){const i=CLASSES.findIndex((c,i)=>!S.done[i]&&S.t>=c-45&&S.t<c+30);if(i>=0)return['Class',()=>goClass(i)]}
- if(near(door('d0'))&&S.t>=1080)return['Sleep',sleep];
+ if(near(school())){const i=CLASSES.findIndex((c,i)=>!S.done[i]&&S.t>=c-45&&S.t<c+30);if(i>=0)return['Class',()=>goClass(i)]}
+ if(near(home())&&S.t>=1080)return['Sleep',sleep];
  const foe=grabbable();if(foe&&foe.st=='fight')return['Grab',grab];
  if(!E){const c=people.find(c=>c.err&&!c.inside&&near(c));if(c)return['Help',()=>startErrand(c)]}
  for(const u of USE)if(near(u,2.9)){
@@ -557,11 +582,11 @@ function action(){ // the green button: whatever makes sense here
   if(u.t=='soda'&&hp<100)return['50 DA',()=>{if(S.cash<50)return toast('Not enough money');S.cash-=50;hp=Math.min(100,hp+50);beep(700,.15,'triangle',.1);toast('Cold soda. +50 health')}];
   if(u.t=='shop')return['Shop',shop];if(u.t=='bike')return['Ride',()=>mountUp('bike',u)]}
  if(['resto','r0','r1','r2','r3','r4'].some(k=>near(D[k]))&&hp<100)return['Eat',()=>fade(()=>{hp=100;S.t+=20;toast('Lentils again. Health full!')})];
- if(near(door('dir'))&&S.abs>0)return['Excuse',()=>{if(S.rep<15)return toast('You need 15 respect for an excuse');rep(-15);S.abs--;save();toast('Absence excused. −15 respect')}];
+ if(near(D[mine().off])&&S.abs>0)return['Excuse',()=>{if(S.rep<15)return toast('You need 15 respect for an excuse');rep(-15);S.abs--;save();toast('Absence excused. −15 respect')}];
  const w=climbable();if(w)return['Climb',()=>{me.climb={t:0,a:{x:me.x,z:me.z},b:w};lock=null}];
  if(foe)return['Grab',grab]}
 function shop(){const buy=(i,n,c)=>()=>{if(S.cash<c)toast('Not enough money');else{S.cash-=c;S.it[i]+=n;save();beep(900,.12,'triangle',.1)}shop()};choice('Kiosk',`You have ${S.cash} DA. Eggs: ${S.it[1]}. Crackers: ${S.it[2]}.`,[['5 eggs, 100 DA',buy(1,5,100)],['3 crackers, 150 DA',buy(2,3,150)],['Leave',null,1]])}
-function sleep(){fade(()=>{S.day++;S.t=465;S.done=[0,0];hp=100;tr=0;lock=null;E=null;me.ride=0;put(door('d0'));if(!(S.m==0))failM();save();toast(`${DAYS[S.day%5]}, week ${1+(S.day/5|0)}`)})}
+function sleep(){fade(()=>{S.day++;S.t=465;S.done=[0,0];hp=100;tr=0;lock=null;E=null;me.ride=0;put(home());if(!(S.m==0))failM();save();toast(`${DAYS[S.day%5]}, week ${1+(S.day/5|0)}`)})}
 /* fighting */
 const foesNear=r=>people.filter(c=>c!=me&&c.kind!='friend'&&!c.down&&!c.inside&&!c.err&&dist(me,c)<r).sort((a,b)=>(a.st=='fight'?0:6)+dist(me,a)-(b.st=='fight'?0:6)-dist(me,b));
 const grabbable=()=>{const c=lock&&!lock.down&&lock.kind!='friend'?lock:foesNear(2.4)[0];return c&&c.kind!='guard'&&dist(c,me)<2.6*Math.max(1,c.size*.9)&&!me.grab?c:null};
@@ -591,9 +616,9 @@ function finish(){const c=me.grab;if(!c)return;const t=pick(['Forehead flick!','
 function hurtMe(d,c){if(mode!='play'||me.hide||me.held||me.climb)return;const f=Math.abs(((Math.atan2(c.x-me.x,c.z-me.z)-me.ry+9.4248)%6.2832)-Math.PI)<1.2;
  if(me.blk&&f){hp-=d*.15;beep(260,.08);pop(me.x+Math.sin(me.ry),me.y+2,me.z+Math.cos(me.ry),'#dfe6ef');c.cd=Math.max(c.cd,1.1)}else{hp-=d;me.hurt=.28;me.stun=.12;const a=Math.atan2(me.x-c.x,me.z-c.z);me.kx=Math.sin(a)*6;me.kz=Math.cos(a)*6;pop(me.x,me.y+2,me.z);beep(90,.15);if(!calm)shake=.22;letGo(.2);if(me.ride)dismount()}
  if(!lock)lock=c;
- if(hp<=0){hp=0;const f=S.m==1&&step==1||S.m==4;fade(()=>{hp=60;S.t+=120;tr=0;lock=null;E=null;me.ride=0;put(door('d0'));if(f)failM();people.forEach(p=>{if(p.st=='fight'){p.st='wander';p.node=null}});toast('Knocked out. You wake up at Mahelma 3')})}}
+ if(hp<=0){hp=0;const f=S.m==1&&step==1||S.m==4;fade(()=>{hp=60;S.t+=120;tr=0;lock=null;E=null;me.ride=0;put(home());if(f)failM();people.forEach(p=>{if(p.st=='fight'){p.st='wander';p.node=null}});toast(`Knocked out. You wake up at ${home().n}`)})}}
 function holdMe(c){me.held={c,n:0,t:2.8};letGo(0);if(me.ride)dismount();say(c,'Got you!');beep(140,.2)}
-function caught(){const lost=S.m==3&&step==2;me.held=null;letGo(0);fade(()=>{tr=0;lock=null;me.ride=0;put(door('dir'));S.t+=30;rep(-5);const f=Math.min(S.cash,100);S.cash-=f;S.it[1]=0;S.it[2]=0;if(lost)step=1;guards.forEach(g=>{g.x=g.home.x;g.z=g.home.z;g.node=null;g.yell=0});save();toast(`Busted! −5 respect, −${f} DA, eggs and crackers confiscated`)})}
+function caught(){const lost=S.m==3&&step==2;me.held=null;letGo(0);fade(()=>{tr=0;lock=null;me.ride=0;{const b=me.intr;if(b){put({x:b.g[0]+b.o[0]*7,z:b.g[1]+b.o[1]*7});me.safe=3;me.intr=null}else put(D[mine().off])}S.t+=30;rep(-5);const f=Math.min(S.cash,100);S.cash-=f;S.it[1]=0;S.it[2]=0;if(lost)step=1;guards.forEach(g=>{g.x=g.home.x;g.z=g.home.z;g.node=null;g.yell=0});save();toast(`Busted! −5 respect, −${f} DA, eggs and crackers confiscated`)})}
 /* talking to the person you lock on to */
 function social(t){const c=lock;if(!c||dist(c,me)>9)return;me.ry=Math.atan2(c.x-me.x,c.z-me.z);me.atk=.5;me.mv=t?9:8;
  if(c.kind=='guard'){if(t){trouble(30);say(c,'What did you say?!')}else if(tr>=75)say(c,'Too late for sorry.');else if(tr>0&&!(c.sorry>S.t)){c.sorry=S.t+25;if(R()<.65){tr=Math.max(0,tr-45);c.yell=0;say(c,'Fine. Last warning.')}else say(c,'Do I look stupid?')}else say(c,pick(['Move along.','Good morning.']));return}
@@ -624,7 +649,7 @@ function ride(dt,x,y,l){const bike=me.ride=='bike',top=bike?18:15;let v=me.v||0;
  me.v=v;me.sp=Math.abs(v);if(lookT<=0){let d=(me.ry+Math.PI-yaw)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;yaw+=d*Math.min(1,dt*3.6);pit+=(.27-pit)*Math.min(1,dt*2)}}
 function mountUp(t,u){if(mode!='play'||me.grab||me.held||me.hide||me.climb)return;if(me.ride)return dismount();lock=null;me.ride=t;me.v=Math.min(me.sp||3,8);me.sr=0;me.stun=0;if(u){me.bike=u;me.x=u.x;me.z=u.z;me.ry=u.g.rotation.y}beep(330,.08,'triangle',.08)}
 function dismount(){if(!me.ride)return;me.sr=0;if(me.ride=='bike'){me.bike.g.rotation.z=.16;me.bike.g.rotation.x=0;const u=me.bike,p={x:me.x+Math.cos(me.ry)*1.2,z:me.z-Math.sin(me.ry)*1.2,size:1};u.x=me.x;u.z=me.z;u.g.rotation.x=0;me.x=p.x;me.z=p.z;bump(me,.6)}me.ride=0;me.v=0}
-function climbable(){for(const o of cellOf(me.x,me.z))if(o.thin&&o.h>1.2&&o.h<3){const e=edge(o.p,me.x,me.z);if(e.d<1.5&&e.L>1){const nx=(e.x-me.x)/(e.d||1),nz=(e.z-me.z)/(e.d||1),x=e.x+nx*1.5,z=e.z+nz*1.5;if(!cellOf(x,z).some(q=>!q.low&&inP(q.p,x,z)))return{x,z}}}}
+function climbable(){for(const o of cellOf(me.x,me.z))if(o.climb){const e=edge(o.p,me.x,me.z);if(e.d<1.5&&e.L>1){const nx=(e.x-me.x)/(e.d||1),nz=(e.z-me.z)/(e.d||1),x=e.x+nx*1.5,z=e.z+nz*1.5;if(!cellOf(x,z).some(q=>!q.low&&inP(q.p,x,z)))return{x,z}}}}
 function jump(){if(me.jh>0||me.climb||me.held||me.hide||me.grab)return;me.vy=me.ride?8.5:8;me.jh=.01;beep(420,.07,'sine',.08)}
 function world(dt){ // returns false while normal movement is off
  if(me.jh>0){me.vy-=22*dt;me.jh+=me.vy*dt;if(me.jh<=0)me.jh=0}
@@ -633,11 +658,16 @@ function world(dt){ // returns false while normal movement is off
  if(me.grab){const c=me.grab;c.gt-=dt;const r=1.15*Math.max(1,c.size*.85);c.x=me.x+Math.sin(me.ry)*r;c.z=me.z+Math.cos(me.ry)*r;c.ry=me.ry+Math.PI;if(c.down)me.grab=null;else if(c.gt<0){letGo(.3);me.stun=.3;me.hurt=.2;c.cd=.5;beep(150,.1)}}
  me.safe=Math.max(0,(me.safe||0)-dt);let off=0;
  if(me.held){const h=me.held;h.t-=dt;$('mash').querySelector('i').style.width=Math.min(100,h.n/9*100)+'%';h.c.x=me.x-Math.sin(me.ry)*1.1;h.c.z=me.z-Math.cos(me.ry)*1.1;h.c.ry=me.ry;if(h.n>=9){me.held=null;me.safe=2;h.c.cd=2.6;h.c.stun=1.4;trouble(12);toast('You broke free. Run!')}else if(h.t<0)caught();off=1}
- if(me.climb){const c=me.climb;c.t+=dt*1.6;const t=Math.min(1,c.t);me.x=c.a.x+(c.b.x-c.a.x)*clamp((t-.35)*2.4,0,1);me.z=c.a.z+(c.b.z-c.a.z)*clamp((t-.35)*2.4,0,1);me.jh=Math.sin(Math.min(1,t)*Math.PI)*2.7;me.ry=Math.atan2(c.b.x-c.a.x,c.b.z-c.a.z);me.vy=0;if(t>=1){me.climb=null;me.jh=0}off=1}
+ if(me.climb){const c=me.climb;c.t+=dt*1.6;const t=Math.min(1,c.t);me.x=c.a.x+(c.b.x-c.a.x)*clamp((t-.35)*2.4,0,1);me.z=c.a.z+(c.b.z-c.a.z)*clamp((t-.35)*2.4,0,1);me.jh=Math.sin(Math.min(1,t)*Math.PI)*3.7;me.ry=Math.atan2(c.b.x-c.a.x,c.b.z-c.a.z);me.vy=0;if(t>=1){me.climb=null;me.jh=0}off=1}
  if(me.hide)off=1;
  errands(dt);
  if(off&&mode=='play'){me.sp=0;me.cd-=dt;if(tr>0){seen+=dt;tr=Math.max(0,tr-dt*(me.hide?26:0));if(!tr&&me.hide)toast('They gave up. You can get out')}for(const c of[...people])if(c!=me&&mode=='play')think(c,dt)}
  return !off}
+// residences: the wrong gender inside is chased by the guards of that gate until they catch you or you leave
+function dorms(){const d=dormAt(me.x,me.z),bad=notFor(d)?d:null;if(bad&&!me.intr&&!me.safe){toast(RES[bad.n].g=='f'?`Mahelma ${bad.n} is for girls. Get out!`:`Mahelma ${bad.n} is for boys. Get out!`);beep(700,.25);const c=guards.filter(c=>c.dm==bad.n).sort((a,b)=>dist(a,me)-dist(b,me))[0];if(c){c.yell=1;say(c,RES[bad.n].g=='f'?'Hey! Girls only!':'Hey! Boys only!')}}
+ me.intr=bad&&!me.safe?bad:null;if(me.intr&&!me.hide){tr=Math.max(tr,60);seen=0}}
+// a fast push must never carry the player through a wall
+function noTunnel(x0,z0){const x1=me.x,z1=me.z;if(me.climb||Math.hypot(x1-x0,z1-z0)>3)return;const sd=(a,b,c,d,e,f)=>(c-a)*(f-b)-(d-b)*(e-a);for(const o of cellOf(x0,z0))if(o.seg){const[a,b,c,d]=o.seg;if(sd(a,b,c,d,x0,z0)*sd(a,b,c,d,x1,z1)<0&&sd(x0,z0,x1,z1,a,b)*sd(x0,z0,x1,z1,c,d)<0){me.x=x0;me.z=z0;me.kx=me.kz=0;return}}}
 /* ---------- ERRANDS: small jobs from students with a blue mark ---------- */
 let errT=4;const qTex=tex(64,64,g=>{g.fillStyle='#19c3e8';g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(32,32,27,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.font='900 42px Nunito,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('!',32,35)});
 function errands(dt){errT-=dt;if(errT<0){errT=9;const L=people.filter(c=>c.err);if(L.length<3){const c=pick(people.filter(c=>c.kind=='student'&&!c.err&&!c.inside&&c.st=='wander'&&dist(c,me)>14&&S.fac[c.sch]>30)||[]);if(c){c.err=1;c.q=new T.Sprite(new T.SpriteMaterial({map:qTex}));c.q.scale.set(1.3,1.3,1);c.q.position.y=4.5;c.g.add(c.q)}}}
@@ -648,7 +678,7 @@ function startErrand(c){const clear=()=>{c.err=0;if(c.q)c.g.remove(c.q);c.q=null
  else if(k==1){talk(who,['A guy in red took my calculator and laughed.','Teach him some manners, please.'],()=>{clear();const n=G[pick(CORE.filter(i=>{const d=Math.hypot(G[i][0]-me.x,G[i][1]-me.z);return d>35&&d<80}))],f=crew(n[0],n[1],{tag:1,st:'guardspot',hp:6});E={t:'Calculator justice',foe:f,d:()=>'Beat the guy who took the calculator.',at:()=>f,win:()=>pay(250)};routeT=0})}
  else{const n=G[pick(CORE.filter(i=>{const d=Math.hypot(G[i][0]-me.x,G[i][1]-me.z);return d>40&&d<110}))],p={x:n[0],z:n[1]};talk(who,['I dropped my student card somewhere on the path.','No card, no restaurant. I am starving!'],()=>{clear();E={t:'Lost card',d:()=>'Find the student card.',at:()=>p,pick:()=>pay(150)};routeT=0})}}
 /* ---------- STATUS SCREEN ---------- */
-const menu=()=>{if(mode!='play')return;mode='menu';$('menu').hidden=false;const N={ai:'ENSIA',math:'NHSM',cyber:'ENSCS',nano:'ENSNN',auto:'ENSTSA'};$('mbody').innerHTML=`<h3>You</h3><ul><li>${S.cash} DA, ${S.rep} respect, ${S.abs} of ${MAX_ABS} absences</li><li>${S.ko} fights won, ${S.er} errands done</li><li>Slingshot, ${S.it[1]} eggs, ${S.it[2]} crackers</li></ul><h3>What each school thinks of you</h3>${Object.keys(N).map(k=>`<div class="fb"><span>${N[k]}</span><div><i style="width:${S.fac[k]}%;background:${COL[k]}"></i></div><b>${Math.round(S.fac[k])}</b></div>`).join('')}<p>Below 25, their students attack you on sight. Greet people and run errands to go up.</p><h3>Missions</h3><ul>${M.map((m,i)=>`<li>${m.t}: ${i<S.m?'done':i==S.m?'now':'locked'}</li>`).join('')}</ul><h3>Graphics</h3><p>Changing this restarts the game. Progress is saved.</p><div class="gq">${TIERS.map((t,i)=>`<button data-q="${i}"${i==Q?' class="on"':''}>${['Light','Medium','Full'][i]}</button>`).join('')}</div><h3>How to play</h3><ul><li>Lock: aim at someone. Then greet, taunt or fight.</li><li>Punch: tap for combos, hold for a heavy hit that breaks blocks.</li><li>Grab: then hit, throw, or finish a weak enemy.</li><li>Trouble ring: yellow is a warning, orange means guards grab you, red means busted on touch.</li><li>Lose guards by hiding in green bins, climbing fences or throwing crackers.</li></ul>`};
+const menu=()=>{if(mode!='play')return;mode='menu';$('menu').hidden=false;const N={ai:'ENSIA',math:'NHSM',cyber:'ENSCS',nano:'ENSNN',auto:'ENSTSA'};$('mbody').innerHTML=`<h3>You</h3><ul><li>${S.g=='f'?'Girl':'Boy'}, ${SCHOOL[S.sch]}, lives in ${home().n}</li><li>${S.cash} DA, ${S.rep} respect, ${S.abs} of ${MAX_ABS} absences</li><li>${S.ko} fights won, ${S.er} errands done</li><li>Slingshot, ${S.it[1]} eggs, ${S.it[2]} crackers</li></ul><h3>What each school thinks of you</h3>${Object.keys(N).map(k=>`<div class="fb"><span>${N[k]}</span><div><i style="width:${S.fac[k]}%;background:${COL[k]}"></i></div><b>${Math.round(S.fac[k])}</b></div>`).join('')}<p>Below 25, their students attack you on sight. Greet people and run errands to go up.</p><h3>Missions</h3><ul>${M.map((m,i)=>`<li>${m.t}: ${i<S.m?'done':i==S.m?'now':'locked'}</li>`).join('')}</ul><h3>Graphics</h3><p>Changing this restarts the game. Progress is saved.</p><div class="gq">${TIERS.map((t,i)=>`<button data-q="${i}"${i==Q?' class="on"':''}>${['Light','Medium','Full'][i]}</button>`).join('')}</div><h3>How to play</h3><ul><li>Lock: aim at someone. Then greet, taunt or fight.</li><li>Punch: tap for combos, hold for a heavy hit that breaks blocks.</li><li>Grab: then hit, throw, or finish a weak enemy.</li><li>Trouble ring: yellow is a warning, orange means guards grab you, red means busted on touch.</li><li>Lose guards by hiding in green bins, climbing the campus fence or throwing crackers.</li><li>Residences have walls and one guarded gate. Mahelma 1 and 3 are for boys; 2, 4 and 5 are for girls. Guards chase you out of the wrong one.</li></ul>`};
 $('mbody').onclick=e=>{const b=e.target.closest('[data-q]');if(!b||+b.dataset.q==Q)return;setTier(+b.dataset.q);save();location.href=location.pathname};
 $('mclose').onclick=()=>{$('menu').hidden=true;mode='play'};$('pause').onclick=menu;
 
@@ -696,11 +726,13 @@ function think(c,dt){
  if(c.kind=='guard'){
   if(bang&&Math.hypot(bang.x-c.x,bang.z-c.z)<45){if(Math.hypot(bang.x-c.x,bang.z-c.z)>3)go(c,bang.x,bang.z,6.5,dt);return}
   if(sees&&d<26&&tr>0)seen=0;
-  if(sees&&d<14&&inClass()&&!attended()&&tr<45){trouble(50-tr);say(c,'Why are you not in class?')}
-  if(tr>=40&&sees){if(!c.yell){c.yell=1;say(c,pick(['Stop right there!','You! Come here!','Student card, now!']))}
+  if(!c.dm&&sees&&d<14&&inClass()&&!attended()&&tr<45){trouble(50-tr);say(c,'Why are you not in class?')}
+  const intr=me.intr&&c.dm==me.intr.n&&!me.hide&&d<90;
+  if(tr>=40&&(sees||intr)){if(!c.yell){c.yell=1;say(c,pick(['Stop right there!','You! Come here!','Student card, now!']))}
    go(c,me.x,me.z,c.cd>0?1:GUARD_SPEED+(tr>=75?1.6:0),dt);if(d<1.8&&c.cd<=0&&mode=='play'&&!me.held&&!me.safe&&me.jh<1){if(tr>=75)caught();else holdMe(c)}return}
   if(tr>0&&sees&&d<16){if(!c.yell){c.yell=1;say(c,pick(['Hey, calm down!','I am watching you.','No trouble here.']))}if(d>5)go(c,me.x,me.z,3.6,dt);else turn(c,Math.atan2(me.x-c.x,me.z-c.z),dt*6);return}
-  if(tr<=0)c.yell=0}
+  if(tr<=0)c.yell=0;
+  if(c.st=='post'){const h=Math.hypot(c.x-c.home.x,c.z-c.home.z);if(h<1){turn(c,c.face,dt*4);c.node=null}else if(h<9)go(c,c.home.x,c.home.z,4.5,dt);else{if(c.node==null)c.node=nearest(c.x,c.z);const n=G[c.node];if(Math.hypot(c.x-n[0],c.z-n[1])<2)c.node=hop(c.rt,c.node);go(c,G[c.node][0],G[c.node][1],5,dt)}return}}
  if(c.kind=='bully'&&c.st!='fight'&&d<(c.tag?10:7)&&!me.hide&&(c.tag?1:S.m>0)){c.st='fight';c.cd=.6;say(c,pick(['What are you looking at?','Wrong place, my friend.','Look who is here!','Your lunch money. Now.']));if(!lock)lock=c}
  if(c.kind=='student'&&c.st=='wander'&&!c.inside&&S.fac[c.sch]<25&&d<6&&R()<dt*.25){c.st='fight';c.cd=.7;say(c,'You messed with our school!')}
  if(c.st=='idle'){if(d<9)turn(c,Math.atan2(me.x-c.x,me.z-c.z),dt*5);return}
@@ -719,7 +751,7 @@ function think(c,dt){
  if(c.kind=='bully'){if(c.wait>0){c.wait-=dt;return}go(c,c.tx,c.tz,3,dt);c.tm=(c.tm||0)+dt;if(Math.hypot(c.x-c.tx,c.z-c.tz)<1.5||c.tm>8){c.tm=0;c.wait=R()*4;c.tx=c.home.x+R()*14-7;c.tz=c.home.z+R()*12-6}return}
  // students and guards stroll along the real paths
  if(c.wait>0){c.wait-=dt;return}if(c.node==null)c.node=nearest(c.x,c.z);const n=G[c.node];go(c,n[0]+(c.off||(c.off=R()*2-1)),n[1]+c.off,3.2,dt);c.tm=(c.tm||0)+dt;
- if(Math.hypot(c.x-n[0],c.z-n[1])<2.2||c.tm>12){c.tm=0;let o=n[2].filter(i=>i!=c.last);if(!o.length)o=n[2];let m=pick(o);const far=c.kind=='guard'?Math.hypot(n[0]-c.home.x,n[1]-c.home.z)>40:Math.hypot((n[0]-10)/190,(n[1]-20)/170)>1;if(far){const h=c.kind=='guard'?c.home:{x:10,z:0};m=n[2].reduce((a,b)=>Math.hypot(G[b][0]-h.x,G[b][1]-h.z)<Math.hypot(G[a][0]-h.x,G[a][1]-h.z)?b:a)}c.last=c.node;c.node=m;if(R()<.06)c.wait=R()*5}}
+ if(Math.hypot(c.x-n[0],c.z-n[1])<2.2||c.tm>12){c.tm=0;let o=n[2].filter(i=>i!=c.last&&mayGo(c,i));if(!o.length)o=n[2];let m=pick(o);const far=c.kind=='guard'?Math.hypot(n[0]-c.home.x,n[1]-c.home.z)>40:Math.hypot((n[0]-10)/190,(n[1]-20)/170)>1;if(far){const h=c.kind=='guard'?c.home:{x:10,z:0};m=n[2].reduce((a,b)=>Math.hypot(G[b][0]-h.x,G[b][1]-h.z)<Math.hypot(G[a][0]-h.x,G[a][1]-h.z)?b:a)}c.last=c.node;c.node=m;if(R()<.06)c.wait=R()*5}}
 // joints: 0 L arm, 1 L elbow, 2 R arm, 3 R elbow, 4 L leg, 5 L knee, 6 R leg, 7 R knee, 8 torso pitch, 9 torso twist, 10 head, 11 lift, 12 body pitch, 13 arm spread
 const PZ=new Float32Array(14);
 function pose(c,dt){
@@ -753,7 +785,7 @@ function pose(c,dt){
  if(c.bar){const b=c.bar;b.visible=!c.down&&c.hp<c.max;if(b.visible){b.scale.x=Math.max(.02,c.hp/c.max);b.rotation.y=yaw-c.ry}}}
 function sim(dt){
  S.t+=dt*MIN_PER_SEC;
- CLASSES.forEach((k,i)=>{if(!S.done[i]&&S.t>=k+30){S.done[i]=2;S.abs++;save();beep(120,.4,'sawtooth');if(S.abs>=MAX_ABS)panel('Excluded!',`${MAX_ABS} absences. The module is gone and so is your semester. Your missions are kept.`,'Retake the semester',()=>{S=Object.assign(fresh(),{m:S.m,cash:S.cash,it:S.it,fac:S.fac});tr=0;failM();put(door('d0'));save()});else toast(`Absence ${S.abs} of ${MAX_ABS}`)}});
+ CLASSES.forEach((k,i)=>{if(!S.done[i]&&S.t>=k+30){S.done[i]=2;S.abs++;save();beep(120,.4,'sawtooth');if(S.abs>=MAX_ABS)panel('Excluded!',`${MAX_ABS} absences. The module is gone and so is your semester. Your missions are kept.`,'Retake the semester',()=>{S=Object.assign(fresh(),{g:S.g,sch:S.sch,hj:S.hj,m:S.m,cash:S.cash,it:S.it,fac:S.fac});tr=0;failM();put(home());save()});else toast(`Absence ${S.abs} of ${MAX_ABS}`)}});
  if(mode!='play')return;if(S.t>=1380)return sleep();
  if(!world(dt))return; // hiding, being held, climbing, riding timers
  let x=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0)+jx,y=(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0)+jy,l=Math.hypot(x,y);me.sp=0;me.cd-=dt;comboT-=dt;me.stun=Math.max(0,me.stun-dt);if(me.stun)l=0;const L=lock&&!lock.down&&!me.ride?lock:null;
@@ -790,7 +822,7 @@ $('bigx').onclick=()=>{$('big').hidden=true;mode='play'};
 const set=(e,v)=>{if(e.textContent!==v)e.textContent=v};const ck=$('clock');ck.innerHTML='<b style="font-weight:400"></b><span></span>';
 function hud(){const t=S.t|0;set(ck.children[0],`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);set(ck.children[1],`${DAYS[S.day%5]}, week ${1+(S.day/5|0)}`);
  set($('cash').children[0],`${S.cash} DA`);set($('cash').children[1],S.abs?`Absences ${S.abs}/${MAX_ABS}`:'');
- const m=M[S.m],p=goalAt();set($('goal').children[0],E?E.t:m?m.t:'Free roam');set($('goal').children[1],p?`${E?E.d():m.d()} (${Math.round(dist(me,p))} m)`:S.t>=1080?'Go to Mahelma 3 to sleep.':'Class at 09:00 and 14:00. The rest is up to you.');
+ const m=M[S.m],p=goalAt();set($('goal').children[0],E?E.t:m?m.t:'Free roam');set($('goal').children[1],p?`${E?E.d():m.d()} (${Math.round(dist(me,p))} m)`:S.t>=1080?`Go to ${home().n} to sleep.`:'Class at 09:00 and 14:00. The rest is up to you.');
  buttons();drawMap()}
 const TOPC=new T.Color(.36,.6,.86),C1=new T.Color,SKY=[[0,0x18244a],[360,0x26386b],[440,0xffb98a],[520,0xb4d3e6],[1020,0xb4d3e6],[1130,0xff9d6b],[1230,0x26346b],[1440,0x18244a]].map(a=>[a[0],new T.Color(a[1])]);
 function light(){const t=mode=='title'?640:S.t;let i=0;while(i<SKY.length-2&&SKY[i+1][0]<t)i++;const a=SKY[i],b=SKY[i+1];C1.copy(a[1]).lerp(b[1],clamp((t-a[0])/(b[0]-a[0]),0,1));sc.background=C1;sc.fog.color.copy(C1);
@@ -803,16 +835,16 @@ function camera(dt){if(mode=='title'){const a=calm?.5:performance.now()/22000+.3
  cd+=(want-cd)*(want<cd?1:Math.min(1,dt*4));camY+=(me.y-camY)*Math.min(1,dt*10);if(Math.abs(camY-me.y)>4)camY=me.y;cp.set(me.x+sx*cd,camY+2.2+sy*cd,me.z+sz*cd);cp.y=Math.max(cp.y,H(cp.x,cp.z)+.6);cam.position.copy(cp);cam.lookAt(me.x-Math.cos(yaw)*-.5,camY+2.3,me.z-Math.sin(yaw)*.5);if(shake>0){shake-=dt;cam.position.x+=(R()-.5)*.3;cam.position.y+=(R()-.5)*.3}}
 // where to start: the door, or the nearest point of the path where the camera has room behind the player. Returns [x, z, camera angle]
 const openSpot=(p,yaw0)=>{const room=(x,z,b)=>{for(let d=.6;d<9.4;d+=.4)if(wallAt(x+Math.sin(b)*d*.976,H(x,z)+2.2+.218*d,z+Math.cos(b)*d*.976))return 0;return 1};
- for(const c of[[p.x,p.z],...G.filter(g=>Math.hypot(g[0]-p.x,g[1]-p.z)<45).sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z))])for(let i=0;i<24;i++){const b=yaw0+(i%2?1:-1)*Math.ceil(i/2)*.2618;if(room(c[0],c[1],b))return[c[0],c[1],b]}return[p.x,p.z,yaw0]};
+ for(const c of[[p.x,p.z],...G.filter(g=>Math.hypot(g[0]-p.x,g[1]-p.z)<60&&dormAt(g[0],g[1])==dormAt(p.x,p.z)).sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z))])for(let i=0;i<24;i++){const b=yaw0+(i%2?1:-1)*Math.ceil(i/2)*.2618;if(room(c[0],c[1],b))return[c[0],c[1],b]}return[p.x,p.z,yaw0]};
 let vw=0,vh=0,last=performance.now();
 let ql=0,qs=0,qn=0;const QL=[()=>rd.setPixelRatio(PR=Math.max(.8,PR*.8)),()=>{sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}for(const c of CH)c.far*=.7;rd.setPixelRatio(PR=Math.max(.8,PR*.85))},()=>{sun.castShadow=false;rd.setPixelRatio(PR=Math.max(.7,PR*.85))}];
 const quality=ms=>{if(mode!='play'||ql>=QL.length||ms>400)return;qs+=ms;if(++qn>=90){if(qs/qn>34){QL[ql++]();vw=0}qs=qn=0}};
 let fn=0;function frame(now){if(mode=='lost')return;requestAnimationFrame(frame);quality(now-last);const dt=clamp((now-last)/1000,0,.05);last=now;tickAll(dt)}
 function tickAll(dt){
  if(innerWidth!=vw||innerHeight!=vh){vw=innerWidth;vh=innerHeight;rd.setSize(vw,vh,false);cam.aspect=vw/vh;cam.fov=vw<vh?68:58;cam.updateProjectionMatrix()}
- if(mode=='play')sim(dt);else if(mode=='title')for(const c of[...people])if(c!=me&&c.kind=='student')think(c,dt);
+ const x0=me.x,z0=me.z,was=mode;if(mode=='play')sim(dt);else if(mode=='title')for(const c of[...people])if(c!=me&&c.kind=='student')think(c,dt);
  if(q){q.p+=q.v*dt;if(q.p>100||q.p<0){q.v*=-1;q.p=clamp(q.p,0,100)}$('pin').style.left=q.p+'%'}
- for(const c of people)pose(c,dt);things(dt);
+ for(const c of people)pose(c,dt);if(was=='play'){noTunnel(x0,z0);if(mode=='play')dorms()}things(dt);
  for(let i=pops.length;i--;){const p=pops[i];p.t-=dt;p.vy-=20*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;if(p.t<0){sc.remove(p.m);pops.splice(i,1)}}
  const m=mode!='title'&&M[S.m];beam.visible=!!(m||E)&&mode!='title';if(beam.visible){const p=goalAt();beam.material.color.set(E?0x19c3e8:0xff5a1f);beam.position.set(p.x,H(p.x,p.z)+12,p.z);beam.material.opacity=clamp((dist(me,p)-5)/40,0,.36)}
  ringM.visible=S.m==2&&step==1;if(ringM.visible){const r=RACE[ring];ringM.position.set(r[0],H(r[0],r[1])+2.4,r[1]);ringM.rotation.y+=dt*2}
@@ -824,11 +856,15 @@ function tickAll(dt){
 $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();if(mode=='lost')return;if(mode!='title')save();mode='lost';const down=!document.hidden&&Q>0;if(down)setTier(Q-1);
  for(const i of['talk','quiz','menu','big','title'])$(i).hidden=true;$('panel').hidden=false;$('panel').children[0].textContent='Graphics stopped';$('panel').children[1].textContent='This device ran out of room for the 3D view. '+(down?'The game will restart with lighter graphics.':'Close other apps and tabs, then restart.')+' Your progress is saved.';$('opts').innerHTML='';const b=document.createElement('button');b.className='go';b.textContent='Restart';b.onclick=()=>location.reload();$('opts').append(b)});
 /* ---------- START ---------- */
-function begin(d){S=Object.assign(fresh(),d||{});{const d=D.d0;const[x,z,a]=openSpot({x:d.x+d.nx*4,z:d.z+d.nz*4},Math.atan2(.9948,-.1015));put({x,z});yaw=a;me.ry=yaw+Math.PI;pit=.22;tilt=.22;camY=H(me.x,me.z)}routeT=0;mode='play';stopMusic();$('title').hidden=true;$('hud').hidden=false;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}
- if(!d)talk('You',['First day on campus. My room is in Mahelma 3, class is at 09:00 at ENSIA.','Three absences and I am excluded. Follow the orange line on the map.']);save()}
-function boot(d){const sv=(d&&d.S)||load();const ok=sv&&(sv.m||sv.day||sv.t>470);$('play').disabled=false;$('play').textContent=ok?'Continue':'Play';$('fresh').hidden=!ok;$('play').onclick=()=>begin(ok?sv:null);$('fresh').onclick=()=>begin(null)}
+function begin(d,p){S=Object.assign(fresh(),p||{},d||{});{dress();const d=home(),e=DM.find(e=>e.n==liveIn(S.g,S.sch));SPOT.ballAt.x=e.g[0]-e.o[0]*8;SPOT.ballAt.z=e.g[1]-e.o[1]*8;const[x,z,a]=openSpot({x:d.x+d.nx*4,z:d.z+d.nz*4},Math.atan2(.9948,-.1015));put({x,z});yaw=a;me.ry=yaw+Math.PI;pit=.22;tilt=.22;camY=H(me.x,me.z)}routeT=0;mode='play';stopMusic();$('title').hidden=true;$('hud').hidden=false;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}
+ if(!d)talk('You',['First day on campus. My room is in '+home().n+', class is at 09:00 at '+SCHOOL[S.sch]+'.','Three absences and I am excluded. Follow the orange line on the map.']);save()}
+function boot(d){const sv=(d&&d.S)||load();const ok=sv&&(sv.m||sv.day||sv.t>470);$('play').disabled=false;$('play').textContent=ok?'Continue':'Play';$('fresh').hidden=!ok;$('play').onclick=()=>ok?(sv.g?begin(sv):who(sv)):who(null);$('fresh').onclick=()=>who(null)}
+// who are you? decides the body, the school and the residence. An older save keeps its progress
+function who(sv){const p={g:'m',sch:'ai',hj:0},draw=()=>{for(const b of $('who').querySelectorAll('[data-k]'))b.setAttribute('aria-pressed',String(p[b.dataset.k])==b.dataset.v);$('hjrow').hidden=p.g!='f';$('lives').textContent=`You will live in Mahelma ${liveIn(p.g,p.sch)}.`};
+ $('slist').innerHTML=Object.keys(SCHOOL).map(k=>`<button data-k="sch" data-v="${k}"><b>${SCHOOL[k]}</b>${SUBJ[k]}</button>`).join('');$('tcard').hidden=true;$('who').hidden=false;
+ $('who').onclick=e=>{const b=e.target.closest('[data-k]');if(b){p[b.dataset.k]=b.dataset.k=='hj'?+b.dataset.v:b.dataset.v;draw()}};$('whogo').onclick=()=>begin(sv?Object.assign(sv,p):null,p);draw()}
 const h=window.claude?.hot;h?.snapshot?.(()=>({S}));h?.ready?h.ready(boot):boot(h?.data??{});
-window.game={Q,joy(a,b){jx=a;jy=b},shot(x,z,y,X,Z,Y){const v=me.g.visible;me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);cull();rd.render(sc,cam);rd.render(sc,cam);me.g.visible=v},quiet(){rd.render=()=>{}},closeup(x,z,y,X,Z,Y){me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);window.requestAnimationFrame=()=>0;rd.render(sc,cam);rd.render(sc,cam)},music,info:()=>rd.info.render,get tr(){return tr},set tr(v){tr=v},get lock(){return lock},set lock(v){lock=v},get E(){return E},USE,grab,doA,doP,doJ,fire,social,startErrand,mountUp,top(){sky.visible=false;for(const c of CH)c.q.visible=true;sc.fog.far=9e3;sc.fog.near=8e3;cam.position.set(20,560,8.1);cam.up.set(0,0,-1);cam.fov=48;cam.updateProjectionMatrix();cam.lookAt(20,0,8);rd.render(sc,cam)},H,D,G,solid,inP,SPOT,RACE,bigMap,people,wallAt,setYaw(y,p){yaw=y;pit=p??pit},get S(){return S},me,people,M,tick:tickAll,strike,action,door,get mode(){return mode},get step(){return step},get foes(){return foes},get hp(){return hp},set hp(v){hp=v}};
+window.game={DM,RES,dormAt,home,school,Q,joy(a,b){jx=a;jy=b},shot(x,z,y,X,Z,Y){const v=me.g.visible;me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);cull();rd.render(sc,cam);rd.render(sc,cam);me.g.visible=v},quiet(){rd.render=()=>{}},closeup(x,z,y,X,Z,Y){me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);window.requestAnimationFrame=()=>0;rd.render(sc,cam);rd.render(sc,cam)},music,info:()=>rd.info.render,get tr(){return tr},set tr(v){tr=v},get lock(){return lock},set lock(v){lock=v},get E(){return E},USE,grab,doA,doP,doJ,fire,social,startErrand,mountUp,top(){sky.visible=false;for(const c of CH)c.q.visible=true;sc.fog.far=9e3;sc.fog.near=8e3;cam.position.set(20,560,8.1);cam.up.set(0,0,-1);cam.fov=48;cam.updateProjectionMatrix();cam.lookAt(20,0,8);rd.render(sc,cam)},H,D,G,solid,inP,SPOT,RACE,bigMap,people,wallAt,setYaw(y,p){yaw=y;pit=p??pit},get S(){return S},me,people,M,tick:tickAll,strike,action,door,get mode(){return mode},get step(){return step},get foes(){return foes},get hp(){return hp},set hp(v){hp=v}};
 requestAnimationFrame(frame);
 }}
 </script></body></html>

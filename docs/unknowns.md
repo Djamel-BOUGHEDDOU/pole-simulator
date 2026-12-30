@@ -11,3 +11,7 @@ Things the game shows, or leaves out, without proof.
 - **Large flagpole near the Auditorium.** Seen in a photo, exact position unknown, so it is not in the game.
 - **Flags on the other schools.** Only ENSTSA and ENSCS have one in the photos.
 - **The two eastern ENSNN blocks.** A deduction, to confirm.
+- **Residence walls.** The owner says each residence is walled with one guarded entry. The exact line, look and height are guesses: drawn as a 2.5 m wall next to a person. To measure.
+- **Which gate is the real entry.** The west gate next to the restaurant is used for all six. To confirm.
+- **Walls between the schools.** Not in OpenStreetMap, so not in the game. A photo or a sketch is needed.
+- **Mahelma 6.** Boys, girls or both is not known, so anyone may enter.
