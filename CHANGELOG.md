@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Frames per second and ping under the small map. Tap for details, hide it from the pause menu.
+- An inspector on the computer that runs the server, at `/inspector`: ping, frames and data of each phone, what the server spends its time on, and which step of opening the game is slow on which phone. Closed to everybody else.
+- A fourth graphics level, "Very light", for old phones.
 - Your own look: height, skin, glasses, hair or headscarf, hats, top, trousers, shoes and backpack, in 12 colours, with the real character shown while you choose. Change it at the start or from the pause menu. Friends online see it at once.
 - A username online instead of a real name, with a dice that proposes one. Two players never have the same one.
 - Loup-Garou between the Auditorium and the Main Library. Sit down with the students, alone or with online friends: 2 wolves, a Salvateur, a Chasseur and 4 villagers. A student animator stands in the middle and says, in French and aloud, who closes and opens their eyes; your screen goes dark when your eyes are closed. Computer students fill the empty seats.
@@ -13,8 +16,11 @@
 - Low walls between the schools, which the player can hop over.
 
 ### Changed
+- Lighter: about 40% fewer things to draw in the same view, for the same picture. Scenery is merged after the first picture, each person is one body instead of many parts, and what is behind the camera is skipped.
+- The first download went from about 2 MB to 0.7 MB.
+- When a device is slow, the game lightens itself step by step (shadows, distance, sharpness) instead of only lowering the resolution.
 - The game now lives in `apps/`, `packages/` and `tools/` (TypeScript, Vite, pnpm). `web/` stays as the reference until the split is finished.
-- Three graphics levels: Light, Medium, Full. Picked automatically, can be changed in the pause menu or forced with `?q=low|mid|high`.
+- Graphics levels: Very light, Light, Medium, Full. Picked automatically, can be changed in the pause menu or forced with `?q=lite|low|mid|high`.
 - Much less graphics memory and far fewer triangles. If the device still drops the 3D view, the game saves, steps down one level and offers a restart.
 - The game starts where the camera has room behind the player.
 - Look closer to photos: sloping Library, school towers, rectorate tower, dome, stone promenade, kerbs, terraces, curved benches, flags.
