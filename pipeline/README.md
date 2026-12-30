@@ -9,6 +9,7 @@ curl -o cop.tif https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_1
 
 python extract.py        # osm/m.osm -> campus.json (footprints, roads, walking graph)
 python terrain.py        # campus.json + cop.tif + NDVI -> ../web/campus.js
+python dorm_walls.py    # closes the walls round the six residences in ../web/campus.js, once after terrain.py
 python town.py           # osm2/ + cop.tif + Sentinel image -> ../web/town.js
 ```
 
