@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Voice between players who are close, online only: heard within about 20 m, louder when closer, cut off beyond 25 m, at most 8 voices at once. The microphone is off until you choose "Hold to talk" or "Always on". Hear nobody, mute one player, mute everybody around you, report. A green sign and the name show who is speaking. Nothing is recorded: the sound goes straight from phone to phone.
+- `pnpm online` also opens an https address, because phones only give the microphone there. The phone warns once about the home-made certificate.
+- The inspector lists voice reports and can remove a player from the voice chat.
 - Frames per second and ping under the small map. Tap for details, hide it from the pause menu.
 - An inspector on the computer that runs the server, at `/inspector`: ping, frames and data of each phone, what the server spends its time on, and which step of opening the game is slow on which phone. Closed to everybody else.
 - A fourth graphics level, "Very light", for old phones.
@@ -26,6 +29,9 @@
 - Look closer to photos: sloping Library, school towers, rectorate tower, dome, stone promenade, kerbs, terraces, curved benches, flags.
 
 ### Known problems
+- Voice has only been tried with a pretend microphone on one computer, not on real phones. Without a relay server, two phones on different mobile networks may not hear each other.
+- Phones that hear each other connect directly, so they know each other's network address. The plan for a public version is a voice server (LiveKit) and accounts.
+- A muted player can still hear you.
 - Usernames are not checked for insults.
 - Loup-Garou: the animator's voice depends on the French voice installed on the phone, and has not been heard on a real phone yet.
 - Online has no missions, fights, skateboard, bike or residence rules yet, and people walk through each other.

@@ -100,6 +100,7 @@ python tests/online/test_sonex.py            # phone, orders and riders, needs p
 python tests/online/test_wolf.py              # Loup-Garou alone and with two players, needs pnpm build
 python tests/online/test_avatar.py            # looks and usernames, needs pnpm build
 python tests/online/test_perf.py              # FPS display, graphics levels, inspector, needs pnpm build
+python tests/online/test_voice.py             # voices of two players, needs pnpm build. GPU=1 is faster, for every test
 python tools/map/export.py                   # after any change of the map or an obstacle in web/
 cd web && python3 -m http.server 8000        # prototype
 pip install playwright && playwright install chromium
