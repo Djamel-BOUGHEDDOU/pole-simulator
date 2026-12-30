@@ -9,6 +9,7 @@
     "online": "pnpm build && pnpm --filter @pole/server start",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --dir tests/unit",
+    "logs": "node --import ./apps/server/node_modules/tsx/dist/loader.mjs apps/server/src/logs.ts",
     "wishes": "node --disable-warning=ExperimentalWarning --import ./apps/server/node_modules/tsx/dist/loader.mjs apps/server/src/feedback/cli.ts"
   },
   "devDependencies": {
