@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Getting on a campus bike while playing alone froze the picture, on every phone. Found in the log of the first evening online.
+
 ## v0.3.0
 
 First version online for everybody, at polesimulator.online.

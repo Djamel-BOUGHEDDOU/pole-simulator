@@ -16,8 +16,8 @@ Offline: set THREE_JS to a local copy of three.min.js r128.
 import os,sys,pathlib
 from playwright.sync_api import sync_playwright
 PAGE=(os.environ.get('TARGET') or (pathlib.Path(__file__).resolve().parents[2]/'web'/'index.html').as_uri())+('?q='+os.environ['QUALITY'] if os.environ.get('QUALITY') else '')
-PARTS=sys.argv[1:] or ['missions','mechanics','dorms']
-assert set(PARTS)<={'missions','mechanics','dorms'},PARTS
+PARTS=sys.argv[1:] or ['missions','mechanics','dorms','riding']
+assert set(PARTS)<={'missions','mechanics','dorms','riding'},PARTS
 LOCAL=os.environ.get('THREE_JS')
 DOORS=r'''()=>{const G=game,o={};for(const k in G.D){const d=G.D[k];const q=G.solid.filter(s=>!s.low&&G.inP(s.p,d.x,d.z));if(q.length)o[k]=q.map(s=>s.b.e)}for(const k in G.SPOT){const d=G.SPOT[k];if(G.solid.some(s=>!s.low&&G.inP(s.p,d.x,d.z)))o[k]=1}G.RACE.forEach((r,i)=>{if(G.solid.some(s=>!s.low&&G.inP(s.p,r[0],r[1])))o['race'+i]=1});return o}'''
 MISSIONS=r'''async()=>{const G=game,o=[],w=ms=>new Promise(r=>setTimeout(r,ms));const go=p=>{G.me.x=p.x;G.me.z=p.z};
@@ -74,6 +74,10 @@ with sync_playwright() as p:
         t=[x for x in g.evaluate(ROADS) if x[0].startswith('TOWER') or 'building ai' in x[0] or 'building math' in x[0] or 'building cyber' in x[0] or 'building nano' in x[0] or 'building auto' in x[0]]
         check('no school or tower on a road',not t,t);check('no page error (2)',not g.errs,g.errs)
         print('size',o['tris'],'triangles',o['calls'],'draw calls')
+    if 'riding' in PARTS:
+        # every campus bike: get on, ride, get off, then a real picture, which also moves everybody
+        g=start(b);r=g.evaluate('''async()=>{const G=game,m=G.me,out=[];for(const u of G.USE.filter(u=>u.t=='bike')){let a;for(let k=0;k<8&&!(a&&a[0]=='Ride');k++){m.x=u.x+Math.sin(k*.8)*2.5;m.z=u.z+Math.cos(k*.8)*2.5;G.lock=null;a=G.action()}if(!a||a[0]!='Ride'){out.push([a&&a[0]]);continue}a[1]();const on=m.ride,x=m.x,z=m.z;await new Promise(r=>setTimeout(r,250));G.joy(0,-1);await new Promise(r=>setTimeout(r,700));G.joy(0,0);const far=Math.hypot(m.x-x,m.z-z);G.mountUp('bike');await new Promise(r=>setTimeout(r,250));out.push([on,far>1,!m.ride])}return out}''')
+        check('each campus bike can be ridden',len(r)==5 and all(x==['bike',True,True] for x in r),r);check('no page error (5)',not g.errs,g.errs[:2]);g.context.close()
     if 'dorms' in PARTS:
         LIVE={('m','ai'):3,('m','math'):3,('m','cyber'):1,('m','auto'):1,('m','nano'):1,('f','ai'):4,('f','math'):4,('f','cyber'):2,('f','auto'):2,('f','nano'):2}
         WHERE="()=>[game.S.g,game.S.sch,(game.dormAt(game.me.x,game.me.z)||{}).n,game.me.fem,game.home().n,game.M[0].d()]"
