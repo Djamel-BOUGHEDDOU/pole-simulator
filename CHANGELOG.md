@@ -4,7 +4,8 @@
 
 ### Added
 - Choose who you are at the start: boy or girl, and your school. You start in your own residence and go to class at your own school.
-- Residences are closed by walls that cannot be climbed, with one main gate each and guards on duty. Boys: Mahelma 1 and 3. Girls: 2, 4 and 5. The guards chase you out of the wrong one.
+- Residences are closed by walls that cannot be climbed, with one main gate each, on the east side, and guards on duty. Boys: Mahelma 1 and 3. Girls: 2, 4 and 5. The guards chase you out of the wrong one.
+- Low walls between the schools, which the player can hop over.
 
 ### Changed
 - Three graphics levels: Light, Medium, Full. Picked automatically, can be changed in the pause menu or forced with `?q=low|mid|high`.

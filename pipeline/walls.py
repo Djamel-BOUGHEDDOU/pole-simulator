@@ -1,5 +1,5 @@
-# Last step: closed walls round the six residences. Changes ../web/campus.js in place, run it once after terrain.py.
-#   f kind 1: residence walls    e: gates [residence, kind (2 main and open, 1 or 0 closed), x, z, side]
+# Last step: closed walls round the six residences, low walls between the schools. Changes ../web/campus.js in place, run it once after terrain.py.
+#   f kind 1: residence walls, kind 2: low walls between schools    e: gates [residence, kind (2 main and open, 1 or 0 closed), x, z, side]
 #   dm: residences {n number, p wall outline, g main gate [x, z], o direction out of the gate}
 #   g: the walking graph goes in and out through the main gate only
 import json,math,re
@@ -7,7 +7,7 @@ from shapely.geometry import Polygon,LineString,Point
 from shapely.ops import unary_union
 F='../web/campus.js';T=open(F,encoding='utf-8').read();i=T.index('const CAMPUS=');HEAD=T[:i];D=json.loads(T[i+13:].rstrip().rstrip(';'))
 if 'dm' in D:raise SystemExit('already done: run terrain.py first')
-HEAD=HEAD.replace(' */',', dm residences (dorm_walls.py) */')
+HEAD=HEAD.replace(' */',', dm residences (walls.py) */')
 U=(.9948,-.1015);V=(.1015,.9948)
 R0=[(-366,242),(-225,229),(-85,214),(58,200),(200,188),(346,172)];NUM=[5,4,3,2,1,6]
 W=[((148+a-200)/2,(277+b-188)/2) for a,b in R0]
@@ -32,7 +32,8 @@ for o,n in zip(W,NUM):
     p=next(g for g in(p.geoms if hasattr(p,'geoms') else [p]) if g.contains(c) or g.distance(c)<1)
     p=Polygon(p.buffer(-1,join_style=2).buffer(1,join_style=2).exterior).simplify(.25)
     ring=LineString(p.exterior.coords)
-    want=[(at(o,0,-28.5),2,-1),(at(o,65.4,-27.5),0,1)]+([] if n==6 else [(at(o,0,0),1,-1),(at(o,65.4,0),1,1)])
+    # the entrance is the east gate
+    want=[(at(o,0,-28.5),0,-1),(at(o,65.4,-27.5),2,1)]+([] if n==6 else [(at(o,0,0),1,-1),(at(o,65.4,0),1,1)])
     gap=[]
     for g,kd,dr in want:
         s=LineString([(g[0]-U[0]*9,g[1]-U[1]*9),(g[0]+U[0]*5,g[1]+U[1]*5)]);h=ring.intersection(s)
@@ -48,10 +49,30 @@ for o,n in zip(W,NUM):
             for j in range(k):
                 e=[a[m]+(b[m]-a[m])*(j+t)/k for t in(0,1) for m in(0,1)]
                 if L>.05 and not builds.contains(LineString([e[:2],e[2:]])):walls.append([1]+[round(q,2) for q in e])
-    dms.append({'n':n,'p':[[round(x,2),round(z,2)] for x,z in p.exterior.coords[:-1]],'g':main,'o':[-U[0],-U[1]]})
-D['f']=[w for w in D['f'] if w[0]==0]+walls;D['e']=gates;D['dm']=dms
+    dms.append({'n':n,'p':[[round(x,2),round(z,2)] for x,z in p.exterior.coords[:-1]],'g':main,'o':[U[0],U[1]]})
+# low walls on both sides of the four passages between neighbouring schools: ENSCS | ENSTSA | ENSIA | NHSM | ENSNN
+low=[];roads=[(LineString(q['p']),q['w'],q) for q in D['r'] if len(q['p'])>1]
+for ga,gb in(((-83,-10),(-115,40)),((-23,10),(-30,62)),((37,-3),(62,62)),((83,-27),(135,45))):
+    gl=LineString([ga,gb]);gd=((gb[0]-ga[0])/gl.length,(gb[1]-ga[1])/gl.length);own=[];wide=0
+    for l,w,q in roads:
+        for a,b in zip(q['p'],q['p'][1:]):
+            L=math.dist(a,b);s=LineString([a,b]) if L else None
+            if s and abs((b[0]-a[0])*gd[0]+(b[1]-a[1])*gd[1])/L>.88 and s.interpolate(.5,normalized=True).distance(gl)<9:own.append(s);wide=max(wide,w)
+    U0=unary_union(own);ends=U0.buffer(wide/2+1.25,cap_style=2,join_style=2)
+    stop=unary_union([LineString([a,b]).buffer(w/2+1.6) for l,w,q in roads for a,b in zip(q['p'],q['p'][1:]) if a!=b and LineString([a,b]).distance(U0)<12 and not any(LineString([a,b]).equals(s) for s in own)]+[LineString([s[:2],s[3:5]]).buffer(s[6]/2+1.5) for s in D['s']])
+    cap=unary_union([Point(c).buffer(wide/2+1) for s in own for c in s.coords if sum(Point(c).distance(k)<.1 for k in own)<2])
+    line=ends.boundary.difference(U0.buffer(wide/2+1.15)).difference(cap)   # nothing across the passage
+    line=line.difference(stop).difference(builds.buffer(.35))
+    for l in(line.geoms if hasattr(line,'geoms') else [line]):
+        if l.length<4:continue
+        c=list(l.simplify(.1).coords)
+        for a,b in zip(c,c[1:]):
+            L=math.dist(a,b);k=max(1,round(L/3))
+            for j in range(k):low.append([2]+[round(a[m]+(b[m]-a[m])*(j+t)/k,2) for t in(0,1) for m in(0,1)])
+    print('passage',ga,'length',round(U0.length),'width',wide,'pieces so far',len(low))
+D['f']=[w for w in D['f'] if w[0]==0]+walls+low;D['e']=gates;D['dm']=dms
 # nothing grows in a wall or in the main gate
-WL=unary_union([LineString([w[1:3],w[3:5]]) for w in walls]);GP=unary_union([Point(d['g']).buffer(5) for d in dms])
+WL=unary_union([LineString([w[1:3],w[3:5]]) for w in walls+low]);GP=unary_union([Point(d['g']).buffer(5) for d in dms])
 for k in('t','pl','hd','c'):
     m=len(D[k]);D[k]=[q for q in D[k] if WL.distance(Point(q[:2]))>(2.4 if k=='c' else 1) and not GP.contains(Point(q[:2]))];print(k,'removed',m-len(D[k]))
 # walking graph: join the two inner streets by the footpath with stairs, then cut everything that crosses a wall
@@ -80,7 +101,7 @@ for (ra,rb),n in zip(R0,NUM):
     pts.sort();ks=[node(*c) for _,c in pts if not builds.contains(Point(c))]
     for a,b in zip(ks,ks[1:]):
         if a!=b:A[a].add(b);A[b].add(a)
-OPEN={tuple(d['g']):Point(d['g']).buffer(3) for d in dms};BAR=unary_union([LineString(d['p']+d['p'][:1]) for d in dms]).difference(unary_union(list(OPEN.values())))
+OPEN={tuple(d['g']):Point(d['g']).buffer(3) for d in dms};BAR=unary_union([LineString(d['p']+d['p'][:1]) for d in dms]).difference(unary_union(list(OPEN.values()))).union(unary_union([LineString([w[1:3],w[3:5]]) for w in low]))
 cutn=0
 for i in range(len(P)):
     for j in list(A[i]):

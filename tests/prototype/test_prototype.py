@@ -86,6 +86,8 @@ with sync_playwright() as p:
         g.evaluate("game.S.g='f'");v=g.evaluate(VISIT,2);check('girl in Mahelma 2: welcome',v['trouble']==0,v);v=g.evaluate(VISIT,3);check('girl in Mahelma 3: chased',v['trouble']>=60 and v['held'],v)
         g.context.close();g=start(b)
         w=g.evaluate(WALLS);check('residence walls have no hole',not w['leak'],w['leak']);check('door reachable from the gate',not w['door'],w['door']);check('residence walls cannot be climbed',not w['climb'],w['climb'][:5]);check('nobody runs through a wall',w['tunnel']==0,f"{w['tunnel']} of {w['runs']}")
+        w=g.evaluate("()=>[game.DM.every(d=>d.o[0]>.9),(()=>{const w=CAMPUS.f.filter(w=>w[0]==2);let hop=0,n=0;for(let i=0;i<w.length;i+=6){const a=w[i],m=game.me;m.x=(a[1]+a[3])/2+.9;m.z=(a[2]+a[4])/2+.3;game.lock=null;const q=game.action();n++;if(q&&q[0]=='Climb')hop++}return[w.length,hop,n]})(),['ai','math','cyber','nano','auto'].map(k=>{const p=game.pathLen(game.home(),game.D[k]);return Math.round(p)})]")
+        check('entrance gates are on the east side',w[0]);check('low walls between schools can be hopped over',w[1][0]>60 and w[1][1]>w[1][2]*.6,w[1]);check('every school can be reached on foot',all(p<1000 for p in w[2]),w[2])
         check('no page error (4)',not g.errs,g.errs)
     b.close()
 sys.exit(1 if bad else 0)

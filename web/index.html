@@ -118,7 +118,7 @@ const DOORS=[
 ...[[-75,236],[64,222],[-219,252],[-360,264],[352,194]].map((a,i)=>({id:'resto',key:'r'+i,n:'Restaurant',at:a})),
 ...[[-56,302],[88,292],[-196,314],[-338,328],[380,254]].map((a,i)=>({id:'dorm',key:'d'+i,n:'Mahelma '+[3,2,4,5,6][i],at:a})),
 ...[[-566,54,5],[-425,41,4],[-285,26,3],[-142,12,2],[146,-16,6]].map(([a,b,n])=>({id:'dir',key:'o'+n,n:'Dorm Office',at:[206+a,262+b]}))];
-/* Residences: who lives where. 5 is for girls but nobody is sent there yet, 6 has no rule yet */
+/* Residences: who lives where. 5 is for girls but nobody is sent there yet, 6 is for foreign students, nobody is sent there and anyone may enter */
 const RES={1:{g:'m',key:'dorm',off:'dir',s:['cyber','auto','nano']},3:{g:'m',key:'d0',off:'o3',s:['math','ai']},2:{g:'f',key:'d1',off:'o2',s:['nano','auto','cyber']},4:{g:'f',key:'d2',off:'o4',s:['math','ai']},5:{g:'f',key:'d3',off:'o5',s:[]},6:{key:'d4',off:'o6',s:[]}};
 const SCHOOL={ai:'ENSIA',math:'NHSM',cyber:'ENSCS',nano:'ENSNN',auto:'ENSTSA'},SUBJ={ai:'Artificial intelligence',math:'Mathematics',cyber:'Cybersecurity',nano:'Nanoscience',auto:'Autonomous systems'};
 const liveIn=(g,sch)=>+Object.keys(RES).find(n=>RES[n].g==g&&RES[n].s.includes(sch));
@@ -256,11 +256,11 @@ let isGreen=()=>false;
  const len=Math.hypot(L,dy),pt=-Math.atan2(dy,L);for(const e of[-1,1]){const cx=(x0+x1)/2+nx*e*(w/2+.2),cz=(z0+z1)/2+nz*e*(w/2+.2),cy=(y0+y1)/2;ch.push([cx,cy,cz,.4,1.1,len+.5,ry,pt]);ra.push([cx,cy+1.35,cz,.1,.1,len,ry,pt]);for(const t of[.03,.5,.97])ra.push([x0+(x1-x0)*t+nx*e*(w/2+.2),y0+dy*t+.9,z0+(z1-z0)*t+nz*e*(w/2+.2),.1,1,.1,ry,0])}}
  inst(st,'#ece4d2',{far:300});inst(ch,'#d3c8b3',{far:300});inst(ra,'#e4e7e4',{far:160,sh:0})}
 // ---------- CLOTURE: low concrete base, white posts and metal grillage ----------
-{const P=[],Q=[],U=[],posts=[],rail=[];for(const[k,ax,az,bx,bz]of CAMPUS.f){const L=Math.hypot(bx-ax,bz-az)||1,nx=-(bz-az)/L*.14,nz=(bx-ax)/L*.14,ya=H(ax,az),yb=H(bx,bz),b=k?1.1:.6,h=k?4.1:3.4; // people are drawn large: 4.1 here is a 2.5 m wall next to them
+{const P=[],Q=[],U=[],posts=[],rail=[];for(const[k,ax,az,bx,bz]of CAMPUS.f){const L=Math.hypot(bx-ax,bz-az)||1,nx=-(bz-az)/L*.14,nz=(bx-ax)/L*.14,ya=H(ax,az),yb=H(bx,bz),low=k==2,b=low?1.6:k?1.1:.6,h=low?1.6:k?4.1:3.4; // people are drawn large: next to them 4.1 is a 2.5 m wall and 1.6 a 1 m wall
  const quad=(O,e,f,lo,hi)=>O.push(ax+e*nx,ya+lo,az+e*nz,bx+e*nx,yb+lo,bz+e*nz,bx+f*nx,yb+hi,bz+f*nz,ax+e*nx,ya+lo,az+e*nz,bx+f*nx,yb+hi,bz+f*nz,ax+f*nx,ya+hi,az+f*nz);
- quad(P,-1,-1,-1.5,b);quad(P,1,1,-1.5,b);quad(P,-1,1,b,b);quad(Q,0,0,b,h);const u=L/.9,v=(h-b)/.9;U.push(0,0,u,0,u,v,0,0,u,v,0,v);
- for(const t of[0,.5]){const x=ax+(bx-ax)*t,z=az+(bz-az)*t;posts.push([x,H(x,z)+h/2+.05,z,.13,h+.1,.13,0,0])}const ry=Math.atan2(bx-ax,bz-az),pt=-Math.atan2(yb-ya,L);for(const y of[b+.12,h-.05])rail.push([(ax+bx)/2,(ya+yb)/2+y,(az+bz)/2,.07,.07,Math.hypot(L,yb-ya),ry,pt]);
- const p=[[ax+nx,az+nz],[bx+nx,bz+nz],[bx-nx,bz-nz],[ax-nx,az-nz]],X=p.map(a=>a[0]),Z=p.map(a=>a[1]);addSolid({p,thin:1,h,climb:!k,seg:[ax,az,bx,bz],y:(ya+yb)/2,x0:Math.min(...X),x1:Math.max(...X),z0:Math.min(...Z),z1:Math.max(...Z)})}
+ quad(P,-1,-1,-1.5,b);quad(P,1,1,-1.5,b);quad(P,-1,1,b,b);if(!low){quad(Q,0,0,b,h);const u=L/.9,v=(h-b)/.9;U.push(0,0,u,0,u,v,0,0,u,v,0,v);
+ for(const t of[0,.5]){const x=ax+(bx-ax)*t,z=az+(bz-az)*t;posts.push([x,H(x,z)+h/2+.05,z,.13,h+.1,.13,0,0])}const ry=Math.atan2(bx-ax,bz-az),pt=-Math.atan2(yb-ya,L);for(const y of[b+.12,h-.05])rail.push([(ax+bx)/2,(ya+yb)/2+y,(az+bz)/2,.07,.07,Math.hypot(L,yb-ya),ry,pt])}
+ const p=[[ax+nx,az+nz],[bx+nx,bz+nz],[bx-nx,bz-nz],[ax-nx,az-nz]],X=p.map(a=>a[0]),Z=p.map(a=>a[1]);addSolid({p,thin:1,h,climb:k!=1,seg:[ax,az,bx,bz],y:(ya+yb)/2,x0:Math.min(...X),x1:Math.max(...X),z0:Math.min(...Z),z1:Math.max(...Z)})}
  build(two('#ded5c4'),P,0,1);
  const mt=tex(128,128,g=>{g.clearRect(0,0,128,128);g.strokeStyle='#e9ecea';g.lineWidth=5;for(let i=0;i<128;i+=32){g.beginPath();g.moveTo(i+16,0);g.lineTo(i+16,128);g.stroke()}g.lineWidth=3.4;for(let i=0;i<128;i+=43){g.beginPath();g.moveTo(0,i+20);g.lineTo(128,i+20);g.stroke()}});mt.wrapS=mt.wrapT=T.RepeatWrapping;const f=build(new T.MeshLambertMaterial({map:mt,transparent:true,side:T.DoubleSide,depthWrite:false}),Q,U);f.receiveShadow=false;
  inst(posts,'#f3f3ee',{far:170,sh:0});inst(rail,'#e4e7e4',{far:170,sh:0})}
@@ -649,7 +649,7 @@ function ride(dt,x,y,l){const bike=me.ride=='bike',top=bike?18:15;let v=me.v||0;
  me.v=v;me.sp=Math.abs(v);if(lookT<=0){let d=(me.ry+Math.PI-yaw)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;yaw+=d*Math.min(1,dt*3.6);pit+=(.27-pit)*Math.min(1,dt*2)}}
 function mountUp(t,u){if(mode!='play'||me.grab||me.held||me.hide||me.climb)return;if(me.ride)return dismount();lock=null;me.ride=t;me.v=Math.min(me.sp||3,8);me.sr=0;me.stun=0;if(u){me.bike=u;me.x=u.x;me.z=u.z;me.ry=u.g.rotation.y}beep(330,.08,'triangle',.08)}
 function dismount(){if(!me.ride)return;me.sr=0;if(me.ride=='bike'){me.bike.g.rotation.z=.16;me.bike.g.rotation.x=0;const u=me.bike,p={x:me.x+Math.cos(me.ry)*1.2,z:me.z-Math.sin(me.ry)*1.2,size:1};u.x=me.x;u.z=me.z;u.g.rotation.x=0;me.x=p.x;me.z=p.z;bump(me,.6)}me.ride=0;me.v=0}
-function climbable(){for(const o of cellOf(me.x,me.z))if(o.climb){const e=edge(o.p,me.x,me.z);if(e.d<1.5&&e.L>1){const nx=(e.x-me.x)/(e.d||1),nz=(e.z-me.z)/(e.d||1),x=e.x+nx*1.5,z=e.z+nz*1.5;if(!cellOf(x,z).some(q=>!q.low&&inP(q.p,x,z)))return{x,z}}}}
+function climbable(){for(const o of cellOf(me.x,me.z))if(o.climb){const e=edge(o.p,me.x,me.z);if(e.d<1.5&&e.L>1){const nx=(e.x-me.x)/(e.d||1),nz=(e.z-me.z)/(e.d||1),x=e.x+nx*1.5,z=e.z+nz*1.5;if(!cellOf(x,z).some(q=>!q.low&&inP(q.p,x,z)))return{x,z,h:o.h}}}}
 function jump(){if(me.jh>0||me.climb||me.held||me.hide||me.grab)return;me.vy=me.ride?8.5:8;me.jh=.01;beep(420,.07,'sine',.08)}
 function world(dt){ // returns false while normal movement is off
  if(me.jh>0){me.vy-=22*dt;me.jh+=me.vy*dt;if(me.jh<=0)me.jh=0}
@@ -658,7 +658,7 @@ function world(dt){ // returns false while normal movement is off
  if(me.grab){const c=me.grab;c.gt-=dt;const r=1.15*Math.max(1,c.size*.85);c.x=me.x+Math.sin(me.ry)*r;c.z=me.z+Math.cos(me.ry)*r;c.ry=me.ry+Math.PI;if(c.down)me.grab=null;else if(c.gt<0){letGo(.3);me.stun=.3;me.hurt=.2;c.cd=.5;beep(150,.1)}}
  me.safe=Math.max(0,(me.safe||0)-dt);let off=0;
  if(me.held){const h=me.held;h.t-=dt;$('mash').querySelector('i').style.width=Math.min(100,h.n/9*100)+'%';h.c.x=me.x-Math.sin(me.ry)*1.1;h.c.z=me.z-Math.cos(me.ry)*1.1;h.c.ry=me.ry;if(h.n>=9){me.held=null;me.safe=2;h.c.cd=2.6;h.c.stun=1.4;trouble(12);toast('You broke free. Run!')}else if(h.t<0)caught();off=1}
- if(me.climb){const c=me.climb;c.t+=dt*1.6;const t=Math.min(1,c.t);me.x=c.a.x+(c.b.x-c.a.x)*clamp((t-.35)*2.4,0,1);me.z=c.a.z+(c.b.z-c.a.z)*clamp((t-.35)*2.4,0,1);me.jh=Math.sin(Math.min(1,t)*Math.PI)*3.7;me.ry=Math.atan2(c.b.x-c.a.x,c.b.z-c.a.z);me.vy=0;if(t>=1){me.climb=null;me.jh=0}off=1}
+ if(me.climb){const c=me.climb;c.t+=dt*1.6;const t=Math.min(1,c.t);me.x=c.a.x+(c.b.x-c.a.x)*clamp((t-.35)*2.4,0,1);me.z=c.a.z+(c.b.z-c.a.z)*clamp((t-.35)*2.4,0,1);me.jh=Math.sin(Math.min(1,t)*Math.PI)*(c.b.h+.3);me.ry=Math.atan2(c.b.x-c.a.x,c.b.z-c.a.z);me.vy=0;if(t>=1){me.climb=null;me.jh=0}off=1}
  if(me.hide)off=1;
  errands(dt);
  if(off&&mode=='play'){me.sp=0;me.cd-=dt;if(tr>0){seen+=dt;tr=Math.max(0,tr-dt*(me.hide?26:0));if(!tr&&me.hide)toast('They gave up. You can get out')}for(const c of[...people])if(c!=me&&mode=='play')think(c,dt)}
@@ -864,7 +864,7 @@ function who(sv){const p={g:'m',sch:'ai',hj:0},draw=()=>{for(const b of $('who')
  $('slist').innerHTML=Object.keys(SCHOOL).map(k=>`<button data-k="sch" data-v="${k}"><b>${SCHOOL[k]}</b>${SUBJ[k]}</button>`).join('');$('tcard').hidden=true;$('who').hidden=false;
  $('who').onclick=e=>{const b=e.target.closest('[data-k]');if(b){p[b.dataset.k]=b.dataset.k=='hj'?+b.dataset.v:b.dataset.v;draw()}};$('whogo').onclick=()=>begin(sv?Object.assign(sv,p):null,p);draw()}
 const h=window.claude?.hot;h?.snapshot?.(()=>({S}));h?.ready?h.ready(boot):boot(h?.data??{});
-window.game={DM,RES,dormAt,home,school,Q,joy(a,b){jx=a;jy=b},shot(x,z,y,X,Z,Y){const v=me.g.visible;me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);cull();rd.render(sc,cam);rd.render(sc,cam);me.g.visible=v},quiet(){rd.render=()=>{}},closeup(x,z,y,X,Z,Y){me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);window.requestAnimationFrame=()=>0;rd.render(sc,cam);rd.render(sc,cam)},music,info:()=>rd.info.render,get tr(){return tr},set tr(v){tr=v},get lock(){return lock},set lock(v){lock=v},get E(){return E},USE,grab,doA,doP,doJ,fire,social,startErrand,mountUp,top(){sky.visible=false;for(const c of CH)c.q.visible=true;sc.fog.far=9e3;sc.fog.near=8e3;cam.position.set(20,560,8.1);cam.up.set(0,0,-1);cam.fov=48;cam.updateProjectionMatrix();cam.lookAt(20,0,8);rd.render(sc,cam)},H,D,G,solid,inP,SPOT,RACE,bigMap,people,wallAt,setYaw(y,p){yaw=y;pit=p??pit},get S(){return S},me,people,M,tick:tickAll,strike,action,door,get mode(){return mode},get step(){return step},get foes(){return foes},get hp(){return hp},set hp(v){hp=v}};
+window.game={pathLen:(a,b)=>field(nearest(b.x,b.z))[nearest(a.x,a.z)],DM,RES,dormAt,home,school,Q,joy(a,b){jx=a;jy=b},shot(x,z,y,X,Z,Y){const v=me.g.visible;me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);cull();rd.render(sc,cam);rd.render(sc,cam);me.g.visible=v},quiet(){rd.render=()=>{}},closeup(x,z,y,X,Z,Y){me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);window.requestAnimationFrame=()=>0;rd.render(sc,cam);rd.render(sc,cam)},music,info:()=>rd.info.render,get tr(){return tr},set tr(v){tr=v},get lock(){return lock},set lock(v){lock=v},get E(){return E},USE,grab,doA,doP,doJ,fire,social,startErrand,mountUp,top(){sky.visible=false;for(const c of CH)c.q.visible=true;sc.fog.far=9e3;sc.fog.near=8e3;cam.position.set(20,560,8.1);cam.up.set(0,0,-1);cam.fov=48;cam.updateProjectionMatrix();cam.lookAt(20,0,8);rd.render(sc,cam)},H,D,G,solid,inP,SPOT,RACE,bigMap,people,wallAt,setYaw(y,p){yaw=y;pit=p??pit},get S(){return S},me,people,M,tick:tickAll,strike,action,door,get mode(){return mode},get step(){return step},get foes(){return foes},get hp(){return hp},set hp(v){hp=v}};
 requestAnimationFrame(frame);
 }}
 </script></body></html>
