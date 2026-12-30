@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { roads, world as w } from '../../apps/server/src/world.ts';
-import { ACT, HEALTH, FLYING, LIMITS, MAX_AMBULANCES, MOVES, SAFE, SIREN, STEP, createRescue, drive, fighter, kick, recover, revive, seeded, strike } from '../../packages/shared/src/index.ts';
+import { ACT, HEALTH, BUTTONS, LIMITS, MAX_AMBULANCES, MOVES, SAFE, SIREN, STEP, createRescue, drive, fighter, kick, recover, revive, seeded, strike } from '../../packages/shared/src/index.ts';
 
+const quick = [...BUTTONS.kick.tap, ...BUTTONS.punch.tap];
 const HERE = { x: -20, z: -30 }; // open square
 const someone = (dx: number, dz: number, ry = 0) => ({ body: { x: HERE.x + dx, z: HERE.z + dz, ry }, f: { ...fighter(), safe: 0 } });
 const run = (all: ReturnType<typeof someone>[], s: number) => { const hits = []; for (let i = 0; i < Math.round(s / STEP); i++) for (const p of all) { recover(w, p); const r = strike(w, p); if (r) hits.push(r); } return hits; };
@@ -12,7 +13,7 @@ describe('fights', () => {
     const a = someone(0, 0), b = someone(0, 2);
     for (let i = 1; i <= HEALTH; i++) {
       Object.assign(b.body, { x: a.body.x, z: a.body.z + 2 });
-      expect(kick(a, i % FLYING, [a, b])).toBe(true);
+      expect(kick(a, quick[i % quick.length], [a, b])).toBe(true);
       expect(run([a, b], 1)).toEqual([{ hit: b, out: i == HEALTH }]);
     }
     expect(kick(b, 0, [a, b])).toBe(false); // on the ground
@@ -25,10 +26,10 @@ describe('fights', () => {
       for (let t = 0; t < 4; t += STEP) { for (let k = 0; k < 5; k++) if (kick(a, m, [b])) n++; run([a], STEP); }
       expect(n).toBeLessThanOrEqual(Math.floor(4 / MOVES[m].every) + 1);
     }
-    for (const m of [-1, 4, 0.5, NaN]) expect(kick(someone(0, 0), m, [])).toBe(false);
+    for (const m of [-1, MOVES.length, 0.5, NaN]) expect(kick(someone(0, 0), m, [])).toBe(false);
   });
   it('leaps to the target, the flying kick from further', () => {
-    for (const [m, d] of [[0, 4], [FLYING, 7]] as const) {
+    for (const [m, d] of [[0, 4], [5, 4], [BUTTONS.kick.hold, 7], [BUTTONS.punch.hold, 7]] as const) {
       const a = someone(0, 0), b = someone(0, d);
       kick(a, m, [b]);
       expect(run([a], 1).length).toBe(1);
@@ -52,7 +53,7 @@ describe('fights', () => {
   });
   it('heals after a rest', () => {
     const a = someone(0, 0), b = someone(0, 2);
-    kick(a, FLYING, [b]); run([a, b], 1);
+    kick(a, BUTTONS.kick.hold, [b]); run([a, b], 1);
     run([b], 4); expect(b.f.hp).toBe(HEALTH - 2);
     run([b], 10); expect(b.f.hp).toBe(HEALTH);
   });

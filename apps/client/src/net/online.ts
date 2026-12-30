@@ -2,7 +2,7 @@ import { createVoice } from './voice.ts';
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { worldData } from '@pole/map';
-import { ACT, FLYING, HOLD_FOR_FLYING, MOVES, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
@@ -69,7 +69,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
 
   const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Walker => ({ x, z, ry, sp: 0, jh: 0, vy: 0 });
   let cur = body(sx, sz, sry), prev = { ...cur }, pending: InputMsg[] = [], seq = 0, acc = 0, ex = 0, ez = 0, wantJump = false;
-  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = 0, holding: ReturnType<typeof setTimeout> | undefined, held = false, pressed = false;
+  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = -1, holding: ReturnType<typeof setTimeout> | undefined, pressed: HitButton | null = null;
   const run = (c: Walker, [, a, l, j]: InputMsg) => walk(w, c, { a: a / 1000, l: l / 100, j: j == 1 });
 
   /** The server is right. Take its state, then replay what it has not seen yet. */
@@ -175,9 +175,16 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     /** Players in sight, the nearest first. */
     near() { return [...others].filter(([, o]) => o.look.kind == 'player').map(([id, o]) => ({ id, name: o.look.name!, distance: Math.hypot(o.c.x - h.me.x, o.c.z - h.me.z) * 2 })).sort((a, b) => a.distance - b.distance); },
     report(kind: 'p' | 'l', m: PerfReport | LoadReport) { if (!down && !gone) room.send(kind, m); },
-    /** Tap: one of the quick kicks, never the same twice. Hold: the flying one. */
-    press() { clearTimeout(holding); held = false; holding = setTimeout(() => { held = true; kick(FLYING); }, HOLD_FOR_FLYING * 1000); pressed = true; },
-    release() { clearTimeout(holding); if (pressed && !held) { last = (last + 1 + Math.floor(Math.random() * (FLYING - 1))) % FLYING; kick(last); } pressed = false; },
+    /** Tap: one of the quick moves, never the same twice. Hold: the big one. */
+    press(b: HitButton) { clearTimeout(holding); pressed = b; holding = setTimeout(() => { pressed = null; kick(BUTTONS[b].hold); }, HOLD_FOR_BIG * 1000); },
+    release() {
+      clearTimeout(holding);
+      if (!pressed) return;
+      const other = BUTTONS[pressed].tap.filter(m => m != last);
+      last = other[Math.floor(Math.random() * other.length)];
+      pressed = null;
+      kick(last);
+    },
     get hurt() { return hurt; },
     jump() { if (!hurt?.[1] && !cur.jh && !wantJump) { wantJump = true; h.beep(); } },
     hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < 0 ? 'Waiting for an ambulance…' : hurt[2] < 8 ? 'The medics are here' : `Ambulance on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },

@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- Fights between players, online. Tap the kick button: a spinning kick, a somersault or a cartwheel, never the same twice. Hold it: a flying kick that leaps up to 16 m. Whoever is hit spins or flies away, with comic words. Six kicks knock somebody out, the flying one counts double. Health comes back after a rest. Nobody can hit you for 5 s after you join.
+- Fights between players, online. Two buttons, Kick and Punch. Tap for a quick move, never the same twice: spinning kick, somersault, cartwheel, both feet together, uppercut, windmill arm, burst of boxing. Hold for a big one that leaps up to 16 m: flying kick or rocket punch. Whoever is hit spins or flies away, with comic words. Six hits knock somebody out, a big one counts double. Health comes back after a rest. Nobody can hit you for 5 s after you join.
 - Ambulances: whoever is knocked out stays down until one comes. It arrives by the real roads with its siren, parks where the walk is shortest, two medics run over, take care of the person, go back, and it drives off the campus. Two at most, the others wait.
 - A log of each day on the server, in `data/logs`: who joined and left, ping, frames and data of each player every minute, errors. `pnpm logs` sums it up. No addresses.
 - "Ideas and bugs" in the pause menu, alone and online: players report a bug, ask for a feature or a mode, or give an opinion. It is kept in a database on the server (`data/pole.db`). The owner approves, declines and sets the priority in the inspector.

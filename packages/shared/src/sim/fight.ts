@@ -2,17 +2,24 @@ import { ACT } from './courier.ts';
 import { BODY, STEP } from './walk.ts';
 import type { World } from './world.ts';
 
-/** Quick kicks needed to knock somebody out. The flying one counts double. */
+/** Quick hits needed to knock somebody out. A big one counts double. */
 export const HEALTH = 6;
-/** The kicks. Seconds: time the whole stunt lasts, hit when the foot arrives, every before the next one. reach in units: the attacker leaps to the target. */
+/** Every kick and punch. Seconds: time the whole stunt lasts, hit when it arrives, every before the next one. reach in units: the attacker leaps to the target. */
 export const MOVES = [
   { act: ACT.spin, time: 0.6, hit: 0.3, every: 0.7, reach: 4.6, damage: 1, push: 7 },
   { act: ACT.flip, time: 0.7, hit: 0.4, every: 0.8, reach: 5, damage: 1, push: 7 },
   { act: ACT.wheel, time: 0.7, hit: 0.35, every: 0.8, reach: 4.8, damage: 1, push: 7 },
   { act: ACT.fly, time: 1, hit: 0.5, every: 1.4, reach: 8, damage: 2, push: 18 },
+  { act: ACT.drop, time: 0.8, hit: 0.35, every: 0.9, reach: 5.2, damage: 1, push: 11 },
+  { act: ACT.upper, time: 0.7, hit: 0.3, every: 0.8, reach: 4.4, damage: 1, push: 4 },
+  { act: ACT.mill, time: 0.75, hit: 0.45, every: 0.85, reach: 4.6, damage: 1, push: 9 },
+  { act: ACT.flurry, time: 0.8, hit: 0.55, every: 0.9, reach: 4.4, damage: 1, push: 8 },
+  { act: ACT.rocket, time: 1, hit: 0.5, every: 1.4, reach: 8, damage: 2, push: 18 },
 ] as const;
-/** The last one is for a button held down. */
-export const FLYING = MOVES.length - 1, HOLD_FOR_FLYING = 0.4;
+/** What each button does. tap: one of these, never the same twice. hold: the big one. */
+export const BUTTONS = { kick: { tap: [0, 1, 2, 4], hold: 3 }, punch: { tap: [5, 6, 7], hold: 8 } } as const;
+export type HitButton = keyof typeof BUTTONS;
+export const HOLD_FOR_BIG = 0.4;
 /** Where the attacker stops, and how far the foot reaches at that moment: whoever ran away in time is missed. */
 const STOP = 1.7, FOOT = 3, KO_PUSH = 24, HOP = 1.2;
 const REST = 7, HEAL_EVERY = 1.5;

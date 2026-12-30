@@ -36,7 +36,7 @@ try:
         flags=['--mute-audio','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
         new=lambda:p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
         A=join(new(),'Ali',0,'ai');B=join(new(),'Omar',0,'math');A.wait_for_timeout(600)
-        check('the kick button shows online',A.is_visible('#bp') and 'Kick' in A.inner_text('#bp'))
+        check('kick and punch buttons show online','Kick' in A.inner_text('#bp') and 'Punch' in A.inner_text('#bw'))
         A.evaluate("()=>{const r=game.net.room;r.send('f',5);r.send('f','x');r.send('f',null)}")
         A.click('#bp');A.wait_for_timeout(800);check('protected just after joining',not B.evaluate(HURT))
         A.wait_for_timeout(5000);t=time.time()
@@ -44,12 +44,13 @@ try:
         A.wait_for_timeout(700)
         # a modified client asks 40 times at once: the server keeps its own rhythm
         A.evaluate("()=>{for(let i=0;i<40;i++)game.net.room.send('f',0)}");A.wait_for_timeout(600);h=B.evaluate(HURT);check('flooding kicks does not help',h and h[0]>=4,h)
+        A.wait_for_timeout(700);A.evaluate("([x,z])=>game.setYaw(Math.atan2(game.me.x-x,game.me.z-z),.3)",B.evaluate('[game.me.x,game.me.z]'));n=h[0] if h else 0;A.dispatch_event('#bw','pointerdown');A.wait_for_timeout(600);A.dispatch_event('#bw','pointerup');A.wait_for_timeout(900);h=B.evaluate(HURT);check('the punch button held down hits twice as hard',h and h[0]==n-2,(n,h))
         for _ in range(14):
             h=B.evaluate(HURT)
             if h and h[1]:break
-            A.evaluate("([x,z])=>{const d=Math.hypot(x-game.me.x,z-game.me.z);if(d>2.4){game.setYaw(Math.atan2(game.me.x-x,game.me.z-z),.3);game.joy(0,-.5)}else game.joy(0,0)}",B.evaluate('[game.me.x,game.me.z]'));A.click('#bp');A.wait_for_timeout(850)
+            A.evaluate("([x,z])=>{const d=Math.hypot(x-game.me.x,z-game.me.z);if(d>2.4){game.setYaw(Math.atan2(game.me.x-x,game.me.z-z),.3);game.joy(0,-.5)}else game.joy(0,0)}",B.evaluate('[game.me.x,game.me.z]'));A.click('#bw');A.wait_for_timeout(850)
         A.evaluate('game.joy(0,0)');h=B.evaluate(HURT);A.wait_for_timeout(300);shot(A,'1-kick');check('knocked out after enough kicks',h and h[1]==1,f'{h} {time.time()-t:.1f} s')
-        check('no buttons on the ground',not B.is_visible('#bp') and not B.is_visible('#bj'))
+        check('no buttons on the ground',not B.is_visible('#bp') and not B.is_visible('#bw') and not B.is_visible('#bj'))
         B.wait_for_timeout(500);b0=B.evaluate('[game.net.info.x,game.net.info.z]');B.evaluate('game.joy(0,-1)');B.wait_for_timeout(700);b1=B.evaluate('[game.net.info.x,game.net.info.z]');B.evaluate('game.joy(0,0)')
         check('who is knocked out cannot walk',abs(b0[0]-b1[0])+abs(b0[1]-b1[1])<.3,(b0,b1))
         check('the other phone sees them on the ground',A.evaluate("game.people.some(p=>p.name=='Omar'&&p.act==11)"));shot(A,'2-out',b1)
