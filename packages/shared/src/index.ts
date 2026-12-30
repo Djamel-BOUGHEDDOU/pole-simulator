@@ -8,3 +8,4 @@ export * from './sim/wolf.ts';
 export * from './sim/circle.ts';
 export * from './avatar.ts';
 export * from './protocol/index.ts';
+export * from './protocol/perf.ts';

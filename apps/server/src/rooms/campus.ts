@@ -1,7 +1,8 @@
 import { Room, ServerError, type Client } from '@colyseus/core';
 import { ANIMATOR, ITEMS, RESIDENCES, WOLF_BOTS } from '@pole/content';
-import { ACT, BODY, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, freeName, parseDress, parseInput, parseJoin, parseWolf, seeded, walk, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+import { ACT, BODY, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseWolf, seeded, walk, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
+import { addLoad, measure, type PlayerRow } from '../systems/meter.ts';
 import { places, world } from '../world.ts';
 
 const MINUTES_PER_SECOND = 1.4, START_CLOCK = 480;
@@ -13,10 +14,14 @@ const RIDERS = 3;
 /** Only for tests: everybody starts at this place, "x,z". */
 const TEST_SPAWN = process.env.TEST_SPAWN?.split(',').map(Number);
 
-interface Player { look: Look; dressed: number; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean }
+interface Player { look: Look; dressed: number; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; since: number; bytes: [number, number, number, number, number] }
 
 const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, act?: number): Pose =>
   [id, Math.round(b.x * 100), Math.round(b.z * 100), Math.round((b.ry % 6.2832) * 1000), Math.round(b.sp * 10), Math.round((b.jh ?? 0) * 100), act ?? (b.hold ? ACT.hold : ACT.none)];
+
+const rooms = new Set<CampusRoom>();
+/** For the inspector. */
+export const playerRows = (): PlayerRow[] => [...rooms].flatMap(r => r.rows());
 
 export class CampusRoom extends Room {
   maxClients = 20;
@@ -36,6 +41,13 @@ export class CampusRoom extends Room {
   private rand = seeded(20261230);
 
   onCreate() {
+    rooms.add(this);
+    this.onMessage('n', (client: Client, t: unknown) => { if (typeof t == 'number') client.send('n', t); });
+    this.onMessage('p', (client: Client, m: unknown) => { const p = this.players.get(client.sessionId); if (p) p.perf = parsePerf(m); });
+    this.onMessage('l', (client: Client, m: unknown) => {
+      const p = this.players.get(client.sessionId), l = parseLoad(m);
+      if (p && l && !p.loaded) { p.loaded = true; addLoad(p.look.name!, l); }
+    });
     this.crowd = createCrowd(world, places, this.rand, () => ++this.ids);
     this.eaters = this.crowd.filter(c => c.look.kind == 'student').map(c => Object.assign(c.body, { npc: true }));
     this.fleet = createFleet(world, this.rand, () => ++this.ids, RIDERS);
@@ -68,11 +80,20 @@ export class CampusRoom extends Room {
       const now = performance.now();
       due = Math.min(due + now - last, MAX_CATCH_UP * STEP * 1000);
       last = now;
-      for (; due >= STEP * 1000; due -= STEP * 1000) try { this.step(); } catch (e) { console.error('room error in step', e); }
+      for (; due >= STEP * 1000; due -= STEP * 1000) try { measure('Whole step', () => this.step()); } catch (e) { console.error('room error in step', e); }
     }, 10);
   }
 
-  onDispose() { clearInterval(this.loop); }
+  onDispose() { clearInterval(this.loop); rooms.delete(this); }
+
+  rows(): PlayerRow[] {
+    const now = performance.now();
+    return [...this.players.values()].map(p => {
+      const s = (p.client as any).ref?._socket, out = s?.bytesWritten ?? 0, got = s?.bytesRead ?? 0, b = p.bytes, dt = now - b[0]; // any: the plain socket under Colyseus, only to count bytes
+      if (dt > 900) p.bytes = [now, out, got, Math.max(0, (out - b[1]) / dt), Math.max(0, (got - b[2]) / dt)]; // bytes per ms = KB/s
+      return { id: p.look.id, name: p.look.name!, ping: p.perf?.ping ?? -1, perf: p.perf, waiting: p.queue.length, seesPeople: p.sees.size, out: Math.round(p.bytes[3] * 10) / 10, in: Math.round(p.bytes[4] * 10) / 10, minutes: Math.round((now - p.since) / 6e4) };
+    });
+  }
 
   onAuth(_c: Client, o: unknown): JoinOptions {
     const j = parseJoin(o);
@@ -86,7 +107,7 @@ export class CampusRoom extends Room {
     const [x, z, ry] = TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = ++this.ids, side = [0, 1.6, -1.6, 3.2, -3.2][id % 5];
     const body: Walker = { x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 };
     world.bump(body, BODY);
-    this.players.set(client.sessionId, { look: { id, kind: 'player', seed: id * 7919, name: freeName(j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true });
+    this.players.set(client.sessionId, { look: { id, kind: 'player', seed: id * 7919, name: freeName(j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
     client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry] } satisfies Welcome);
     console.log(`+ player ${id} (${this.players.size} online)`);
   }
@@ -115,22 +136,22 @@ export class CampusRoom extends Room {
     this.tick++;
     this.clockMin = (this.clockMin + STEP * MINUTES_PER_SECOND) % 1440;
     if (!this.players.size) return; // nobody to show the world to
-    for (const [key, p] of this.players) if (this.circle.has(key)) this.sit(p); else this.move(p);
-    this.circle.step();
+    measure('Players walk', () => { for (const [key, p] of this.players) if (this.circle.has(key)) this.sit(p); else this.move(p); });
+    measure('Loup-Garou', () => this.circle.step());
     const bodies = [...this.players.values()].map(p => p.body);
-    stepCrowd(world, this.crowd, this.rand, bodies);
-    for (const { rider, to } of this.fleet.step(STEP, this.eaters, bodies)) {
+    measure('Students and guards', () => stepCrowd(world, this.crowd, this.rand, bodies));
+    for (const { rider, to } of measure('Delivery riders', () => this.fleet.step(STEP, this.eaters, bodies))) {
       const p = [...this.players.values()].find(p => p.body == to);
       if (p?.order?.rider == rider) { p.client.send('d', { item: p.order.item, rider: rider.id } satisfies Delivered); p.order = null; }
     }
     for (const p of this.players.values()) if (p.order && !this.fleet.riders.includes(p.order.rider)) p.order = null;
     for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);
-    for (const [key, p] of this.players) {
+    measure('Send to phones', () => { for (const [key, p] of this.players) {
       p.client.send('s', this.snapshot(p));
       const g = this.tick % 4 == 0 || p.again ? this.circle.news(key, p.again) : null;
       if (g) p.client.send('g', g);
       p.again = false;
-    }
+    } });
   }
 
   private lookOf(c: Courier): Look {

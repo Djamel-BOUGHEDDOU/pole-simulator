@@ -2,7 +2,7 @@ import { newAvatar, packAvatar, parseAvatar, type AvatarCode } from '../avatar.t
 import type { WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 export const ROOM = 'campus';
 export const PORT = 2567;
 export const TICK_RATE = 20;
@@ -28,6 +28,7 @@ export type Self = [x: number, z: number, ry: number, jh: number, vy: number];
 export interface Snapshot { t: number; clock: number; online: number; ack: number; me: Self; p: Pose[]; add?: Look[]; del?: number[]; order?: OrderState }
 /** Your order on its way: the rider and how far away, in units. Sent only while there is one. */
 export type OrderState = [rider: number, distance: number];
+/** 'n' both ways: the phone's own time, sent back untouched, to measure the ping. 'p' from the phone: PerfReport. 'l': LoadReport. */
 /** 'a' from the phone: new clothes. */
 export type DressMsg = [hj: 0 | 1, av: AvatarCode];
 /** 'o' from the phone: the id of an item. 'd' to the phone: it was handed over. */
