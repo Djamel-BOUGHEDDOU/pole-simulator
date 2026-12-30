@@ -1,0 +1,17 @@
+#wolfjoin{position:fixed;left:50%;bottom:290px;transform:translateX(-50%);z-index:2;min-height:56px;padding:8px 22px;border-radius:28px;background:#4a2f7d;border:2px solid #fff;color:#fff;text-align:center;white-space:nowrap}#wolfjoin b{display:block;font:400 20px "Lilita One",Impact,sans-serif}#wolfjoin span{font-size:13px}#wolfjoin:disabled{background:#3b3f4d}
+body.seated #btns,body.seated #lbtns,body.seated #stick,body.seated #pause,body.seated #phoneb,body.seated #map,body.seated #info,body.seated #coming{display:none!important}
+#wolf{position:fixed;inset:0;z-index:4;pointer-events:none;color:#fff;display:flex;flex-direction:column;justify-content:space-between}
+#wolf button{pointer-events:auto}
+#wolf .dark{position:absolute;inset:0;background:#05060d;opacity:0;transition:opacity .7s}#wolf.asleep .dark{opacity:1}
+#wolf .head{position:relative;padding:18px 18px 0;text-align:center}
+#wolf .line{margin:0 auto;max-width:21em;font:400 23px/1.25 "Lilita One",Impact,sans-serif;text-shadow:0 2px 3px #000c,0 0 2px #000;transition:transform .7s}#wolf.asleep .line{transform:translateY(34vh)}
+#wolf .time{height:6px;max-width:260px;margin:12px auto 0;border-radius:3px;background:#0c1322a8;overflow:hidden}#wolf .time i{display:block;height:100%;background:#ffd23c}
+#wolf .card{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(250px,70vw);padding:20px 18px 18px;border-radius:20px;background:#fffdf6;color:#14213a;text-align:center;box-shadow:0 0 0 6px #4a2f7d,0 14px 30px #000a}#wolf .card i{font-size:66px;font-style:normal;line-height:1.1}#wolf .card b{display:block;font:400 32px "Lilita One",Impact,sans-serif;color:#4a2f7d}#wolf .card p{margin:8px 0 0;font-size:15px}#wolf .card .mate:empty{display:none}#wolf .mate{font-weight:900;color:#b3202c}
+#wolf .foot{position:relative;padding:0 14px 18px}
+#wolf .ask{margin:0 0 8px;text-align:center;font:400 19px "Lilita One",Impact,sans-serif;text-shadow:0 2px 3px #000c}
+#wolf .who{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:12px}
+#wolf .who button{position:relative;min-width:76px;min-height:48px;padding:0 14px;border-radius:14px;background:#0c1322d0;border:2px solid #ffffffa0;color:#fff;font:900 15px Nunito,sans-serif}#wolf .who button[aria-pressed=true]{background:#ffb400;border-color:#fff;color:#14213a}
+#wolf .who em{position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;border-radius:12px;background:#d81f33;color:#fff;font:900 14px/24px Nunito,sans-serif;text-align:center}
+#wolf .row{display:flex;justify-content:center;gap:8px}#wolf .row button{min-height:46px;min-width:46px;padding:0 16px;border-radius:23px;background:#0c1322b8;border:2px solid #ffffff80;color:#fff;font:900 14px Nunito,sans-serif}#wolf .row .now{background:#19a866;border-color:#fff}#wolf .row .voice{padding:0;font-size:18px}
+#wolf .quiet .out,#wolf .quiet .voice{opacity:.55}
+@media(max-height:560px){#wolfjoin{bottom:20px}#wolf .line{font-size:19px}#wolf .card{top:50%}}

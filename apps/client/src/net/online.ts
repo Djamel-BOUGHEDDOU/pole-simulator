@@ -1,7 +1,7 @@
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { worldData } from '@pole/map';
-import { ACT, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+import { ACT, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
@@ -17,6 +17,7 @@ export interface Hooks {
   panel(title: string, text: string, button: string, f: () => void): void;
   toast(t: string): void;
   beep(): void;
+  circle(s: WolfState): void;
   delivered(item: string, rider?: Actor): void;
 }
 
@@ -43,6 +44,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
   const ready = new Promise<void>((ok, no) => { room.onMessage('w', (m: Welcome) => { welcome = m; ok(); }); setTimeout(() => no(new Error('The server does not answer.')), 8000); });
   room.onMessage('s', (s: Snapshot) => { inbox.push({ s, at: performance.now() }); if (inbox.length > 200) inbox.shift(); });
   room.onMessage('d', (d: Delivered) => { h.me.hold = HOLD_TIME; h.delivered(d.item, others.get(d.rider)?.c); });
+  room.onMessage('g', (s: WolfState) => h.circle(s));
   room.onDrop(() => { down = true; h.toast('Connection lost. Trying again…'); });
   room.onReconnect(() => { down = false; fresh = true; pending = []; h.toast('Back online'); });
   room.onLeave(() => { gone = true; h.panel('Disconnected', 'The connection to the campus was lost.', 'Reload', () => location.reload()); });
@@ -128,6 +130,8 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
       for (const o of others.values()) draw(o, now);
       h.look(dt, s);
     },
+    wolf(m: WolfMsg) { if (!down) room.send('g', m); },
+    actor(id: number) { return id == welcome.id ? h.me : others.get(id)?.c; },
     order(item: string) { if (!down) room.send('o', item); },
     /** Where the rider with your order is. */
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },
