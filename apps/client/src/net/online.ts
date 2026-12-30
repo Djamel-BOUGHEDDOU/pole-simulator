@@ -1,7 +1,7 @@
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { worldData } from '@pole/map';
-import { ACT, type AvatarCode, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { ACT, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
@@ -41,9 +41,12 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
 
   const inbox: { s: Snapshot; at: number }[] = [], others = new Map<number, Other>();
   let welcome!: Welcome, down = false, fresh = true, gone = false;
+  let ping = -1;
+  const pinger = setInterval(() => { if (gone) clearInterval(pinger); else if (!down) room.send('n', performance.now()); }, 1000);
   const ready = new Promise<void>((ok, no) => { room.onMessage('w', (m: Welcome) => { welcome = m; ok(); }); setTimeout(() => no(new Error('The server does not answer.')), 8000); });
   room.onMessage('s', (s: Snapshot) => { inbox.push({ s, at: performance.now() }); if (inbox.length > 200) inbox.shift(); });
   room.onMessage('d', (d: Delivered) => { h.me.hold = HOLD_TIME; h.delivered(d.item, others.get(d.rider)?.c); });
+  room.onMessage('n', (t: number) => { const p = performance.now() - t; ping = ping < 0 ? p : mix(ping, p, 0.3); });
   room.onMessage('g', (s: WolfState) => h.circle(s));
   room.onDrop(() => { down = true; h.toast('Connection lost. Trying again…'); });
   room.onReconnect(() => { down = false; fresh = true; pending = []; h.toast('Back online'); });
@@ -143,6 +146,8 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     order(item: string) { if (!down) room.send('o', item); },
     /** Where the rider with your order is. */
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },
+    get ping() { return ping; },
+    report(kind: 'p' | 'l', m: PerfReport | LoadReport) { if (!down && !gone) room.send(kind, m); },
     jump() { if (!cur.jh && !wantJump) { wantJump = true; h.beep(); } },
     hud() { h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     dress(hj: number, av: AvatarCode) { if (!down) room.send('a', [hj ? 1 : 0, av]); },

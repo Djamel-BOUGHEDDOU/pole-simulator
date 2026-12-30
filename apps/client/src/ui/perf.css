@@ -1,0 +1,4 @@
+#hud #perf{position:absolute;left:10px;top:142px;padding:4px 9px;border-radius:10px;background:#0c1322b0;color:#fff;font:900 13px/1.35 Nunito,sans-serif;text-align:left;pointer-events:auto;text-shadow:none;font-variant-numeric:tabular-nums}
+#perf i{font-style:normal}
+#perf small{display:block;font-size:12px;font-weight:700;margin-top:3px;opacity:.9}
+@media(orientation:landscape) and (max-height:560px){#hud #perf{top:126px}}
