@@ -12,6 +12,8 @@ import { createWolfUi } from './ui/wolf.ts';
 import { createVoiceUi } from './ui/voice.ts';
 import { createFeedback } from './ui/feedback.ts';
 import { createBench } from './ui/bench.ts';
+import stoneUrl from '../../../assets/textures/promenade/color.webp';
+import stoneInfo from '../../../assets/textures/promenade/meta.json';
 {
 const $=i=>document.getElementById(i),rnd={f:Math.random},R=()=>rnd.f(),T=THREE,touch=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pick=a=>a[R()*a.length|0],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -72,7 +74,9 @@ const grain=(m,s=.35,a=.3,b=.25)=>{const S={value:new T.Vector3(s,a,b)},D={value
 // stamped stone, like the promenade: irregular slabs with dark joints
 const paveT=(()=>{const n=256,c=6,X=[],Z=[],B=[];for(let i=0;i<c*c;i++){X.push((i%c+.15+R()*.7)/c);Z.push(((i/c|0)+.15+R()*.7)/c);B.push(.8+R()*.2)}
  const t=tex(n,n,g=>{const I=g.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n,v=y/n,cx=u*c|0,cy=v*c|0;let a=9,b=9,k=0;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++){const q=(cy+j+c)%c*c+(cx+i+c)%c;let dx=Math.abs(X[q]-u),dz=Math.abs(Z[q]-v);dx=Math.min(dx,1-dx);dz=Math.min(dz,1-dz);const d=Math.hypot(dx,dz);if(d<a){b=a;a=d;k=q}else if(d<b)b=d}const e=clamp((b-a)*c/.09,0,1),w=(.62+.38*e*e*(3-2*e))*B[k]*255,o=(y*n+x)*4;I.data[o]=I.data[o+1]=I.data[o+2]=w;I.data[o+3]=255}g.putImageData(I,0,0)},1);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t})();
-const paved=(m,s=.3,k=.85)=>{const f=m.onBeforeCompile,S={value:new T.Vector2(s,k)};m.userData.k+='p'+[s,k];m.onBeforeCompile=h=>{f(h);h.uniforms.pT={value:paveT};h.uniforms.pS=S;h.fragmentShader=h.fragmentShader.replace('uniform vec3 dS;','uniform vec3 dS;uniform sampler2D pT;uniform vec2 pS;').replace('diffuseColor.rgb*=1.+(n1','diffuseColor.rgb*=mix(1.,texture2D(pT,vWP.xz*pS.x).r*1.18,pS.y);\ndiffuseColor.rgb*=1.+(n1')};return m};
+// stamped stone from a photo. Until it has arrived, or without it, the drawn stones above
+const stone={t:{value:paveT},on:{value:0}};
+const paved=(m,s=.3,k=.85)=>{const f=m.onBeforeCompile,S={value:new T.Vector2(s,k)};new T.TextureLoader().load(stoneUrl,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=by3(2,4,8);stone.t.value=t;stone.on.value=1;S.value.x=2/stoneInfo.metres});m.userData.k+='p'+[s,k];m.onBeforeCompile=h=>{f(h);h.uniforms.pT=stone.t;h.uniforms.pN=stone.on;h.uniforms.pS=S;h.fragmentShader=h.fragmentShader.replace('uniform vec3 dS;','uniform vec3 dS;uniform sampler2D pT;uniform vec2 pS;uniform float pN;').replace('diffuseColor.rgb*=1.+(n1','vec3 pv=texture2D(pT,vWP.xz*pS.x).rgb;diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,pv.r*1.18,pS.y),pv,pN);\ndiffuseColor.rgb*=1.+(n1')};return m};
 const once=t=>{t.onUpdate=()=>{t.onUpdate=null;t.image.width=t.image.height=1}};
 // merge coloured shapes into one geometry, sharing corners between triangles
 const scaled=(A,l,lo,k)=>{const a=new A(l.length);for(let i=0;i<a.length;i++){const v=l[i];a[i]=(v<lo?lo:v>1?1:v)*k}return a};

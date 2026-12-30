@@ -20,6 +20,7 @@
 - Low walls between the schools, which the player can hop over.
 
 ### Changed
+- The promenade in front of the schools shows its real stamped stone, made from our own photo. 30 KB more to download.
 - Lighter: about 40% fewer things to draw in the same view, for the same picture. Scenery is merged after the first picture, each person is one body instead of many parts, and what is behind the camera is skipped.
 - The first download went from about 2 MB to 0.7 MB.
 - When a device is slow, the game lightens itself step by step (shadows, distance, sharpness) instead of only lowering the resolution.
