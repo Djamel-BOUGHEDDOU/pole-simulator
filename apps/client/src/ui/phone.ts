@@ -1,9 +1,10 @@
 import { GROUPS, ITEMS, SONEX, type Item } from '@pole/content';
 import './phone.css';
 
-/** The logo as strokes, drawn after the Sonex poster. Also painted on the riders' boxes. */
-export const LOGO = 'M18 3H2v9h15v9H0M26 3h14v18H26zM49 23V3L64 21V1M88 3H74v18h14M74 12h12M95 1l20 22M115 1L95 23M126 1L115 12l11 11';
-const logo = `<svg class="sx" viewBox="-8 -2 142 28" role="img" aria-label="Sonex"><path transform="skewX(-14) translate(4 0)" d="${LOGO}"/></svg>`;
+/** The Sonex logo, traced from the owner's file: the letters, and the speed lines behind them. Units: 1660 x 238, starting at x = 60. */
+export const LOGO = 'M449 0 653 0 638 57 504 57 495 82 635 71 601 197 396 197 412 141 546 141 553 119 415 128zM668 0 872 0 820 197 616 197zM708 64 701 139 765 139 789 64zM887 0 958 0 997 94 1021 0 1092 0 1039 197 969 197 930 103 905 197 835 197zM1105 0 1320 0 1356 57 1161 57 1157 71 1292 71 1277 128 1142 128 1139 141 1332 141 1266 197 1054 197zM1330 0 1429 0 1506 103 1330 238 1230 238 1397 103zM1539 0 1618 0 1505 77 1478 40zM1641 0 1719 0 1580 103 1650 201 1580 201 1511 103zM1502 125 1562 201 1485 201 1453 157zM1437 174 1444 180 1413 201 1394 201z';
+const SPEED = 'M441 0 435 21 230 9 230 4zM434 25 425 59 60 36 60 33zM424 64 418 84 200 74 200 70z';
+const logo = `<svg class="sx" viewBox="60 0 1660 238" role="img" aria-label="Sonex"><defs><linearGradient id="sxg" gradientUnits="userSpaceOnUse" x1="200" x2="441" y1="0" y2="0"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".9"/></linearGradient></defs><path fill="url(#sxg)" d="${SPEED}"/><path fill="currentColor" d="${LOGO}"/></svg>`;
 
 export interface PhoneHooks {
   clock(): string;
@@ -38,11 +39,11 @@ export function createPhone(h: PhoneHooks) {
       const cash = h.cash();
       scr.innerHTML = `<header>${logo}<div>Deliver to <b class="place"></b></div><h2>${SONEX.slogan[0]} <em>${SONEX.slogan[1]}</em></h2></header>
        ${GROUPS.map(g => `<section><h3>${g.id}</h3><p>${g.text}</p><div class="items">${ITEMS.filter(i => i.group == g.id).map(i => `<button data-i="${i.id}" aria-label="Order ${i.name}"><i style="background:${g.color}">${i.icon}</i><b>${i.name}</b><span>${cash == null ? 'Order' : i.price + ' DA'}</span></button>`).join('')}</div></section>`).join('')}
-       <footer>${cash == null ? '' : `You have ${cash} DA of game money. `}${SONEX.notice}<a href="${SONEX.url}" target="_blank" rel="noopener">Order for real: get the Sonex app</a></footer><p class="msg" role="status" hidden></p>`;
+       <footer>${cash == null ? '' : `You have ${cash} DA of game money. `}${SONEX.notice}</footer><p class="msg" role="status" hidden></p>`;
       (scr.querySelector('.place') as HTMLElement).textContent = h.place();
     } else {
       scr.innerHTML = `<header>${logo}</header><div class="way"><i></i><h2>Your rider is on the way</h2><p class="what"></p><div class="line"><span></span></div><p>Stay where you are. The rider comes to you.</p></div>
-       <footer>${SONEX.notice}<a href="${SONEX.url}" target="_blank" rel="noopener">Order for real: get the Sonex app</a></footer>`;
+       <footer>${SONEX.notice}</footer>`;
       far = 0;
     }
   };

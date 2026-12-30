@@ -1,7 +1,6 @@
 /** Sonex, the owner's real delivery service, shown inside the game. Texts come from its poster. Prices here are game money. */
 export const SONEX = {
   name: 'Sonex',
-  url: 'https://www.sonexDelivery.com',
   slogan: ['Your meals and groceries,', 'delivered in a flash.'],
   notice: 'This is a game order: nothing is really sold or delivered.',
   riderLines: ['Sonex! Your order is here.', 'Delivered in a flash!', 'Here you go. Enjoy!'],

@@ -33,7 +33,7 @@ try:
             g=page(p);g.click('#play');g.click('[data-v=ai]');g.click('#whogo');g.click('#talk');g.click('#talk');g.evaluate('game.hp=40');g.wait_for_timeout(400);c=g.evaluate('game.S.cash')
             buy(g,'solo');check('pays with game money, gives energy',g.evaluate('game.S.cash')==c-60 and g.evaluate('game.hp')==100,(c,g.evaluate('game.S.cash'),g.evaluate('game.hp')))
             g.click('#phoneb');g.click('.apps [data-a=sonex]');g.evaluate('game.S.cash=5');g.click('[data-i=burger]');check('says when you cannot pay','You need' in g.inner_text('.msg'),g.inner_text('.msg'))
-            check('says that it is a game order',"nothing is really sold" in g.inner_text('#phone footer'));check('links to the real app',g.get_attribute('#phone footer a','href')=='https://www.sonexDelivery.com');g.click('.put')
+            check('says that it is a game order',"nothing is really sold" in g.inner_text('#phone footer'));check('no link out of the game',g.evaluate("document.querySelectorAll('#phone a').length")==0);g.click('.put')
             # riders serve the crowd too: play on quickly in an open place, with a rider's customer in view
             r=g.evaluate("""()=>{const G=game;G.me.x=0;G.me.z=-29;let n=0,s=0;for(let i=0;i<2400;i++){G.hp=100;G.S.t=660;G.tr=0;G.tick(.05);const c=G.people.find(p=>p.kind=='student'&&p.hold>4.9);if(c)n++;}return{n,riders:G.people.filter(p=>p.bike).length,mode:G.mode}}""")
             check('riders deliver to students',r['n']>=3 and r['riders']>=3,r)

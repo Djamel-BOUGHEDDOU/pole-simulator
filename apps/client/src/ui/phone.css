@@ -10,18 +10,18 @@
 #phone .homeb{width:130px;height:26px;margin:0 auto -6px;background:none;display:grid;place-items:center}#phone .homeb::before{content:"";width:110px;height:5px;border-radius:3px;background:#fff}
 #phone .put{min-height:44px;padding:0 24px;border-radius:22px;background:#fffdf6;font:900 16px Nunito,sans-serif}
 #phone button:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
-.sx{display:block}.sx path{fill:none;stroke:#fff;stroke-width:5.4;stroke-linejoin:miter}
+.sx{display:block;color:#fff}
 #phone .home{background:linear-gradient(170deg,#17305f,#2e6bbd 60%,#8fc1ee);display:flex;flex-direction:column;justify-content:space-between;padding:26px 16px 18px}
 #phone .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 #phone .apps button{background:none;color:#fff;font:900 13px Nunito,sans-serif;text-align:center}
-#phone .apps i{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 5px;border-radius:16px;background:#fffdf6;font-size:30px;font-style:normal}#phone .apps .sonex{background:#1b4aa3}#phone .apps .sx{width:52px}
-#phone .ad{background:#1b4aa3;color:#fff;border-radius:20px;padding:18px;text-align:left}#phone .ad .sx{width:120px;margin-bottom:12px}#phone .ad b{display:block;font:900 18px/1.25 Nunito,sans-serif}#phone .ad span{display:inline-block;margin-top:12px;padding:8px 16px;border-radius:18px;background:#fbdc55;color:#14213a;font:900 14px Nunito,sans-serif}
-#phone header{background:#1b4aa3;color:#fff;padding:18px 16px;border-radius:0 0 26px 26px;font-size:14px}#phone header .sx{width:128px;margin-bottom:12px}#phone header h2{font:900 21px/1.2 Nunito,sans-serif;margin-top:10px}#phone header em{font-style:normal;color:#fbdc55}
+#phone .apps i{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 5px;border-radius:16px;background:#fffdf6;font-size:30px;font-style:normal}#phone .apps .sonex{background:#fff}#phone .apps .sx{width:56px;color:#007bff}
+#phone .ad{background:#1b4aa3;color:#fff;border-radius:20px;padding:18px;text-align:left}#phone .ad .sx{width:170px;margin-bottom:12px}#phone .ad b{display:block;font:900 18px/1.25 Nunito,sans-serif}#phone .ad span{display:inline-block;margin-top:12px;padding:8px 16px;border-radius:18px;background:#fbdc55;color:#14213a;font:900 14px Nunito,sans-serif}
+#phone header{background:#1b4aa3;color:#fff;padding:18px 16px;border-radius:0 0 26px 26px;font-size:14px}#phone header .sx{width:180px;margin-bottom:12px}#phone header h2{font:900 21px/1.2 Nunito,sans-serif;margin-top:10px}#phone header em{font-style:normal;color:#fbdc55}
 #phone section{padding:14px 14px 0}#phone h3{margin:0;font:900 17px Nunito,sans-serif}#phone section p{margin:0 0 8px;font-size:13px;color:#4a566e}
 #phone .items{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #phone .items button{background:#fff;border-radius:14px;padding:6px 4px 8px;text-align:center;font-size:12px}#phone .items button:active{background:#dfe9f8}
 #phone .items i{display:grid;place-items:center;height:56px;margin:0 2px 5px;border-radius:10px;font-size:32px;font-style:normal}#phone .items b{display:block;font-weight:900;font-size:13px}#phone .items span{color:#1b4aa3;font-weight:900}
-#phone footer{margin:16px 14px;font-size:12px;color:#4a566e}#phone footer a{display:grid;place-items:center;min-height:46px;margin-top:10px;border-radius:14px;background:#1b4aa3;color:#fff;font:900 14px Nunito,sans-serif;text-decoration:none;touch-action:auto}
+#phone footer{margin:16px 14px;font-size:12px;color:#4a566e}
 #phone .msg{position:sticky;bottom:10px;margin:0 14px 10px;padding:12px;border-radius:12px;background:#14213a;color:#fff;font-size:14px;text-align:center}
 #phone .way{padding:22px 18px 4px;text-align:center}#phone .way>i{font-size:64px;font-style:normal;line-height:1.2}#phone .way h2{font:900 21px Nunito,sans-serif}#phone .way p{margin:8px 0;font-size:14px}#phone .line{height:12px;margin:14px 0;border-radius:6px;background:#d5deed;overflow:hidden}#phone .line span{display:block;height:100%;width:10%;background:#1b4aa3;transition:width .2s linear}
 @media(max-height:560px){#phone{flex-direction:row}#phone .ph{height:calc(100vh - 20px);height:calc(100dvh - 20px)}#coming{top:12px}}
