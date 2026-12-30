@@ -1,0 +1,14 @@
+#micb{position:absolute;right:12px;top:126px;width:44px;height:52px;border-radius:14px;background:#19a866;border:2px solid #fff;pointer-events:auto;padding:0;display:grid;place-items:center}#micb.off{background:#3b4660}
+#micb svg,#say svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#micb:not(.off) .no,#say .no{display:none}
+#micb.live,#say.live,#say.live:active{background:#d81f33;color:#fff}
+#say{position:absolute;right:20px;bottom:104px;width:76px;height:76px;border-radius:50%;background:#19a866;border:2px solid #fff;color:#fff;pointer-events:auto;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:900 13px/1 Nunito,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#say[hidden],#speaking[hidden]{display:none}
+#speaking{position:absolute;right:64px;top:138px;max-width:150px;padding:4px 10px;border-radius:12px;background:#0c1322c0;color:#9be37c;font:900 13px/1.35 Nunito,sans-serif}
+#voice{position:fixed;inset:0;z-index:6;background:#0b132680;display:flex;align-items:flex-end;justify-content:center;color:#14213a}#voice[hidden]{display:none}
+#voice .in{width:min(440px,100%);max-height:92%;overflow-y:auto;touch-action:pan-y;background:#fffdf6;border-radius:24px 24px 0 0;padding:20px 18px}
+#voice h2{font-size:28px}#voice p{margin:4px 0 0;font-size:14px}#voice h3{margin:16px 0 0;font:900 16px Nunito,sans-serif}
+#voice .seg button{min-height:48px;padding:0 6px;border-radius:12px;background:#e6eaf2;border:3px solid transparent;color:#14213a;font:900 14px Nunito,sans-serif}#voice .seg button[aria-pressed=true]{background:#ffe08a;border-color:#ffb400}#voice button:disabled{opacity:.5}
+#vlist{margin-top:8px;font-size:15px}#vlist div{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #dcd8c8}#vlist span{flex:1;min-width:0}#vlist b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vlist i{font-style:normal;font-size:13px;color:#4a566e}
+#vlist button{min-height:44px;padding:0 14px;border-radius:12px;background:#e6eaf2;color:#14213a;font:900 14px Nunito,sans-serif}#vlist button[aria-pressed=true]{background:#d81f33;color:#fff}
+#voice .go{margin-top:16px}
+@media(max-height:560px){#say{right:200px;bottom:16px}}
+body.seated #say{right:12px;top:190px;bottom:auto;width:64px;height:64px}

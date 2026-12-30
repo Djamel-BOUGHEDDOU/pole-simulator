@@ -1,7 +1,8 @@
+import { createVoice } from './voice.ts';
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { worldData } from '@pole/map';
-import { ACT, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { ACT, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
@@ -19,6 +20,7 @@ export interface Hooks {
   beep(): void;
   circle(s: WolfState): void;
   delivered(item: string, rider?: Actor): void;
+  voiceChanged(): void;
 }
 
 /** Other people are drawn a little in the past, between two known positions. The crowd is sent half as often. */
@@ -47,10 +49,17 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
   room.onMessage('s', (s: Snapshot) => { inbox.push({ s, at: performance.now() }); if (inbox.length > 200) inbox.shift(); });
   room.onMessage('d', (d: Delivered) => { h.me.hold = HOLD_TIME; h.delivered(d.item, others.get(d.rider)?.c); });
   room.onMessage('n', (t: number) => { const p = performance.now() - t; ping = ping < 0 ? p : mix(ping, p, 0.3); });
+  const muted = new Set<number>();
+  const voice = createVoice({
+    id: () => welcome.id, me: h.me, at: id => others.get(id)?.c, muted: id => muted.has(id),
+    send(m: VoiceMsg) { if (!down && !gone) room.send('v', m); },
+    changed: h.voiceChanged, problem: h.toast,
+  });
+  room.onMessage('v', (m: VoiceNews) => { void voice.news(m); });
   room.onMessage('g', (s: WolfState) => h.circle(s));
   room.onDrop(() => { down = true; h.toast('Connection lost. Trying again…'); });
-  room.onReconnect(() => { down = false; fresh = true; pending = []; h.toast('Back online'); });
-  room.onLeave(() => { gone = true; h.panel('Disconnected', 'The connection to the campus was lost.', 'Reload', () => location.reload()); });
+  room.onReconnect(() => { down = false; fresh = true; pending = []; voice.again(); h.toast('Back online'); });
+  room.onLeave(() => { gone = true; void voice.setMic('off'); h.panel('Disconnected', 'The connection to the campus was lost.', 'Reload', () => location.reload()); });
   await ready;
 
   const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Walker => ({ x, z, ry, sp: 0, jh: 0, vy: 0 });
@@ -147,6 +156,9 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     /** Where the rider with your order is. */
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },
     get ping() { return ping; },
+    voice, muted,
+    /** Players in sight, the nearest first. */
+    near() { return [...others].filter(([, o]) => o.look.kind == 'player').map(([id, o]) => ({ id, name: o.look.name!, distance: Math.hypot(o.c.x - h.me.x, o.c.z - h.me.z) * 2 })).sort((a, b) => a.distance - b.distance); },
     report(kind: 'p' | 'l', m: PerfReport | LoadReport) { if (!down && !gone) room.send(kind, m); },
     jump() { if (!cur.jh && !wantJump) { wantJump = true; h.beep(); } },
     hud() { h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
