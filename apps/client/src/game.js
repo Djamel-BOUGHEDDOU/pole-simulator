@@ -11,6 +11,7 @@ import { createWardrobe } from './ui/avatar.ts';
 import { createWolfUi } from './ui/wolf.ts';
 import { createVoiceUi } from './ui/voice.ts';
 import { createFeedback } from './ui/feedback.ts';
+import { createBench } from './ui/bench.ts';
 {
 const $=i=>document.getElementById(i),rnd={f:Math.random},R=()=>rnd.f(),T=THREE,touch=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pick=a=>a[R()*a.length|0],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -854,9 +855,10 @@ const ease=k=>{if(eased.has(k))return;eased.add(k);EASE[k]()};
 const spots=new T.InstancedMesh(new T.CircleGeometry(.62,14).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false}),64);spots.frustumCulled=false;spots.visible=false;sc.add(spots);
 const spotM=new T.Matrix4;function drawSpots(){if(!spots.visible)return;let n=0;for(const c of people)if(c.g.visible&&n<64&&!c.g.userData.far){spotM.makeTranslation(c.x,H(c.x,c.z)+.09,c.z);spots.setMatrixAt(n++,spotM)}spots.count=n;spots.instanceMatrix.needsUpdate=true}
 if(LITE)for(const k of['shadow','near','pixels'])ease(k);
-const quality=(ms,work)=>{if(mode!='play'&&mode!='online'||ms>400)return;qs+=ms;qw+=work;if(++qn>=75){if(qs/qn>30){const k=BY[qw/qs>.6?'cpu':'gpu'].find(k=>!eased.has(k));if(k)ease(k);if(eased.size==3&&!Q)setTier(-1)}qs=qn=qw=0}};
+const quality=(ms,work)=>{if(bench||mode!='play'&&mode!='online'||ms>400)return;qs+=ms;qw+=work;if(++qn>=75){if(qs/qn>30){const k=BY[qw/qs>.6?'cpu':'gpu'].find(k=>!eased.has(k));if(k)ease(k);if(eased.size==3&&!Q)setTier(-1)}qs=qn=qw=0}};
 const perf=createPerf({quality:()=>QN[QX+1],level:()=>eased.size,pixels:()=>rd.domElement.width,gpu:()=>GPU});let worked=0,told=0;
-function frame(now){if(mode=='lost')return;requestAnimationFrame(frame);quality(now-last,worked);if(perf.frame(now-last,worked,rd.info.render)&&net){if(!told)net.report('l',perf.loading());if(told++%3==0)net.report('p',perf.now)}perf.ping=net?net.ping:-1;const dt=clamp((now-last)/1000,0,.05);last=now;const w=performance.now();tickAll(dt);worked=performance.now()-w;if(unborn&&perf.started)birth();else if(packing)packing(mode=='title'||mode=='look'?12:4)}
+const bench=new URLSearchParams(location.search).has('speed')?createBench({rd,sc,sun,sky,still,people:()=>people.map(c=>c.g),basic:new T.MeshBasicMaterial({color:0x999999}),resize(k){rd.setPixelRatio(k);vw=0},lightest(){for(const k of BY.cpu)ease(k);sun.castShadow=false;shade=0},device:()=>GPU,name:()=>nick||'Player'}):null;
+function frame(now){if(mode=='lost')return;requestAnimationFrame(frame);if(bench)bench.frame(now-last,worked);quality(now-last,worked);if(perf.frame(now-last,worked,rd.info.render)&&net){if(!told)net.report('l',perf.loading());if(told++%3==0)net.report('p',perf.now)}perf.ping=net?net.ping:-1;const dt=clamp((now-last)/1000,0,.05);last=now;const w=performance.now();tickAll(dt);worked=performance.now()-w;if(unborn&&perf.started)birth();else if(packing)packing(mode=='title'||mode=='look'?12:4)}
 function tickAll(dt){if(phone.isOpen&&mode!='play'&&mode!='online')phone.close();if(net){net.step(dt);voiceT-=dt;if(voiceUi&&voiceT<0){voiceT=.1;net.voice.update();voiceUi.update();for(const p of net.near())talks(net.actor(p.id),net.voice.speaks(p.id))}}
  if(innerWidth!=vw||innerHeight!=vh){vw=innerWidth;vh=innerHeight;rd.setSize(vw,vh,false);cam.aspect=vw/vh;cam.fov=vw<vh?68:58;cam.updateProjectionMatrix()}
  const x0=me.x,z0=me.z,was=mode;if(mode=='play')sim(dt);else if(mode=='title'||(mode=='wolf'||mode=='look')&&!net)for(const c of[...people])if(c!=me&&c.kind=='student'&&(mode=='title'||c.st=='wander'&&!c.err&&S.fac[c.sch]>=25))think(c,dt);else if(c!=me&&c.st!='wolf')c.sp=0;
@@ -868,7 +870,7 @@ function tickAll(dt){if(phone.isOpen&&mode!='play'&&mode!='online')phone.close()
  {const u=(performance.now()/26000)%2,k=u<1?u:2-u;train.position.set(RA[0]+(RB[0]-RA[0])*k,0,RA[1]+(RB[1]-RA[1])*k);train.position.y=H(train.position.x,train.position.z);train.rotation.y=Math.atan2(RB[0]-RA[0],RB[1]-RA[1])}
  if(mode=='play'&&(routeT-=dt)<0&&goalAt()){routeT=1;findRoute(goalAt())}
  ball.visible=S.m==3&&step>0;if(ball.visible)step==2?ball.position.set(me.x-Math.sin(me.ry)*.9,me.y+2.2,me.z-Math.cos(me.ry)*.9):ball.position.set(SPOT.ballAt.x,H(SPOT.ballAt.x,SPOT.ballAt.z)+.55,SPOT.ballAt.z);
- light();camera(dt);sky.position.copy(cam.position);cull();{const f=mode=='title'?1100:by3(460,600,720)*reach;sc.fog.far=f;sc.fog.near=mode=='title'?260:by3(70,100,120)*reach;if(cam.far!=f+30){cam.far=f+30;cam.updateProjectionMatrix()}}drawSpots();if(mode!='title'&&fn%by3(5,3,2)==0)hud();rd.shadowMap.needsUpdate=shade>1?fn%by3(2,1,1)==0:shade==1;if(shade==1)shade=0;fn++;rd.render(sc,cam)}
+ light();camera(dt);sky.position.copy(cam.position);cull();{const f=mode=='title'?1100:by3(460,600,720)*reach;sc.fog.far=f;sc.fog.near=mode=='title'?260:by3(70,100,120)*reach;if(cam.far!=f+30){cam.far=f+30;cam.updateProjectionMatrix()}}drawSpots();if(mode!='title'&&fn%by3(5,3,2)==0)hud();rd.shadowMap.needsUpdate=shade>1?fn%by3(2,1,1)==0:shade==1;if(shade==1)shade=0;fn++;if(!bench||bench.before())rd.render(sc,cam)}
 /* ---------- LOST GRAPHICS: a phone can take the 3D view away. Save, go one quality level down and offer a reload ---------- */
 $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();if(mode=='lost')return;if(mode!='title')save();mode='lost';const down=!document.hidden&&!LITE;if(down)setTier(Q-1);
  for(const i of['talk','quiz','menu','big','title'])$(i).hidden=true;$('panel').hidden=false;$('panel').children[0].textContent='Graphics stopped';$('panel').children[1].textContent='This device ran out of room for the 3D view. '+(down?'The game will restart with lighter graphics.':'Close other apps and tabs, then restart.')+' Your progress is saved.';$('opts').innerHTML='';const b=document.createElement('button');b.className='go';b.textContent='Restart';b.onclick=()=>location.reload();$('opts').append(b)});
