@@ -14,3 +14,4 @@ campus-photos/
 test-results/
 playwright-report/
 CLAUDE.local.md
+/deploy/out/
