@@ -1,10 +1,10 @@
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { worldData } from '@pole/map';
-import { PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Look, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+import { ACT, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
-interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number }
+interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
 interface Stick { a: number; l: number; x: number }
 /** What the game lets this file do. */
 export interface Hooks {
@@ -17,13 +17,14 @@ export interface Hooks {
   panel(title: string, text: string, button: string, f: () => void): void;
   toast(t: string): void;
   beep(): void;
+  delivered(item: string, rider?: Actor): void;
 }
 
 /** Other people are drawn a little in the past, between two known positions. The crowd is sent half as often. */
 const DELAY_PLAYER = 100, DELAY_CROWD = 180;
 const TICK_MS = STEP * 1000, SNAP_DISTANCE = 3;
 
-interface Sample { t: number; x: number; z: number; ry: number; sp: number; jh: number }
+interface Sample { t: number; x: number; z: number; ry: number; sp: number; jh: number; act: number }
 interface Other { look: Look; c: Actor; buf: Sample[]; delay: number }
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -41,6 +42,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
   let welcome!: Welcome, down = false, fresh = true, gone = false;
   const ready = new Promise<void>((ok, no) => { room.onMessage('w', (m: Welcome) => { welcome = m; ok(); }); setTimeout(() => no(new Error('The server does not answer.')), 8000); });
   room.onMessage('s', (s: Snapshot) => { inbox.push({ s, at: performance.now() }); if (inbox.length > 200) inbox.shift(); });
+  room.onMessage('d', (d: Delivered) => { h.me.hold = HOLD_TIME; h.delivered(d.item, others.get(d.rider)?.c); });
   room.onDrop(() => { down = true; h.toast('Connection lost. Trying again…'); });
   room.onReconnect(() => { down = false; fresh = true; pending = []; h.toast('Back online'); });
   room.onLeave(() => { gone = true; h.panel('Disconnected', 'The connection to the campus was lost.', 'Reload', () => location.reload()); });
@@ -48,7 +50,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
 
   const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Walker => ({ x, z, ry, sp: 0, jh: 0, vy: 0 });
   let cur = body(sx, sz, sry), prev = { ...cur }, pending: InputMsg[] = [], seq = 0, acc = 0, ex = 0, ez = 0, wantJump = false;
-  let offset = Infinity, clock = 480, tick = 0, online = 1, biggest = 0;
+  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0;
   const run = (c: Walker, [, a, l, j]: InputMsg) => walk(w, c, { a: a / 1000, l: l / 100, j: j == 1 });
 
   /** The server is right. Take its state, then replay what it has not seen yet. */
@@ -66,7 +68,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
   function place(p: Pose, t: number) {
     const o = others.get(p[0]);
     if (!o) return;
-    o.buf.push({ t, x: p[1] / 100, z: p[2] / 100, ry: p[3] / 1000, sp: p[4] / 10, jh: p[5] / 100 });
+    o.buf.push({ t, x: p[1] / 100, z: p[2] / 100, ry: p[3] / 1000, sp: p[4] / 10, jh: p[5] / 100, act: p[6] });
     if (o.buf.length > 40) o.buf.shift();
   }
 
@@ -75,13 +77,14 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     offset = !(Math.abs(late - offset) < 2000) || late < offset ? late : mix(offset, late, 0.01);
     clock = s.clock;
     tick = s.t;
+    order = s.order ?? null;
     online = s.online;
     if (fresh) { // first message, or back after a cut: forget who left meanwhile
       fresh = false;
       const here = new Set(s.add?.map(l => l.id));
       for (const [id, o] of others) if (here.has(id)) o.buf = []; else { h.remove(o.c); others.delete(id); }
     }
-    for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' ? DELAY_PLAYER : DELAY_CROWD });
+    for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || look.kind == 'courier' ? DELAY_PLAYER : DELAY_CROWD });
     for (const p of s.p) place(p, t);
     for (const id of s.del ?? []) { const o = others.get(id); if (o) { h.remove(o.c); others.delete(id); } }
     reconcile(s.ack, s.me);
@@ -93,7 +96,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     while (b.length > 2 && b[1].t <= t) b.shift();
     const p = b[0], q = b[1] ?? p, k = q == p ? 1 : Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t))), x = mix(p.x, q.x, k), z = mix(p.z, q.z, k);
     if (Math.hypot(x - c.x, z - c.z) > 4) c.y = w.height(x, z);
-    c.x = x; c.z = z; c.ry = mixAngle(p.ry, q.ry, k); c.jh = mix(p.jh, q.jh, k); c.sp = t - q.t > 400 ? 0 : q.sp;
+    c.x = x; c.z = z; c.ry = mixAngle(p.ry, q.ry, k); c.jh = mix(p.jh, q.jh, k); c.act = p.act; c.sp = t - q.t > 400 ? 0 : q.sp;
   }
 
   return {
@@ -119,10 +122,15 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
       ex *= fade; ez *= fade;
       me.x = mix(prev.x, cur.x, k) + ex; me.z = mix(prev.z, cur.z, k) + ez;
       me.ry = mixAngle(prev.ry, cur.ry, k); me.jh = mix(prev.jh, cur.jh, k); me.sp = cur.sp;
+      if (me.hold) me.hold = Math.max(0, me.hold - dt);
+      me.act = me.hold ? ACT.hold : ACT.none;
       const now = performance.now();
       for (const o of others.values()) draw(o, now);
       h.look(dt, s);
     },
+    order(item: string) { if (!down) room.send('o', item); },
+    /** Where the rider with your order is. */
+    get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },
     jump() { if (!cur.jh && !wantJump) { wantJump = true; h.beep(); } },
     hud() { h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },

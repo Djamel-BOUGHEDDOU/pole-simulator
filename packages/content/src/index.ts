@@ -7,3 +7,4 @@ export const RESIDENCES: Record<number, { g?: 'm' | 'f'; schools: string[] }> = 
   5: { g: 'f', schools: [] },
   6: { schools: [] },
 };
+export * from './sonex.ts';

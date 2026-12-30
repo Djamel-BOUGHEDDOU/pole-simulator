@@ -1,6 +1,6 @@
 import { Room, ServerError, type Client } from '@colyseus/core';
-import { RESIDENCES } from '@pole/content';
-import { BODY, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, parseInput, parseJoin, seeded, walk, type InputMsg, type JoinOptions, type Look, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+import { ITEMS, RESIDENCES } from '@pole/content';
+import { ACT, BODY, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createFleet, parseInput, parseJoin, seeded, walk, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { places, world } from '../world.ts';
 
@@ -9,11 +9,12 @@ const MINUTES_PER_SECOND = 1.4, START_CLOCK = 480;
 const BURST = 6;
 /** Steps run at once after the computer was busy. */
 const MAX_CATCH_UP = 5;
+const RIDERS = 3;
 
-interface Player { look: Look; body: Walker; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number> }
+interface Player { look: Look; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number> }
 
-const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?: number }): Pose =>
-  [id, Math.round(b.x * 100), Math.round(b.z * 100), Math.round((b.ry % 6.2832) * 1000), Math.round(b.sp * 10), Math.round((b.jh ?? 0) * 100)];
+const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, act?: number): Pose =>
+  [id, Math.round(b.x * 100), Math.round(b.z * 100), Math.round((b.ry % 6.2832) * 1000), Math.round(b.sp * 10), Math.round((b.jh ?? 0) * 100), act ?? (b.hold ? ACT.hold : ACT.none)];
 
 export class CampusRoom extends Room {
   maxClients = 20;
@@ -22,6 +23,9 @@ export class CampusRoom extends Room {
   patchRate = null; // positions go out as snapshots, one per player, with only what is near that player
   private players = new Map<string, Player>();
   private crowd: Npc[] = [];
+  private fleet!: Fleet;
+  private eaters: Customer[] = [];
+  private riderLook = new Map<number, Look>();
   private loop?: NodeJS.Timeout;
   private ids = 0;
   private tick = 0;
@@ -30,6 +34,14 @@ export class CampusRoom extends Room {
 
   onCreate() {
     this.crowd = createCrowd(world, places, this.rand, () => ++this.ids);
+    this.eaters = this.crowd.filter(c => c.look.kind == 'student').map(c => Object.assign(c.body, { npc: true }));
+    this.fleet = createFleet(world, this.rand, () => ++this.ids, RIDERS);
+    this.onMessage('o', (client: Client, id: unknown) => {
+      const p = this.players.get(client.sessionId);
+      if (!p || p.order || typeof id != 'string' || !ITEMS.some(i => i.id == id)) return;
+      const rider = this.fleet.order(p.body);
+      if (rider) p.order = { item: id, rider };
+    });
     this.onMessage('i', (client: Client, m: unknown) => {
       const p = this.players.get(client.sessionId), i = parseInput(m);
       if (p && i && i[0] > (p.queue.at(-1)?.[0] ?? p.ack) && p.queue.length < TICK_RATE) p.queue.push(i);
@@ -59,7 +71,7 @@ export class CampusRoom extends Room {
     const [x, z, ry] = places.spawn[home], id = ++this.ids, side = [0, 1.6, -1.6, 3.2, -3.2][id % 5];
     const body: Walker = { x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 };
     world.bump(body, BODY);
-    this.players.set(client.sessionId, { look: { id, kind: 'player', seed: id * 7919, name: j.name, g: j.g, sch: j.sch, hj: j.hj }, body, client, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set() });
+    this.players.set(client.sessionId, { look: { id, kind: 'player', seed: id * 7919, name: j.name, g: j.g, sch: j.sch, hj: j.hj }, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set() });
     client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry] } satisfies Welcome);
     console.log(`+ player ${id} (${this.players.size} online)`);
   }
@@ -88,8 +100,21 @@ export class CampusRoom extends Room {
     this.clockMin = (this.clockMin + STEP * MINUTES_PER_SECOND) % 1440;
     if (!this.players.size) return; // nobody to show the world to
     for (const p of this.players.values()) this.move(p);
-    stepCrowd(world, this.crowd, this.rand, [...this.players.values()].map(p => p.body));
+    const bodies = [...this.players.values()].map(p => p.body);
+    stepCrowd(world, this.crowd, this.rand, bodies);
+    for (const { rider, to } of this.fleet.step(STEP, this.eaters, bodies)) {
+      const p = [...this.players.values()].find(p => p.body == to);
+      if (p?.order?.rider == rider) { p.client.send('d', { item: p.order.item, rider: rider.id } satisfies Delivered); p.order = null; }
+    }
+    for (const p of this.players.values()) if (p.order && !this.fleet.riders.includes(p.order.rider)) p.order = null;
+    for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);
     for (const p of this.players.values()) p.client.send('s', this.snapshot(p));
+  }
+
+  private lookOf(c: Courier): Look {
+    let l = this.riderLook.get(c.id);
+    if (!l) this.riderLook.set(c.id, l = { id: c.id, kind: 'courier', seed: c.id * 7919 });
+    return l;
   }
 
   private move(p: Player) {
@@ -102,22 +127,24 @@ export class CampusRoom extends Room {
       p.credit--;
       p.idle = 0;
     }
-    if (++p.idle > 4) p.body.sp = 0;
+    p.body.still = ++p.idle > 4;
+    if (p.body.still) p.body.sp = 0;
   }
 
   private snapshot(p: Player): Snapshot {
     const add: Look[] = [], del: number[] = [], poses: Pose[] = [], there = new Set<number>();
-    const visit = (look: Look, b: { x: number; z: number; ry: number; sp: number; jh?: number }, everyTick: boolean) => {
+    const visit = (look: Look, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, everyTick: boolean, act?: number) => {
       const known = p.sees.has(look.id), d = Math.hypot(b.x - p.body.x, b.z - p.body.z);
       if (d > (known ? UNSEE : SEE)) return;
       there.add(look.id);
       if (!known) { add.push(look); p.sees.add(look.id); }
-      if (!known || everyTick || (this.tick + look.id) % 2 == 0) poses.push(pose(look.id, b));
+      if (!known || everyTick || (this.tick + look.id) % 2 == 0) poses.push(pose(look.id, b, act));
     };
     for (const o of this.players.values()) if (o != p) visit(o.look, o.body, true);
     for (const c of this.crowd) visit(c.look, c.body, false);
+    for (const c of this.fleet.riders) visit(this.lookOf(c), c.body, true, c.act);
     for (const id of p.sees) if (!there.has(id)) { p.sees.delete(id); del.push(id); }
-    const b = p.body;
-    return { t: this.tick, clock: Math.round(this.clockMin * 10) / 10, online: this.players.size, ack: p.ack, me: [b.x, b.z, b.ry, b.jh, b.vy], p: poses, ...(add.length && { add }), ...(del.length && { del }) };
+    const b = p.body, r = p.order?.rider.body;
+    return { t: this.tick, clock: Math.round(this.clockMin * 10) / 10, online: this.players.size, ack: p.ack, me: [b.x, b.z, b.ry, b.jh, b.vy], p: poses, ...(add.length && { add }), ...(del.length && { del }), ...(r && { order: [p.order!.rider.id, Math.round(Math.hypot(r.x - b.x, r.z - b.z))] as [number, number] }) };
   }
 }

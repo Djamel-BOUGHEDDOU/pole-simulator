@@ -1,5 +1,5 @@
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const ROOM = 'campus';
 export const PORT = 2567;
 export const TICK_RATE = 20;
@@ -17,12 +17,16 @@ export interface JoinOptions { v: number; name: string; g: Gender; sch: School; 
 export type InputMsg = [seq: number, a: number, l: number, j: 0 | 1];
 
 /** How to draw somebody. seed makes every phone draw the same face, hair and clothes. */
-export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'friend'; seed: number; name?: string; g?: Gender; sch?: School; hj?: 0 | 1 }
-/** id, x cm, z cm, facing in thousandths, speed x 10, jump height cm */
-export type Pose = [id: number, x: number, z: number, ry: number, sp: number, jh: number];
+export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'friend' | 'courier'; seed: number; name?: string; g?: Gender; sch?: School; hj?: 0 | 1 }
+/** id, x cm, z cm, facing in thousandths, speed x 10, jump height cm, what they are doing (ACT) */
+export type Pose = [id: number, x: number, z: number, ry: number, sp: number, jh: number, act: number];
 /** The exact state of your own body after input number ack, so that the phone can replay the rest. */
 export type Self = [x: number, z: number, ry: number, jh: number, vy: number];
-export interface Snapshot { t: number; clock: number; online: number; ack: number; me: Self; p: Pose[]; add?: Look[]; del?: number[] }
+export interface Snapshot { t: number; clock: number; online: number; ack: number; me: Self; p: Pose[]; add?: Look[]; del?: number[]; order?: OrderState }
+/** Your order on its way: the rider and how far away, in units. Sent only while there is one. */
+export type OrderState = [rider: number, distance: number];
+/** 'o' from the phone: the id of an item. 'd' to the phone: it was handed over. */
+export interface Delivered { item: string; rider: number }
 export interface Welcome { id: number; seed: number; spawn: [x: number, z: number, ry: number] }
 
 const isInt = (v: unknown, a: number, b: number): v is number => typeof v == 'number' && Number.isInteger(v) && v >= a && v <= b;
