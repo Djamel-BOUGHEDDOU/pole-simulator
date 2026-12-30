@@ -3,11 +3,18 @@
     pip install playwright && playwright install chromium
     python tests/prototype/test_prototype.py
 
+The two parts are independent, run them at the same time to save time:
+    python tests/prototype/test_prototype.py missions
+    python tests/prototype/test_prototype.py mechanics
+QUALITY=low|mid|high forces a graphics level. GPU=1 uses the real graphics chip on Windows, much faster.
+
 Offline: set THREE_JS to a local copy of three.min.js r128.
 """
 import os,sys,pathlib
 from playwright.sync_api import sync_playwright
-PAGE=(pathlib.Path(__file__).resolve().parents[2]/'web'/'index.html').as_uri()
+PAGE=(pathlib.Path(__file__).resolve().parents[2]/'web'/'index.html').as_uri()+('?q='+os.environ['QUALITY'] if os.environ.get('QUALITY') else '')
+PARTS=sys.argv[1:] or ['missions','mechanics']
+assert set(PARTS)<={'missions','mechanics'},PARTS
 LOCAL=os.environ.get('THREE_JS')
 DOORS=r'''()=>{const G=game,o={};for(const k in G.D){const d=G.D[k];const q=G.solid.filter(s=>!s.low&&G.inP(s.p,d.x,d.z));if(q.length)o[k]=q.map(s=>s.b.e)}for(const k in G.SPOT){const d=G.SPOT[k];if(G.solid.some(s=>!s.low&&G.inP(s.p,d.x,d.z)))o[k]=1}G.RACE.forEach((r,i)=>{if(G.solid.some(s=>!s.low&&G.inP(s.p,r[0],r[1])))o['race'+i]=1});return o}'''
 MISSIONS=r'''async()=>{const G=game,o=[],w=ms=>new Promise(r=>setTimeout(r,ms));const go=p=>{G.me.x=p.x;G.me.z=p.z};
@@ -39,15 +46,18 @@ def start(b):
     g.route('**/fonts.*/**',lambda r:r.abort())
     g.goto(PAGE);g.wait_for_selector('#play:not([disabled])');g.click('#play');g.click('#talk');g.click('#talk');g.wait_for_timeout(1200);g.evaluate('game.quiet()');return g
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
-    g=start(b)
-    d=g.evaluate(DOORS);check('doors and mission spots are reachable',not d,d)
-    r=g.evaluate(MISSIONS);check('all five missions can be finished',r[-1]==['m',5,'play'],r[-1])
-    r=g.evaluate(ROUTINE);check('students go to class',r['inside']>=r['of']*.6,f"{r['inside']}/{r['of']}");check('nobody stuck in a wall',r['inWall']==0,r['inWall']);check('no page error',not g.errs,g.errs);g.context.close()
-    g=start(b);o=g.evaluate(MECHANICS)
-    for k in('grab','finished','held','free','out','climbed'):check(k,bool(o[k]),o[k])
-    check('hiding clears trouble',o['trHidden']==0);check('board',o['ride']=='board');check('slingshot',o['shot']>0);check('errands',not any(str(e).startswith('NOERR') for e in o['errands']))
-    t=[x for x in g.evaluate(ROADS) if x[0].startswith('TOWER') or 'building ai' in x[0] or 'building math' in x[0] or 'building cyber' in x[0] or 'building nano' in x[0] or 'building auto' in x[0]]
-    check('no school or tower on a road',not t,t);check('no page error (2)',not g.errs,g.errs)
-    print('size',o['tris'],'triangles',o['calls'],'draw calls');b.close()
+    b=p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
+    if 'missions' in PARTS:
+        g=start(b)
+        d=g.evaluate(DOORS);check('doors and mission spots are reachable',not d,d)
+        r=g.evaluate(MISSIONS);check('all five missions can be finished',r[-1]==['m',5,'play'],r[-1])
+        r=g.evaluate(ROUTINE);check('students go to class',r['inside']>=r['of']*.6,f"{r['inside']}/{r['of']}");check('nobody stuck in a wall',r['inWall']==0,r['inWall']);check('no page error',not g.errs,g.errs);g.context.close()
+    if 'mechanics' in PARTS:
+        g=start(b);o=g.evaluate(MECHANICS)
+        for k in('grab','finished','held','free','out','climbed'):check(k,bool(o[k]),o[k])
+        check('hiding clears trouble',o['trHidden']==0);check('board',o['ride']=='board');check('slingshot',o['shot']>0);check('errands',not any(str(e).startswith('NOERR') for e in o['errands']))
+        t=[x for x in g.evaluate(ROADS) if x[0].startswith('TOWER') or 'building ai' in x[0] or 'building math' in x[0] or 'building cyber' in x[0] or 'building nano' in x[0] or 'building auto' in x[0]]
+        check('no school or tower on a road',not t,t);check('no page error (2)',not g.errs,g.errs)
+        print('size',o['tris'],'triangles',o['calls'],'draw calls')
+    b.close()
 sys.exit(1 if bad else 0)
