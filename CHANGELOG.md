@@ -3,17 +3,21 @@
 ## Unreleased
 
 ### Added
+- Play online, first version: up to 20 players on the same Wi-Fi see each other walk and jump, with names, among the same students and guards. The server decides every position. Start it with `pnpm online`.
 - Choose who you are at the start: boy or girl, and your school. You start in your own residence and go to class at your own school.
 - Residences are closed by walls that cannot be climbed, with one main gate each, on the east side, and guards on duty. Boys: Mahelma 1 and 3. Girls: 2, 4 and 5. The guards chase you out of the wrong one.
 - Low walls between the schools, which the player can hop over.
 
 ### Changed
+- The game now lives in `apps/`, `packages/` and `tools/` (TypeScript, Vite, pnpm). `web/` stays as the reference until the split is finished.
 - Three graphics levels: Light, Medium, Full. Picked automatically, can be changed in the pause menu or forced with `?q=low|mid|high`.
 - Much less graphics memory and far fewer triangles. If the device still drops the 3D view, the game saves, steps down one level and offers a restart.
 - The game starts where the camera has room behind the player.
 - Look closer to photos: sloping Library, school towers, rectorate tower, dome, stone promenade, kerbs, terraces, curved benches, flags.
 
 ### Known problems
+- Online has no missions, fights, skateboard, bike or residence rules yet, and people walk through each other.
+- Online was tested with two browsers on one computer, not yet with real phones or mobile data.
 - Not yet confirmed on a real phone.
 - Small flickering patches where road layers meet, seen from far away.
 - The distance under the mission name is half the real distance.

@@ -91,9 +91,15 @@ Done when: two phones on mobile data see each other walk smoothly, and a modifie
 ## Commands
 
 ```bash
+pnpm install                                 # once
+pnpm online                                  # build, then game + server on port 2567, for phones on the same Wi-Fi
+pnpm dev                                     # client only, reloads on change
+pnpm typecheck && pnpm test                  # types, rules without a browser
+python tests/online/test_online.py           # two players, needs pnpm build
+python tools/map/export.py                   # after any change of the map or an obstacle in web/
 cd web && python3 -m http.server 8000        # prototype
 pip install playwright && playwright install chromium
-python3 tests/prototype/test_prototype.py    # exit code 0 = good
+python3 tests/prototype/test_prototype.py    # exit code 0 = good. TARGET=http://localhost:2567/ tests the new build
 ```
 
 Update this section when milestone 1 adds the real commands.
