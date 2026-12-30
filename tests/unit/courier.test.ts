@@ -26,7 +26,7 @@ test('an order arrives in seconds, by bike, from out of sight, anywhere on campu
   console.log(`order: median ${times[times.length >> 1].toFixed(1)} s, 90% ${times[(times.length * 0.9) | 0].toFixed(1)} s, max ${times.at(-1)!.toFixed(1)} s, late ${JSON.stringify(late)}`);
   expect(times[times.length >> 1]).toBeLessThan(10);
   expect(late.length).toBeLessThan(spots.length * 0.05);
-});
+}, 30000); // a long simulation: a busy computer needs more than the usual 5 s
 
 test('riders keep delivering to the crowd near the player, never through walls', () => {
   let id = 0, n = 0, near = 0, inside = 0, jumps = 0;
@@ -44,4 +44,4 @@ test('riders keep delivering to the crowd near the player, never through walls',
   console.log(`crowd: ${n} deliveries in 10 minutes, ${near} near the player`);
   expect(n).toBeGreaterThan(40); expect(near).toBeGreaterThan(20); // one every 30 s or better, close enough to notice
   expect(inside).toBe(0); expect(jumps).toBe(0);
-});
+}, 30000); // a long simulation: a busy computer needs more than the usual 5 s
