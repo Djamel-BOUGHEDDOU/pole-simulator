@@ -35,7 +35,7 @@ Do not create the GitHub repository or push until the owner asks. When asked, it
 - 1 unit = **2 m** horizontally. Height = (metres - 112) x 0.8. Real distances must be halved.
 - Schools, west to east: ENSCS (cyber), ENSTSA (autonomous systems), ENSIA (AI), NHSM (math), ENSNN (nano). ENSTSA does not share a building with ENSNN.
 - Residences, west to east: Mahelma 5, 4, 3, 2, 1, 6. All six use one blueprint. The player starts at **Mahelma 3**, door key `d0`; Mahelma 1 is `dorm`.
-- The Library is a symmetric crescent of equal height.
+- The Library is a symmetric crescent. Its roof slopes from the high round back (west) down to both tips, which are equally low. Seen in photos; exact heights are estimates.
 - The Library and Auditorium square is flat, about 121 m, nearly 3 m above the ring road. This was measured.
 - Road heights come from a barometer ride. Do not smooth them away.
 - The two ENSNN blocks in the east are a deduction. Ask before building on it.
