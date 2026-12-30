@@ -24,6 +24,9 @@
 - Residences are closed by walls that cannot be climbed, with one main gate each, the upper one on the east side, and guards on duty. Boys: Mahelma 1 and 3. Girls: 2, 4 and 5. The guards chase you out of the wrong one.
 - Low walls between the schools, which the player can hop over.
 
+### Fixed
+- With the microphone on, its button no longer covers Punch.
+
 ### Changed
 - The promenade in front of the schools shows its real stamped stone, made from our own photo. 30 KB more to download.
 - Lighter: about 40% fewer things to draw in the same view, for the same picture. Scenery is merged after the first picture, each person is one body instead of many parts, and what is behind the camera is skipped.

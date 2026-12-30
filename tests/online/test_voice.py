@@ -38,6 +38,12 @@ try:
         x=A.locator('#say').bounding_box();A.mouse.move(x['x']+30,x['y']+30);A.mouse.down()
         check('held: the other one hears the voice',until(B,heard),B.evaluate(V+'.peers'));check('and sees who is speaking',until(B,"document.querySelector('#speaking').textContent=='Amina'"));shot(B,'voice_hears');shot(A,'voice_talks')
         A.mouse.up();check('released: silent again',until(A,f'!{V}.live',2) and until(B,'!'+heard,4))
+        for w,h in((390,844),(360,640),(320,568),(844,390)):
+            A.set_viewport_size({'width':w,'height':h});A.wait_for_timeout(250);shot(A,f'voice_buttons_{w}')
+            l=A.evaluate("[...document.querySelectorAll('#hud button,#stick,#map')].filter(e=>e.offsetWidth&&getComputedStyle(e).visibility!='hidden').map(e=>{const r=e.getBoundingClientRect();return[e.id,r.left,r.top,r.right,r.bottom]})")
+            o=[(a[0],b[0]) for i,a in enumerate(l) for b in l[i+1:] if min(a[3],b[3])-max(a[1],b[1])>1 and min(a[4],b[4])-max(a[2],b[2])>1]
+            check(f'no button covers another at {w}x{h}',not o and {'say','bw','bp'}<={x[0] for x in l},(o,[x[0] for x in l]))
+        A.set_viewport_size({'width':390,'height':844})
         A.click('#micb');A.click('#vmic [data-m=open]');A.click('#voice .go');check('always on: heard without holding',until(B,heard))
         B.click('#micb');B.click('#vlist button');check('mute one player',B.evaluate(vol)==0 and not B.evaluate(heard) and 'muted' in B.inner_text('#vlist'));shot(B,'voice_muted')
         B.click('#vall [data-a="0"]');check('unmute everybody',until(B,vol+'>0') and until(B,heard))
