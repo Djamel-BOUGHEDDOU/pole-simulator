@@ -6,6 +6,10 @@ import type { Store } from './feedback/store.ts';
 import { relayed } from './secure.ts';
 import { report, type PlayerRow } from './systems/meter.ts';
 import type { Report } from './systems/voice.ts';
+import { adminDoor } from './admin.ts';
+import { DAY, digest, type Digest } from './systems/digest.ts';
+import { history, startHistory } from './systems/history.ts';
+import { LOGS } from './systems/log.ts';
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 export const CLIENT = process.env.CLIENT_DIR || here('../../client/dist'); // CLIENT_DIR: test a build without touching the one being played
@@ -17,9 +21,17 @@ function isLocal(q: Request) {
 }
 
 export function web(app: Application, players: () => PlayerRow[], reports: () => Report[], ban: (id: number) => void, store: Store) {
-  app.use('/inspector', (q, s, next) => { if (isLocal(q)) next(); else s.status(404).end(); });
+  adminDoor(app, isLocal, here('./login.html'));
+  startHistory(players);
   app.get('/inspector', (_q, s) => s.sendFile(here('./inspector.html')));
-  app.get('/inspector/data', (_q, s) => { s.json({ ...report(players()), reports: reports() }); });
+  app.get('/inspector/data', (q, s) => { s.json({ ...report(players()), reports: reports(), local: isLocal(q), history: history(Number(q.query.after) || 0) }); });
+  const kept = new Map<string, { at: number; d: Digest | null }>(); // reading a whole day takes a moment: at most every 20 s
+  app.get('/inspector/logs', async (q, s) => {
+    const day = typeof q.query.day == 'string' && DAY.test(q.query.day) ? q.query.day : undefined, k = day ?? '', old = kept.get(k);
+    if (!old || Date.now() - old.at > 20000) { if (kept.size > 20) kept.clear(); kept.set(k, { at: Date.now(), d: await digest(day) }); }
+    s.json(kept.get(k)!.d);
+  });
+  app.get('/inspector/logs/:day', (q, s) => { const day = String(q.params.day); if (DAY.test(day)) s.download(`${LOGS}/${day}.jsonl`, `pole-life-${day}.jsonl`, e => { if (e && !s.headersSent) s.status(404).end(); }); else s.status(404).end(); });
   // another website open on this computer cannot send this header, so it cannot press the buttons
   const owner: RequestHandler = (q, s, next) => { if (q.headers['x-inspector'] == '1') next(); else s.status(403).end(); };
   feedbackRoutes(app, store, owner);

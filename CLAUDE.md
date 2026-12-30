@@ -113,6 +113,7 @@ python tests/online/test_perf.py              # FPS display, graphics levels, in
 python tests/online/test_voice.py             # voices of two players, needs pnpm build. GPU=1 is faster, for every test
 python tests/online/test_fight.py             # kicks, knock-out, ambulance, needs pnpm build
 python tests/online/test_feedback.py          # ideas and bugs, from the game to the inspector, needs pnpm build
+python tests/online/test_admin.py             # admin panel: password, charts, logs, needs pnpm build
 pnpm wishes                                  # what players asked for
 pnpm logs                                    # ping, FPS and errors of the last day played, add a date for another
 python tools/map/export.py                   # after any change of the map or an obstacle in web/

@@ -9,6 +9,7 @@ services:
     restart: unless-stopped
     ports: ["127.0.0.1:2570:8080"] # not open to the internet: the web server with the certificate talks to it
     volumes: ["data:/data"]
+    environment: { ADMIN_HOST: admin.polesimulator.online }
     mem_limit: 300m
     memswap_limit: 300m
     cpus: 1

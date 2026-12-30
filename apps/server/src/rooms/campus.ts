@@ -2,7 +2,7 @@ import { Room, ServerError, type Client } from '@colyseus/core';
 import { ANIMATOR, ITEMS, RESIDENCES, WOLF_BOTS } from '@pole/content';
 import { ACT, BODY, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, walk, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
-import { addLoad, measure, stepTime, type PlayerRow } from '../systems/meter.ts';
+import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
 import { log } from '../systems/log.ts';
 import { createVoice, type Report } from '../systems/voice.ts';
 import { places, roads, world } from '../world.ts';
@@ -49,6 +49,7 @@ export class CampusRoom extends Room {
   private tick = 0;
   private clockMin = START_CLOCK;
   private rand = seeded(20261230);
+  private quiet = 0;
   private diary?: NodeJS.Timeout;
 
   onCreate() {
@@ -103,7 +104,12 @@ export class CampusRoom extends Room {
       const now = performance.now();
       due = Math.min(due + now - last, MAX_CATCH_UP * STEP * 1000);
       last = now;
-      for (; due >= STEP * 1000; due -= STEP * 1000) try { measure('Whole step', () => this.step()); } catch (e) { this.onUncaughtException(e as Error, 'step'); }
+      for (; due >= STEP * 1000; due -= STEP * 1000) try {
+        const t = performance.now();
+        measure('Whole step', () => this.step());
+        const ms = performance.now() - t;
+        if (ms > STEP * 1000 && now > this.quiet) { this.quiet = now + 10000; log('slow', { ms: Math.round(ms), part: slowest(), online: this.players.size }); }
+      } catch (e) { this.onUncaughtException(e as Error, 'step'); }
     }, 10);
   }
 

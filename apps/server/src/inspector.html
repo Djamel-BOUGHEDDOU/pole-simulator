@@ -1,32 +1,62 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pole Life: inspector</title>
 <style>
-:root{--ink:#14213a;--line:#d9dfea;--ok:#157f4f;--mid:#9a6200;--bad:#c22f1a}
-*{box-sizing:border-box}body{margin:0;padding:20px;background:#f5f6fa;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
-h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px}p{margin:0;color:#4a5670;max-width:75ch}
-.cards{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.cards div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:130px}.cards b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 12px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}th{border:0;font-size:13px;color:#4a5670}th:first-child,td:first-child{text-align:left}
+:root{color-scheme:light dark;--page:light-dark(#f5f6fa,#101114);--card:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#666,#9c9c9c);--line:light-dark(#e2e5ec,#303030);--axis:light-dark(#c2c2c2,#474747);--blue:light-dark(#257de0,#338ced);--ok:light-dark(#006c10,#53c556);--mid:light-dark(#8a5a00,#fbb315);--bad:light-dark(#b92829,#ff8080)}
+*{box-sizing:border-box}body{margin:0 auto;padding:16px;max-width:1500px;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}h1{font-size:22px;margin:0}h2{font-size:17px;margin:28px 0 8px}p{margin:0;color:var(--soft);max-width:75ch}header p{flex:1;max-width:none}
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}a{color:var(--blue)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}.cards div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--soft);font-size:13px}.cards b{display:block;font-size:22px;color:var(--ink);font-weight:650}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px}.chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;position:relative}.chart h3{display:flex;justify-content:space-between;gap:8px;margin:0;font-size:14px;font-weight:600}.chart h3 span{font-size:17px;font-weight:650}.chart small{color:var(--soft)}
+.chart svg{display:block;width:100%;height:110px;margin-top:6px;overflow:visible;touch-action:pan-y}.chart text{fill:var(--soft);font-size:11px}.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--soft);white-space:nowrap;top:36px}.tip b{color:var(--ink);font-size:14px}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;max-height:520px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 12px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}th{border:0;font-size:13px;color:var(--soft)}th:first-child,td:first-child,td.l,th.l{text-align:left}
 .ok{color:var(--ok)}.mid{color:var(--mid)}.bad{color:var(--bad);font-weight:700}
-.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:260px;background:#eceff5}.bar i{display:block}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:2px}.bar i{display:block}
 .key{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 8px;font-size:13px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-td.text{white-space:pre-wrap;min-width:280px;max-width:460px;text-align:left}select,button{font:inherit;min-height:32px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+td.text{white-space:pre-wrap;min-width:260px;max-width:520px;text-align:left;overflow-wrap:anywhere}details pre{white-space:pre-wrap;font-size:12px;color:var(--soft);margin:4px 0 0}select,button{font:inherit;min-height:34px;border:1px solid var(--axis);border-radius:6px;background:var(--card);color:var(--ink);padding:0 10px}
+@media(max-width:700px){
+body{padding:0 12px 32px;font-size:14px}header{padding-top:12px;align-items:center}header p{font-size:12px;flex:1 1 0}h2{margin:22px 0 8px;scroll-margin-top:56px}
+nav{position:sticky;top:0;z-index:2;flex-wrap:nowrap;overflow-x:auto;gap:4px;margin:8px -12px 0;padding:6px 12px;background:var(--page);border-bottom:1px solid var(--line);scrollbar-width:none}nav a{flex:none;padding:8px 10px;text-decoration:none;font-weight:600}
+button,select{min-height:42px}#day-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cards{grid-template-columns:repeat(3,1fr);gap:6px}.cards div{padding:8px 10px;font-size:11px}.cards b{font-size:16px}
+.charts{grid-template-columns:1fr 1fr;gap:6px}.chart{padding:8px 10px}.chart h3{font-size:12px;min-height:34px}.chart h3 span{font-size:16px;margin-left:6px}.chart small{display:block;font-size:11px;line-height:1.3;min-height:29px}.chart svg{height:84px}.tip{top:auto;bottom:100px}
+.wrap{max-height:70vh}th,td{padding:7px 8px;white-space:normal}
+/* a wide table is a list of cards: the title of the column stands before each value */
+.list{border:0;background:none;border-radius:0}.list table,.list tbody{display:block}.list tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}.list tr:has(th){display:none}
+.list td{display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;padding:3px 0;min-width:0;text-align:right;overflow-wrap:anywhere}.list td::before{content:attr(data-t);color:var(--soft);font-size:12px;text-align:left}
+.list td:first-child{grid-column:1/-1;font-weight:700;font-size:16px;justify-content:flex-start}.list td:first-child::before{content:none}
+.list td.text,.list td.wide{grid-column:1/-1;display:block;max-width:none;text-align:left}.list td.text::before,.list td.wide::before{display:block}
+#events tr{display:grid;grid-template-columns:78px 1fr;border-top:1px solid var(--line);padding:6px 10px}#events tr:has(th){display:none}#events td{border:0;padding:0;min-width:0}#events td.text{grid-column:2;max-width:none;color:var(--soft)}#events td:first-child{color:var(--soft);font-size:12px}
+}
 </style></head><body>
-<h1>Inspector</h1><p id="state">Waiting for the server…</p>
+<header><h1>Pole Life</h1><p id="state" role="status">Waiting for the server…</p><button id="out" hidden>Log out</button></header>
+<nav><a href="#now">Now</a><a href="#players-h">Players</a><a href="#problems-h">Problems</a><a href="#day-h">Logs</a><a href="#wishes-h">Ideas</a><a href="#parts-h">World step</a></nav>
 <div class="cards" id="cards"></div>
-<h2>Players</h2><div class="wrap"><table id="players"></table></div>
-<h2>Ideas and bugs from players</h2><p id="note">You decide: only what you approve gets built.</p><div class="wrap"><table id="wishes"></table></div>
+<h2 id="now">The last hour</h2><div class="charts" id="charts"></div>
+<h2 id="players-h">Players</h2><div class="wrap list"><table id="players"></table></div>
+<h2 id="problems-h">What broke, on phones and on the server</h2><div class="wrap list"><table id="problems"></table></div>
+<h2 id="day-h">The day <select id="day" aria-label="Day"></select> <a id="get">Download the log</a></h2><p id="sum"></p><div class="wrap list" style="margin:8px 0"><table id="dayplayers"></table></div><div class="wrap"><table id="events"></table></div>
+<h2 id="wishes-h">Ideas and bugs from players</h2><p id="note">You decide: only what you approve gets built.</p><div class="wrap list"><table id="wishes"></table></div>
 <h2>Voice reports</h2><div class="wrap"><table id="reports"></table></div>
-<h2>World step: 20 times a second, must stay well under 50 ms</h2><div class="wrap"><table id="parts"></table></div>
-<h2>Opening the game: what takes long</h2><div class="key" id="key"></div><div class="wrap"><table id="loads"></table></div>
+<h2 id="parts-h">World step: 20 times a second, must stay well under 50 ms</h2><div class="wrap"><table id="parts"></table></div>
+<h2>Opening the game: what takes long</h2><div class="key" id="key"></div><div class="wrap list"><table id="loads"></table></div>
 <script>
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const grade=(v,a,b,up)=>v<0?'':(up?v>=a:v<=a)?'ok':(up?v>=b:v<=b)?'mid':'bad',cell=(v,c='',u='')=>`<td class="${c}">${v<0?'–':esc(v)+u}</td>`;
 const rows=(h,l,none)=>`<tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>`+(l.length?l.join(''):`<tr><td colspan="${h.length}">${none}</td></tr>`);
 const STEPS=[['download','Download','#2f7de1'],['start','Read the code','#7a4fd6'],['world','Build the campus','#e0a010'],['pack','Pack the scenery','#14a88f'],['people','Create people','#c9603a'],['picture','First picture (graphics chip)','#c92f3c']];
 $('key').innerHTML=STEPS.map(s=>`<span><i style="background:${s[2]}"></i>${s[1]}</span>`).join('');
-async function tick(){try{const d=await(await fetch('/inspector/data',{cache:'no-store'})).json();
- $('state').textContent=`Updated ${new Date().toLocaleTimeString()}. Only visible on this computer.`;
- $('cards').innerHTML=[['Players',d.players.length],['Processor',d.cpu+' %'],['Memory',d.memory+' MB'],['Server late by',d.late+' ms'],['Worst',d.lateMax+' ms'],['Running for',Math.floor(d.uptime/60)+' min']].map(([n,v])=>`<div>${n}<b>${v}</b></div>`).join('');
+const NS='http://www.w3.org/2000/svg',CH=[['players','Players online','',5],['ping','Ping','ms, half of the players have less',100],['fps','Frames per second','on the phones, half have less',60],['stepMax','Slowest world step','ms, must stay under 50',50],['cpu','Processor used by the game','% of one core',25],['load','Load of the whole machine','% of all cores, every program on it',100],['memory','Memory of the game','MB',150],['machine','Memory of the whole machine','% used, every program on it',100]];
+let H=[],last=0;const svg=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e},clock=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+for(const[k,t,u]of CH){const d=document.createElement('div');d.className='chart';d.id='c-'+k;d.innerHTML=`<h3>${t}<span>–</span></h3><small>${u||'&nbsp;'}</small>`;d.append(svg('svg',{role:'img','aria-label':t}));const tip=document.createElement('div');tip.className='tip';tip.hidden=true;d.append(tip);$('charts').append(d);d.over=null;d.addEventListener('pointermove',e=>{d.over=e.clientX;chart(k)});d.addEventListener('pointerleave',()=>{d.over=null;chart(k)})}
+// one measure, one scale each. A gap where nobody was online
+function chart(k){const c=CH.find(c=>c[0]==k),d=$('c-'+k),s=d.querySelector('svg'),W=s.clientWidth||300,Hh=110,L=30,B=16,end=H.length?H[H.length-1].at:Date.now(),span=Math.max(3e5,end-(H[0]?.at??end)),v=H.map(p=>p[k]),top=Math.max(c[3],...v)*1.08,X=t=>L+(W-L-6)*(1-(end-t)/span),Y=n=>(Hh-B)*(1-n/top)+4,now=v[v.length-1];
+ s.setAttribute('viewBox',`0 0 ${W} ${Hh}`);s.replaceChildren();for(const n of[0,c[3]/(c[3]>5?2:1),...(c[3]>5?[c[3]]:[])])s.append(svg('line',{x1:L,x2:W,y1:Y(n),y2:Y(n),stroke:n?'var(--line)':'var(--axis)'}),svg('text',{x:L-6,y:Y(n)+4,'text-anchor':'end'},Math.round(n)));
+ s.append(svg('text',{x:L,y:Hh},clock(end-span).slice(0,5)),svg('text',{x:W,y:Hh,'text-anchor':'end'},'now'));let path='',on=0;H.forEach((p,i)=>{if(p[k]<0){on=0;return}path+=(on?'L':'M')+X(p.at).toFixed(1)+' '+Y(p[k]).toFixed(1);on=1});if(path)s.append(svg('path',{d:path,fill:'none',stroke:'var(--blue)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ d.querySelector('span').textContent=now==null||now<0?'–':now;const tip=d.querySelector('.tip');tip.hidden=true;if(d.over!=null&&H.length){const x=d.over-s.getBoundingClientRect().left,p=H.reduce((a,b)=>Math.abs(X(b.at)-x)<Math.abs(X(a.at)-x)?b:a),px=X(p.at);s.append(svg('line',{x1:px,x2:px,y1:4,y2:Hh-B+4,stroke:'var(--axis)'}));if(p[k]>=0)s.append(svg('circle',{cx:px,cy:Y(p[k]),r:4,fill:'var(--blue)',stroke:'var(--card)','stroke-width':2}));tip.hidden=false;const b=document.createElement('b');b.textContent=p[k]<0?'nobody':p[k];tip.replaceChildren(b,' '+clock(p.at));tip.style.left=Math.min(px+14,W-90)+'px'}}
+async function ask(u){const r=await fetch(u,{cache:'no-store'});if(r.status==401){location.reload();throw 0}return r.json()}
+async function tick(){try{const d=await ask('/inspector/data?after='+last);H=H.concat(d.history.points).slice(-720);last=H.length?H[H.length-1].at:0;for(const c of CH)chart(c[0]);$('out').hidden=d.local;
+ $('state').textContent=`Updated ${new Date().toLocaleTimeString()}. ${d.local?'On this computer, no password needed.':'Only you, logged in.'}`;
+ $('cards').innerHTML=[['Players',d.players.length+' of 20'],['Server late by',d.late+' ms'],['Worst',d.lateMax+' ms'],['Running for',d.uptime<7200?Math.floor(d.uptime/60)+' min':(d.uptime/3600).toFixed(0)+' h'],['Memory of the game',d.memory+' MB'],['Disk free',d.history.disk.free+' of '+d.history.disk.size+' GB']].map(([n,v])=>`<div>${n}<b>${v}</b></div>`).join('');
  $('players').innerHTML=rows(['Name','Ping','FPS','Processor per frame','Slowest frames','Draws','Triangles','Lightened','Inputs waiting','People in sight','Down','Up','Online for','Voice',''],d.players.map(p=>{const f=p.perf||{};return`<tr><td>${esc(p.name)}</td>${cell(p.ping,grade(p.ping,80,200),' ms')}${f.fps==null?'<td colspan="6">no report yet</td>':cell(f.fps,grade(f.fps,45,25,1))+cell(f.js,grade(f.js,12,28),' ms')+cell(f.slow,grade(f.slow,25,50),' ms')+cell(f.calls)+cell(f.tris,'','k')+cell(f.level,'','×')}${cell(p.waiting,grade(p.waiting,3,8))}${cell(p.seesPeople)}${cell(p.out,'',' KB/s')}${cell(p.in,'',' KB/s')}${cell(p.minutes,'',' min')}<td>${esc(p.voice)}</td><td>${p.voice=='removed'?'':`<button data-remove="${p.id}">Remove from voice</button>`}</td></tr>`}),'Nobody is online.');
  $('reports').innerHTML=rows(['Reported player','By','At'],d.reports.map(r=>`<tr><td>${esc(r.about)}</td><td>${esc(r.by)}</td><td>${esc(r.at)}</td></tr>`),'No report.');
  $('parts').innerHTML=rows(['Part','Average','Slow steps','Worst'],d.parts.map(p=>`<tr><td>${esc(p.name)}</td>${cell(p.mean,grade(p.mean,5,20),' ms')}${cell(p.slow,grade(p.slow,10,35),' ms')}${cell(p.max,'',' ms')}</tr>`),'Starts when somebody joins.');
@@ -35,10 +65,21 @@ async function tick(){try{const d=await(await fetch('/inspector/data',{cache:'no
 }catch(e){$('state').textContent='The server does not answer.'}setTimeout(tick,1000)}
 document.addEventListener('click',e=>{const id=e.target.dataset?.remove;if(id&&confirm('Remove this player from the voice chat until they join again?'))fetch('/inspector/remove/'+id,{method:'POST',headers:{'x-inspector':'1'}})});
 const STATUS=['new','discussing','approved','building','done','declined'],PRIORITY=['none','low','middle','high'];let seen='';
-async function wishes(){try{const l=await(await fetch('/inspector/wishes',{cache:'no-store'})).json(),k=JSON.stringify(l);if(k!=seen&&document.activeElement?.tagName!='SELECT'){seen=k;
+async function wishes(){try{const l=await ask('/inspector/wishes'),k=JSON.stringify(l);if(k!=seen&&document.activeElement?.tagName!='SELECT'){seen=k;
  const pickOne=(id,f,list,v)=>`<select data-id="${id}" data-f="${f}" aria-label="${f}">${list.map((n,i)=>{const w=f=='priority'?i:n;return`<option value="${w}"${w==v?' selected':''}>${n}</option>`}).join('')}</select>`;
  $('wishes').innerHTML=rows(['No.','What','From','Status','Priority','Effort','Plan','Asked','When','Phone'],l.map(e=>`<tr><td>${e.id}</td><td class="text"><b>${esc(e.kind)}</b> ${esc(e.text)}</td><td>${esc(e.username)}</td><td>${e.status=='duplicate'?`same as ${e.duplicate_of}`:pickOne(e.id,'status',STATUS,e.status)}</td><td>${pickOne(e.id,'priority',PRIORITY,e.priority)}</td><td>${esc(e.feasible||'–')}</td><td class="text">${esc(e.plan||'–')}</td><td>${e.same+1}×</td><td>${esc(new Date(e.created_at).toLocaleString())}</td><td>${esc(e.context.device)}, ${esc(e.context.level)}, ${e.context.fps} FPS</td></tr>`),'Nothing yet.')}}catch(e){}setTimeout(wishes,3000)}
 document.addEventListener('change',async e=>{const d=e.target.dataset;if(!d?.id)return;e.target.blur();seen='';const r=await fetch('/inspector/wishes/'+d.id,{method:'POST',headers:{'x-inspector':'1','content-type':'application/json'},body:JSON.stringify({[d.f]:d.f=='priority'?+e.target.value:e.target.value})});$('note').textContent=(await r.json()).error||'Saved.'});
+const NAMES={join:'joined',leave:'left',drop:'connection cut',back:'came back',out:'knocked out',up:'revived',device:'phone',problem:'broke on a phone',error:'server error',slow:'slow step','admin in':'admin logged in','admin refused':'wrong admin login'};
+const phone=u=>{const os=/\(([^)]*)\)/.exec(u),b=/(Firefox|Edg|SamsungBrowser|CriOS|Chrome|Version)\/(\d+)/.exec(u);return os?os[1].replace(/^Linux; |; K$|; wv/g,'')+(b?', '+b[1].replace('Version','Safari').replace('CriOS','Chrome')+' '+b[2]:''):u};
+async function logs(again){try{const d=await ask('/inspector/logs'+($('day').value?'?day='+$('day').value:''));if(d){const n=k=>d.counts[k]||0;if([...$('day').options].map(o=>o.value).join()!=d.days.join())$('day').replaceChildren(...d.days.map(x=>new Option(x,x,x==d.day,x==d.day)));$('get').href='/inspector/logs/'+d.day;
+ $('sum').textContent=`${n('join')} joined, ${n('drop')} connections cut, ${n('back')} came back, ${n('out')} knocked out, ${n('up')} revived, ${n('slow')} slow steps.`+(d.server?` At most ${d.server.most} players, slowest step ${d.server.stepMax} ms.`:'');
+ if(!document.querySelector('#problems details[open]'))$('problems').innerHTML=rows(['Times','What','Last','Phones'],d.problems.map(p=>`<tr><td>${p.times}×</td><td class="text"><details><summary>${esc(p.message)}</summary><pre>${esc(p.stack)}</pre></details></td><td>${esc(clock(p.last))}</td><td class="text">${esc(p.devices.map(phone).join('\n')||'–')}</td></tr>`),'Nothing broke on this day.');
+ $('dayplayers').innerHTML=rows(['Player','Minutes','Ping, usual','Ping, bad','FPS, usual','FPS, bad','Data','Phone'],d.players.map(p=>`<tr><td>${esc(p.player)}</td>${cell(p.minutes)}${cell(p.ping,grade(p.ping,80,200),' ms')}${cell(p.pingBad,grade(p.pingBad,120,300),' ms')}${cell(p.fps,grade(p.fps,45,25,1))}${cell(p.fpsBad,grade(p.fpsBad,30,15,1))}${cell(p.kbs,'',' KB/s')}<td>${esc(p.device)}</td></tr>`),'Nobody played for a whole minute.');
+ $('events').innerHTML=rows(['When','What','Who'],d.events.map(e=>`<tr><td>${esc(clock(e.at))}</td><td class="l">${esc(NAMES[e.event]||e.event)}</td><td class="text">${esc(e.text)}</td></tr>`),'Nothing yet.')}else for(const i of['problems','events'])$(i).innerHTML=rows(['Logs'],[],'No log yet.')}catch(e){}if(again)setTimeout(logs,30000,1)}
+// a column of text has its title on the left too
+new MutationObserver(l=>{for(const t of new Set(l.map(m=>m.target.closest('table')).filter(Boolean))){const h=t.querySelectorAll('th'),c=[...t.rows].find(r=>r.querySelectorAll('td').length==h.length);if(c)h.forEach((e,i)=>e.classList.toggle('l',c.cells[i].matches('.l,.text')));for(const r of t.rows)if(r.cells.length==h.length)[...r.cells].forEach((e,i)=>{e.dataset.t=h[i].textContent;e.classList.toggle('wide',!!e.querySelector('.bar,textarea')||e.textContent.length>28)})}}).observe(document.body,{childList:true,subtree:true});
+$('day').onchange=()=>logs();$('out').onclick=async()=>{await fetch('/inspector/logout',{method:'POST'});location.reload()};
 wishes();
 tick();
+logs(1);
 </script></body></html>

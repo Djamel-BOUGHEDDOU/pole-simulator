@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- The inspector is now an admin panel the owner can open from anywhere, with an email and a password, only over https and on its own address, on a phone too: the last hour of players, ping, frames, processor and memory of the game and of the whole machine, what broke, the log of each day. Without a password file it stays closed to everybody outside.
+- When the game breaks on a phone, it tells the server what broke and on which kind of phone, at most five times. No name, no address.
 - Fights between players, online. Two buttons, Kick and Punch. Tap for a quick move, never the same twice: spinning kick, somersault, cartwheel, both feet together, uppercut, windmill arm, burst of boxing. Hold for a big one that leaps up to 16 m: flying kick or rocket punch. Whoever is hit spins or flies away, with comic words. Six hits knock somebody out, a big one counts double. Health comes back after a rest. Nobody can hit you for 5 s after you join.
 - Ambulances: whoever is knocked out stays down until one comes. It arrives by the real roads with its siren, parks where the walk is shortest, two medics run over, take care of the person, go back, and it drives off the campus. Two at most, the others wait.
 - A log of each day on the server, in `data/logs`: who joined and left, ping, frames and data of each player every minute, errors. `pnpm logs` sums it up. No addresses.

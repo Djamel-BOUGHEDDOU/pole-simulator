@@ -1,5 +1,6 @@
 import express, { type Application, type ErrorRequestHandler, type Request, type RequestHandler } from 'express';
-import { parseFeedback } from '@pole/shared';
+import { parseFeedback, parseProblem } from '@pole/shared';
+import { log } from '../systems/log.ts';
 import type { Store } from './store.ts';
 
 const WINDOW = 10 * 6e4, PER_PHONE = 10, PER_SERVER = 100;
@@ -7,6 +8,13 @@ const WINDOW = 10 * 6e4, PER_PHONE = 10, PER_SERVER = 100;
 /** POST /feedback from the game, alone or online. The address of the phone is only counted in memory, never saved. */
 export function feedbackRoutes(app: Application, store: Store, owner: RequestHandler) {
   let sent = new Map<string, number>(), total = 0, until = 0;
+  let broken = 0, brokenUntil = 0;
+  app.post('/problem', express.json({ limit: '4kb' }), (q, s) => {
+    const p = parseProblem(q.body), now = Date.now();
+    if (now > brokenUntil) { broken = 0; brokenUntil = now + WINDOW; }
+    if (p && broken++ < PER_SERVER) log('problem', { ...p });
+    s.status(204).end();
+  });
   const tooMany = (q: Request) => {
     const now = Date.now(), who = String(q.headers['cf-connecting-ip'] ?? q.headers['x-forwarded-for'] ?? q.socket.remoteAddress);
     if (now > until) { sent = new Map(); total = 0; until = now + WINDOW; }
@@ -28,5 +36,5 @@ export function feedbackRoutes(app: Application, store: Store, owner: RequestHan
   });
   // broken or too large: a short answer, nothing about the server
   const refuse: ErrorRequestHandler = (e, _q, s, next) => { if (s.headersSent || !(e.status >= 400 && e.status < 500)) next(e); else s.status(e.status).json({ error: 'This message could not be read.' }); };
-  app.use(['/feedback', '/inspector/wishes'], refuse);
+  app.use(['/feedback', '/problem', '/inspector/login', '/inspector/wishes'], refuse);
 }

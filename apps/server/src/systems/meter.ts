@@ -22,6 +22,9 @@ export function stepTime() {
   return { step: Math.round(l.reduce((a, b) => a + b, 0) / l.length * 100) / 100, stepMax: Math.round(Math.max(...l) * 100) / 100 };
 }
 
+/** Which part took longest in the last step. */
+export const slowest = () => [...parts].filter(([n]) => n != 'Whole step').reduce((a, b) => (b[1].at(-1)! > a[1].at(-1)! ? b : a), ['nothing', [0]] as [string, number[]])[0];
+
 export interface PlayerRow { id: number; name: string; ping: number; perf: PerfReport | null; waiting: number; seesPeople: number; out: number; in: number; minutes: number; voice: string }
 export interface Loaded { at: string; name: string; load: LoadReport }
 const loads: Loaded[] = [];
