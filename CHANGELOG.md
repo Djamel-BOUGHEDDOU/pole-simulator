@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Loup-Garou between the Auditorium and the Main Library. Sit down with the students, alone or with online friends: 2 wolves, a Salvateur, a Chasseur and 4 villagers. A student animator stands in the middle and says, in French and aloud, who closes and opens their eyes; your screen goes dark when your eyes are closed. Computer students fill the empty seats.
 - A phone in the player's hand (blue button, or O on a keyboard) with the Sonex app: order food, groceries or a parcel, and a rider in blue brings it by bike in a few seconds. Riders also deliver to students around the campus. Works alone and online, where friends see the rider and the package.
 - Play online, first version: up to 20 players on the same Wi-Fi see each other walk and jump, with names, among the same students and guards. The server decides every position. Start it with `pnpm online`.
 - Choose who you are at the start: boy or girl, and your school. You start in your own residence and go to class at your own school.
@@ -17,6 +18,7 @@
 - Look closer to photos: sloping Library, school towers, rectorate tower, dome, stone promenade, kerbs, terraces, curved benches, flags.
 
 ### Known problems
+- Loup-Garou: the animator's voice depends on the French voice installed on the phone, and has not been heard on a real phone yet.
 - Online has no missions, fights, skateboard, bike or residence rules yet, and people walk through each other.
 - Online was tested with two browsers on one computer, not yet with real phones or mobile data.
 - Not yet confirmed on a real phone.
