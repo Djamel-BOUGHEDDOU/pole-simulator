@@ -4,4 +4,6 @@ export * from './sim/world.ts';
 export * from './sim/walk.ts';
 export * from './sim/stroll.ts';
 export * from './sim/courier.ts';
+export * from './sim/wolf.ts';
+export * from './sim/circle.ts';
 export * from './protocol/index.ts';

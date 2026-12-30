@@ -1,5 +1,7 @@
+import type { WolfView } from '../sim/wolf.ts';
+
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 export const ROOM = 'campus';
 export const PORT = 2567;
 export const TICK_RATE = 20;
@@ -29,12 +31,23 @@ export type OrderState = [rider: number, distance: number];
 export interface Delivered { item: string; rider: number }
 export interface Welcome { id: number; seed: number; spawn: [x: number, z: number, ry: number] }
 
+/** 'g' from the phone, about the Loup-Garou circle. */
+export type WolfMsg = ['join'] | ['leave'] | ['start'] | ['pick', number];
+/** 'g' to the phone, when something changed. ids: who sits on each seat. left: seconds until the next step. */
+export interface WolfState { view: WolfView; left: number; ids: number[]; animator: number }
+
 const isInt = (v: unknown, a: number, b: number): v is number => typeof v == 'number' && Number.isInteger(v) && v >= a && v <= b;
 
 export function parseInput(m: unknown): InputMsg | null {
   if (!Array.isArray(m) || m.length != 4) return null;
   const [s, a, l, j] = m;
   return isInt(s, 1, 2 ** 31) && isInt(a, -4000, 4000) && isInt(l, 0, 100) && isInt(j, 0, 1) ? [s, a, l, j as 0 | 1] : null;
+}
+
+export function parseWolf(m: unknown): WolfMsg | null {
+  if (!Array.isArray(m)) return null;
+  if (m.length == 1 && (m[0] == 'join' || m[0] == 'leave' || m[0] == 'start')) return [m[0]];
+  return m.length == 2 && m[0] == 'pick' && isInt(m[1], 0, 63) ? ['pick', m[1]] : null;
 }
 
 /** Letters, digits, spaces and - ' _ only, 14 at most. Anything else becomes "Student". */

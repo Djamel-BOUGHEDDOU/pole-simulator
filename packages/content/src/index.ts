@@ -8,3 +8,4 @@ export const RESIDENCES: Record<number, { g?: 'm' | 'f'; schools: string[] }> = 
   6: { schools: [] },
 };
 export * from './sonex.ts';
+export * from './wolf.ts';
