@@ -6,4 +6,5 @@ export * from './sim/stroll.ts';
 export * from './sim/courier.ts';
 export * from './sim/wolf.ts';
 export * from './sim/circle.ts';
+export * from './avatar.ts';
 export * from './protocol/index.ts';

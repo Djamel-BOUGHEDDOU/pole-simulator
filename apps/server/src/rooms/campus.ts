@@ -1,6 +1,6 @@
 import { Room, ServerError, type Client } from '@colyseus/core';
 import { ANIMATOR, ITEMS, RESIDENCES, WOLF_BOTS } from '@pole/content';
-import { ACT, BODY, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, parseInput, parseJoin, parseWolf, seeded, walk, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+import { ACT, BODY, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, freeName, parseDress, parseInput, parseJoin, parseWolf, seeded, walk, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { places, world } from '../world.ts';
 
@@ -13,7 +13,7 @@ const RIDERS = 3;
 /** Only for tests: everybody starts at this place, "x,z". */
 const TEST_SPAWN = process.env.TEST_SPAWN?.split(',').map(Number);
 
-interface Player { look: Look; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean }
+interface Player { look: Look; dressed: number; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean }
 
 const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, act?: number): Pose =>
   [id, Math.round(b.x * 100), Math.round(b.z * 100), Math.round((b.ry % 6.2832) * 1000), Math.round(b.sp * 10), Math.round((b.jh ?? 0) * 100), act ?? (b.hold ? ACT.hold : ACT.none)];
@@ -40,6 +40,13 @@ export class CampusRoom extends Room {
     this.eaters = this.crowd.filter(c => c.look.kind == 'student').map(c => Object.assign(c.body, { npc: true }));
     this.fleet = createFleet(world, this.rand, () => ++this.ids, RIDERS);
     this.circle = createCircle(this.rand, () => ++this.ids, { players: WOLF_BOTS, animator: ANIMATOR });
+    this.onMessage('a', (client, raw) => {
+      const p = this.players.get(client.sessionId), m = parseDress(raw);
+      if (!p || !m || this.tick - p.dressed < TICK_RATE) return; // at most once a second: everybody around has to redraw them
+      p.dressed = this.tick;
+      p.look = { ...p.look, hj: p.look.g == 'f' ? m[0] : 0, av: m[1] };
+      for (const o of this.players.values()) o.sees.delete(p.look.id); // sends the new look with the next snapshot
+    });
     this.onMessage('g', (client: Client, raw: unknown) => {
       const p = this.players.get(client.sessionId), m = parseWolf(raw);
       if (p && m) this.circle.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
@@ -79,7 +86,7 @@ export class CampusRoom extends Room {
     const [x, z, ry] = TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = ++this.ids, side = [0, 1.6, -1.6, 3.2, -3.2][id % 5];
     const body: Walker = { x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 };
     world.bump(body, BODY);
-    this.players.set(client.sessionId, { look: { id, kind: 'player', seed: id * 7919, name: j.name, g: j.g, sch: j.sch, hj: j.hj }, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true });
+    this.players.set(client.sessionId, { look: { id, kind: 'player', seed: id * 7919, name: freeName(j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true });
     client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry] } satisfies Welcome);
     console.log(`+ player ${id} (${this.players.size} online)`);
   }

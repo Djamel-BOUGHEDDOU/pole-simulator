@@ -1,7 +1,8 @@
+import { newAvatar, packAvatar, parseAvatar, type AvatarCode } from '../avatar.ts';
 import type { WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 export const ROOM = 'campus';
 export const PORT = 2567;
 export const TICK_RATE = 20;
@@ -14,12 +15,12 @@ export type School = (typeof SCHOOLS)[number];
 export type Gender = 'm' | 'f';
 
 /** What a phone says when it joins. */
-export interface JoinOptions { v: number; name: string; g: Gender; sch: School; hj: 0 | 1 }
+export interface JoinOptions { v: number; name: string; g: Gender; sch: School; hj: 0 | 1; av: AvatarCode }
 /** One input: number, direction in thousandths of a radian, stick 0-100, jump 0/1. */
 export type InputMsg = [seq: number, a: number, l: number, j: 0 | 1];
 
 /** How to draw somebody. seed makes every phone draw the same face, hair and clothes. */
-export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'friend' | 'courier'; seed: number; name?: string; g?: Gender; sch?: School; hj?: 0 | 1 }
+export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'friend' | 'courier'; seed: number; name?: string; g?: Gender; sch?: School; hj?: 0 | 1; av?: AvatarCode }
 /** id, x cm, z cm, facing in thousandths, speed x 10, jump height cm, what they are doing (ACT) */
 export type Pose = [id: number, x: number, z: number, ry: number, sp: number, jh: number, act: number];
 /** The exact state of your own body after input number ack, so that the phone can replay the rest. */
@@ -27,6 +28,8 @@ export type Self = [x: number, z: number, ry: number, jh: number, vy: number];
 export interface Snapshot { t: number; clock: number; online: number; ack: number; me: Self; p: Pose[]; add?: Look[]; del?: number[]; order?: OrderState }
 /** Your order on its way: the rider and how far away, in units. Sent only while there is one. */
 export type OrderState = [rider: number, distance: number];
+/** 'a' from the phone: new clothes. */
+export type DressMsg = [hj: 0 | 1, av: AvatarCode];
 /** 'o' from the phone: the id of an item. 'd' to the phone: it was handed over. */
 export interface Delivered { item: string; rider: number }
 export interface Welcome { id: number; seed: number; spawn: [x: number, z: number, ry: number] }
@@ -54,7 +57,19 @@ export function parseWolf(m: unknown): WolfMsg | null {
 export const cleanName = (n: unknown) =>
   (typeof n == 'string' ? n.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} _'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim() : '') || 'Student';
 
+/** Two players never carry the same username at the same time: the second Ali becomes Ali2. */
+export function freeName(name: string, taken: Iterable<string>) {
+  const t = new Set([...taken].map(n => n.toLowerCase()));
+  let n = name;
+  for (let i = 2; t.has(n.toLowerCase()); i++) n = name.slice(0, 14 - String(i).length).trim() + i;
+  return n;
+}
+
+export function parseDress(m: unknown): DressMsg | null {
+  return Array.isArray(m) && m.length == 2 && isInt(m[0], 0, 1) && parseAvatar(m[1]) ? [m[0] as 0 | 1, m[1]] : null;
+}
+
 export function parseJoin(o: any): JoinOptions | null { // any: this is raw text from the network
   if (!o || typeof o != 'object' || !SCHOOLS.includes(o.sch) || (o.g != 'm' && o.g != 'f')) return null;
-  return { v: Number(o.v), name: cleanName(o.name), g: o.g, sch: o.sch, hj: o.g == 'f' && o.hj == 1 ? 1 : 0 };
+  return { v: Number(o.v), name: cleanName(o.name), g: o.g, sch: o.sch, hj: o.g == 'f' && o.hj == 1 ? 1 : 0, av: parseAvatar(o.av) ? o.av : packAvatar(newAvatar(() => 0.4, o.g)) };
 }

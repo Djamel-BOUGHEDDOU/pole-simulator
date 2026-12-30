@@ -59,7 +59,7 @@ test('the crowd walks for ten minutes without getting stuck in a wall or the wro
 test('the server refuses anything that is not an intention', () => {
   for (const m of [null, 'x', {}, [1, 2, 3], [1, 0, 500, 0], [1, NaN, 50, 0], [0, 0, 50, 0], [1.5, 0, 50, 0], [1, 0, 50, 2], [1, 0, 50, 0, 9]]) expect(parseInput(m)).toBeNull();
   expect(parseInput([1, -3141, 100, 1])).toEqual([1, -3141, 100, 1]);
-  expect(parseJoin({ v: 1, name: '<b>Ali</b>', g: 'm', sch: 'ai', hj: 1 })).toEqual({ v: 1, name: 'bAlib', g: 'm', sch: 'ai', hj: 0 });
+  expect(parseJoin({ v: 1, name: '<b>Ali</b>', g: 'm', sch: 'ai', hj: 1 })).toMatchObject({ v: 1, name: 'bAlib', g: 'm', sch: 'ai', hj: 0 });
   expect(parseJoin({ v: 1, g: 'm', sch: 'x' })).toBeNull();
   expect(cleanName('  سارة   ب ')).toBe('سارة ب'); expect(cleanName(5)).toBe('Student');
 });
