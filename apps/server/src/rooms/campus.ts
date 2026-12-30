@@ -1,10 +1,11 @@
 import { Room, ServerError, type Client } from '@colyseus/core';
 import { ANIMATOR, ITEMS, RESIDENCES, WOLF_BOTS } from '@pole/content';
-import { ACT, BODY, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, seeded, walk, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+import { ACT, BODY, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, walk, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
-import { addLoad, measure, type PlayerRow } from '../systems/meter.ts';
+import { addLoad, measure, stepTime, type PlayerRow } from '../systems/meter.ts';
+import { log } from '../systems/log.ts';
 import { createVoice, type Report } from '../systems/voice.ts';
-import { places, world } from '../world.ts';
+import { places, roads, world } from '../world.ts';
 
 const MINUTES_PER_SECOND = 1.4, START_CLOCK = 480;
 /** Inputs a phone may catch up after a network hiccup. Beyond that they are dropped, so nobody can run faster than the game allows. */
@@ -12,10 +13,11 @@ const BURST = 6;
 /** Steps run at once after the computer was busy. */
 const MAX_CATCH_UP = 5;
 const RIDERS = 3;
+const LOG_EVERY = 60;
 /** Only for tests: everybody starts at this place, "x,z". */
 const TEST_SPAWN = process.env.TEST_SPAWN?.split(',').map(Number);
 
-interface Player { look: Look; dressed: number; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; since: number; bytes: [number, number, number, number, number] }
+interface Player { f: Fighter; look: Look; dressed: number; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; since: number; bytes: [number, number, number, number, number] }
 
 const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, act?: number): Pose =>
   [id, Math.round(b.x * 100), Math.round(b.z * 100), Math.round((b.ry % 6.2832) * 1000), Math.round(b.sp * 10), Math.round((b.jh ?? 0) * 100), act ?? (b.hold ? ACT.hold : ACT.none)];
@@ -39,12 +41,15 @@ export class CampusRoom extends Room {
   private fleet!: Fleet;
   private eaters: Customer[] = [];
   private circle!: ReturnType<typeof createCircle>;
+  private rescue = createRescue(world, roads, seeded(118), () => ++this.ids);
+  private helpLook = new Map<number, Look>();
   private riderLook = new Map<number, Look>();
   private loop?: NodeJS.Timeout;
   private ids = 0;
   private tick = 0;
   private clockMin = START_CLOCK;
   private rand = seeded(20261230);
+  private diary?: NodeJS.Timeout;
 
   onCreate() {
     rooms.add(this);
@@ -52,7 +57,7 @@ export class CampusRoom extends Room {
     this.onMessage('p', (client: Client, m: unknown) => { const p = this.players.get(client.sessionId); if (p) p.perf = parsePerf(m); });
     this.onMessage('l', (client: Client, m: unknown) => {
       const p = this.players.get(client.sessionId), l = parseLoad(m);
-      if (p && l && !p.loaded) { p.loaded = true; addLoad(p.look.name!, l); }
+      if (p && l && !p.loaded) { p.loaded = true; addLoad(p.look.name!, l); log('device', { id: p.look.id, device: l.device, screen: l.screen, quality: l.quality, download: l.download, picture: l.picture }); }
     });
     this.onMessage('v', (client: Client, raw: unknown) => {
       const p = this.players.get(client.sessionId), m = parseVoice(raw);
@@ -71,7 +76,11 @@ export class CampusRoom extends Room {
     });
     this.onMessage('g', (client: Client, raw: unknown) => {
       const p = this.players.get(client.sessionId), m = parseWolf(raw);
-      if (p && m) this.circle.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
+      if (p && m && !p.f.down) this.circle.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
+    });
+    this.onMessage('f', (client: Client, move: unknown) => {
+      const p = this.players.get(client.sessionId);
+      if (p && typeof move == 'number' && !this.circle.has(client.sessionId)) kick(p, move, [...this.players].filter(([key]) => !this.circle.has(key)).map(([, o]) => o));
     });
     this.onMessage('o', (client: Client, id: unknown) => {
       const p = this.players.get(client.sessionId);
@@ -83,6 +92,10 @@ export class CampusRoom extends Room {
       const p = this.players.get(client.sessionId), i = parseInput(m);
       if (p && i && i[0] > (p.queue.at(-1)?.[0] ?? p.ack) && p.queue.length < TICK_RATE) p.queue.push(i);
     });
+    this.diary = setInterval(() => {
+      const rows = this.rows();
+      if (rows.length) log('minute', { ...stepTime(), memory: Math.round(process.memoryUsage().rss / 1048576), players: rows.map(r => ({ id: r.id, name: r.name, ping: Math.round(r.ping), fps: Math.round(r.perf?.fps ?? -1), slow: Math.round(r.perf?.slow ?? -1), level: r.perf?.level ?? -1, kbs: r.out, waiting: r.waiting, sees: r.seesPeople, voice: r.voice })) });
+    }, LOG_EVERY * 1000);
     // Own loop on purpose: with patchRate = null, Colyseus runs a second timer on the room clock,
     // and setFixedTimestep then loses most of the elapsed time (about 4 steps a second instead of 20).
     let last = performance.now(), due = 0;
@@ -90,11 +103,11 @@ export class CampusRoom extends Room {
       const now = performance.now();
       due = Math.min(due + now - last, MAX_CATCH_UP * STEP * 1000);
       last = now;
-      for (; due >= STEP * 1000; due -= STEP * 1000) try { measure('Whole step', () => this.step()); } catch (e) { console.error('room error in step', e); }
+      for (; due >= STEP * 1000; due -= STEP * 1000) try { measure('Whole step', () => this.step()); } catch (e) { this.onUncaughtException(e as Error, 'step'); }
     }, 10);
   }
 
-  onDispose() { clearInterval(this.loop); rooms.delete(this); }
+  onDispose() { clearInterval(this.loop); clearInterval(this.diary); rooms.delete(this); }
 
   rows(): PlayerRow[] {
     const now = performance.now();
@@ -117,37 +130,42 @@ export class CampusRoom extends Room {
     const [x, z, ry] = TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = ++this.ids, side = [0, 1.6, -1.6, 3.2, -3.2][id % 5];
     const body: Walker = { x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 };
     world.bump(body, BODY);
-    this.players.set(client.sessionId, { look: { id, kind: 'player', seed: id * 7919, name: freeName(j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
+    this.players.set(client.sessionId, { f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
     client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry] } satisfies Welcome);
     console.log(`+ player ${id} (${this.players.size} online)`);
+    log('join', { id, name: this.players.get(client.sessionId)!.look.name, online: this.players.size });
   }
 
   async onDrop(client: Client) {
     const p = this.players.get(client.sessionId);
-    if (p) { p.queue = []; p.body.sp = 0; }
+    if (p) { p.queue = []; p.body.sp = 0; log('drop', { id: p.look.id, ping: Math.round(p.perf?.ping ?? -1) }); }
     try { await this.allowReconnection(client, RECONNECT_SECONDS); } catch { /* did not come back: onLeave removes them */ }
   }
 
   onReconnect(client: Client) {
     const p = this.players.get(client.sessionId);
-    if (p) { p.client = client; p.sees.clear(); p.again = true; this.voice.again(p.look.id); }
+    if (p) { p.client = client; p.sees.clear(); p.again = true; this.voice.again(p.look.id); log('back', { id: p.look.id }); }
   }
 
   onLeave(client: Client) {
     const p = this.players.get(client.sessionId);
     this.circle.forget(client.sessionId);
     this.players.delete(client.sessionId);
-    if (p) this.voice.forget(p.look.id);
+    if (p) { this.voice.forget(p.look.id); this.rescue.forget(p.body); log('leave', { id: p.look.id, minutes: Math.round((performance.now() - p.since) / 6e4), online: this.players.size }); }
     if (p) console.log(`- player ${p.look.id} (${this.players.size} online)`);
   }
 
-  onUncaughtException(e: Error, where: string) { console.error('room error in', where, e); }
+  onUncaughtException(e: Error, where: string) { console.error('room error in', where, e); log('error', { where, message: e?.message, stack: e?.stack?.split('\n').slice(0, 4).join(' | ') }); }
 
   private step() {
     this.tick++;
     this.clockMin = (this.clockMin + STEP * MINUTES_PER_SECOND) % 1440;
     if (!this.players.size) return; // nobody to show the world to
-    measure('Players walk', () => { for (const [key, p] of this.players) if (this.circle.has(key)) this.sit(p); else this.move(p); });
+    measure('Players walk', () => { for (const [key, p] of this.players) {
+      if (this.circle.has(key) || p.f.down || leaping(p.f)) this.sit(p); else this.move(p);
+      recover(world, p);
+    } });
+    for (const p of this.players.values()) this.land(p);
     measure('Loup-Garou', () => this.circle.step());
     const bodies = [...this.players.values()].map(p => p.body);
     measure('Students and guards', () => stepCrowd(world, this.crowd, this.rand, bodies));
@@ -155,6 +173,11 @@ export class CampusRoom extends Room {
       const p = [...this.players.values()].find(p => p.body == to);
       if (p?.order?.rider == rider) { p.client.send('d', { item: p.order.item, rider: rider.id } satisfies Delivered); p.order = null; }
     }
+    for (const v of measure('Ambulances', () => this.rescue.step(STEP, bodies))) {
+      const p = [...this.players.values()].find(p => p.body == v);
+      if (p) { revive(p.f); log('up', { id: p.look.id }); }
+    }
+    for (const id of this.helpLook.keys()) if (![...this.rescue.cars, ...this.rescue.medics].some(c => c.id == id)) this.helpLook.delete(id);
     for (const p of this.players.values()) if (p.order && !this.fleet.riders.includes(p.order.rider)) p.order = null;
     for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);
     if (this.tick % 5 == 0) measure('Who hears whom', () => this.voice.step());
@@ -164,6 +187,23 @@ export class CampusRoom extends Room {
       if (g) p.client.send('g', g);
       p.again = false;
     } });
+  }
+
+  /** The phone only says that it kicks. Here is decided whom the foot reaches. */
+  private land(p: Player) {
+    const move = p.f.move, r = strike(world, p), v = r && [...this.players.values()].find(o => o.f == r.hit.f);
+    if (!r || !v) return;
+    for (const o of this.players.values()) if (Math.hypot(o.body.x - v.body.x, o.body.z - v.body.z) < SEE) o.client.send('f', [p.look.id, v.look.id, v.f.hp, move] satisfies HitNews);
+    if (!r.out) return;
+    v.body.sp = 0;
+    this.rescue.call(v.body);
+    log('out', { id: v.look.id, by: p.look.id });
+  }
+
+  private helper(id: number, kind: 'ambulance' | 'medic'): Look {
+    let l = this.helpLook.get(id);
+    if (!l) this.helpLook.set(id, l = { id, kind, seed: id * 7919 });
+    return l;
   }
 
   private lookOf(c: Courier): Look {
@@ -196,19 +236,22 @@ export class CampusRoom extends Room {
 
   private snapshot(p: Player): Snapshot {
     const add: Look[] = [], del: number[] = [], poses: Pose[] = [], there = new Set<number>();
-    const visit = (look: Look, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, everyTick: boolean, act?: number) => {
+    const visit = (look: Look, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, everyTick: boolean, act?: number, see = SEE) => {
       const known = p.sees.has(look.id), d = Math.hypot(b.x - p.body.x, b.z - p.body.z);
-      if (d > (known ? UNSEE : SEE)) return;
+      if (d > (known ? see + UNSEE - SEE : see)) return;
       there.add(look.id);
       if (!known) { add.push(look); p.sees.add(look.id); }
       if (!known || everyTick || (this.tick + look.id) % 2 == 0) poses.push(pose(look.id, b, act));
     };
-    for (const o of this.players.values()) if (o != p) visit(o.look, o.body, true);
+    for (const o of this.players.values()) if (o != p) visit(o.look, o.body, true, o.f.down ? ACT.down : MOVES[o.f.move]?.act);
     for (const c of this.crowd) visit(c.look, c.body, false);
     for (const c of this.circle.people) visit(c.look, c.body, false, c.act);
     for (const c of this.fleet.riders) visit(this.lookOf(c), c.body, true, c.act);
+    for (const c of this.rescue.cars) visit(this.helper(c.id, 'ambulance'), c, true, c.act, HEAR_SIREN);
+    for (const m of this.rescue.medics) visit(this.helper(m.id, 'medic'), m.body, true, m.act);
     for (const id of p.sees) if (!there.has(id)) { p.sees.delete(id); del.push(id); }
     const b = p.body, r = p.order?.rider.body;
-    return { t: this.tick, clock: Math.round(this.clockMin * 10) / 10, online: this.players.size, ack: p.ack, me: [b.x, b.z, b.ry, b.jh, b.vy], p: poses, ...(add.length && { add }), ...(del.length && { del }), ...(r && { order: [p.order!.rider.id, Math.round(Math.hypot(r.x - b.x, r.z - b.z))] as [number, number] }) };
+    const help = p.f.down ? this.rescue.distance(b) : -1;
+    return { t: this.tick, clock: Math.round(this.clockMin * 10) / 10, online: this.players.size, ack: p.ack, me: [b.x, b.z, b.ry, b.jh, b.vy], p: poses, ...(add.length && { add }), ...(del.length && { del }), ...(r && { order: [p.order!.rider.id, Math.round(Math.hypot(r.x - b.x, r.z - b.z))] as [number, number] }), ...((p.f.down || p.f.hp < HEALTH) && { hurt: [p.f.hp, p.f.down ? 1 : 0, help < 0 ? -1 : Math.round(help * 2)] as HurtState }) };
   }
 }

@@ -16,6 +16,12 @@ export function measure<T>(name: string, f: () => T): T {
   return r;
 }
 
+/** The world step over the last 10 seconds, ms. */
+export function stepTime() {
+  const l = parts.get('Whole step') ?? [0];
+  return { step: Math.round(l.reduce((a, b) => a + b, 0) / l.length * 100) / 100, stepMax: Math.round(Math.max(...l) * 100) / 100 };
+}
+
 export interface PlayerRow { id: number; name: string; ping: number; perf: PerfReport | null; waiting: number; seesPeople: number; out: number; in: number; minutes: number; voice: string }
 export interface Loaded { at: string; name: string; load: LoadReport }
 const loads: Loaded[] = [];

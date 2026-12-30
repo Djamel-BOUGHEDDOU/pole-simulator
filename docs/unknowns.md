@@ -14,4 +14,5 @@ Things the game shows, or leaves out, without proof.
 - **Residence walls.** The owner says each residence is walled with one guarded entry. The exact line, look and height are guesses: drawn as a 2.5 m wall next to a person. To measure.
 - **Low walls between the schools.** The owner says they exist and are about 1 m high. Their exact line is a guess: both sides of the four passages between neighbouring schools. A sketch is needed.
 - **Promenade stone.** The stone comes from a photo taken at the foot of the ENSIA stairs. Its size is within about 10%. The same stone is assumed along the whole promenade.
+- **Ambulance.** A made-up white van, no real service. The text on its side is the owner's.
 - **Mahelma 6.** For foreign students. Nobody is sent there yet, and anyone may enter.

@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Fights between players, online. Tap the kick button: a spinning kick, a somersault or a cartwheel, never the same twice. Hold it: a flying kick that leaps up to 16 m. Whoever is hit spins or flies away, with comic words. Six kicks knock somebody out, the flying one counts double. Health comes back after a rest. Nobody can hit you for 5 s after you join.
+- Ambulances: whoever is knocked out stays down until one comes. It arrives by the real roads with its siren, parks where the walk is shortest, two medics run over, take care of the person, go back, and it drives off the campus. Two at most, the others wait.
+- A log of each day on the server, in `data/logs`: who joined and left, ping, frames and data of each player every minute, errors. `pnpm logs` sums it up. No addresses.
 - "Ideas and bugs" in the pause menu, alone and online: players report a bug, ask for a feature or a mode, or give an opinion. It is kept in a database on the server (`data/pole.db`). The owner approves, declines and sets the priority in the inspector.
 - Voice between players who are close, online only: heard within about 40 m, louder when closer, cut off beyond 45 m, at most 8 voices at once. The microphone is off until you choose "Hold to talk" or "Always on". Hear nobody, mute one player, mute everybody around you, report. A green sign and the name show who is speaking. Nothing is recorded: the sound goes straight from phone to phone.
 - `pnpm online` also opens an https address, because phones only give the microphone there. The phone warns once about the home-made certificate.
@@ -36,7 +39,9 @@
 - A muted player can still hear you.
 - Usernames are not checked for insults.
 - Loup-Garou: the animator's voice depends on the French voice installed on the phone, and has not been heard on a real phone yet.
-- Online has no missions, fights, skateboard, bike or residence rules yet, and people walk through each other.
+- No fights in the Loup-Garou circle, and students and guards cannot be kicked online. The ambulance drives through people and does not follow traffic rules.
+- Somebody knocked out in a place without a way in is helped anyway after 25 s.
+- Online has no missions, skateboard, bike or residence rules yet, and people walk through each other.
 - Online was tested with two browsers on one computer, not yet with real phones or mobile data.
 - Not yet confirmed on a real phone.
 - Small flickering patches where road layers meet, seen from far away.

@@ -1,4 +1,4 @@
-import type { Grid, GraphNode, Residence, Solid } from '@pole/shared';
+import type { Grid, GraphNode, Pt, Residence, Solid } from '@pole/shared';
 
 /** Height grids are stored as base64 of 16-bit integers. */
 export function decodeGrid(g: { d: string; x: number; z: number; c: number; nx: number; nz: number }): Grid {
@@ -18,6 +18,9 @@ export const decodeSolids = (raw: RawSolid[]): Solid[] =>
   });
 
 export interface Places { spawn: Record<string, [number, number, number]>; people: { kind: 'guard' | 'friend'; name?: string; x: number; z: number; post: number; face: number }[] }
+
+/** The roads a car can use. t: 0 road, 1 footway, 2 highway outside. */
+export const roadLines = (campus: any): Pt[][] => campus.r.filter((q: any) => q.t == 0).map((q: any) => q.p); // any: generated JSON
 
 /** Everything the simulation needs, from the JSON files. The town only gives the heights outside the campus. */
 export const worldData = (campus: any, townHeights: any, solids: any) => // any: generated JSON, too large to type usefully

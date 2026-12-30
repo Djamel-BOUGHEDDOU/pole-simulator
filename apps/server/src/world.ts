@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { worldData, type Places } from '@pole/map';
-import { createWorld } from '@pole/shared';
+import { roadLines, worldData, type Places } from '@pole/map';
+import { LIMITS, createRoads, createWorld } from '@pole/shared';
 
 const read = (n: string) => JSON.parse(readFileSync(new URL(import.meta.resolve(`@pole/map/${n}.json`)), 'utf8'));
 export const places: Places = read('places');
-export const world = createWorld(worldData(read('campus'), read('town').h, read('solids')));
+const campus = read('campus');
+export const world = createWorld(worldData(campus, read('town').h, read('solids')));
+export const roads = createRoads(world, roadLines(campus), LIMITS);

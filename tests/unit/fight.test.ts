@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { roads, world as w } from '../../apps/server/src/world.ts';
+import { ACT, HEALTH, FLYING, LIMITS, MAX_AMBULANCES, MOVES, SAFE, SIREN, STEP, createRescue, drive, fighter, kick, recover, revive, seeded, strike } from '../../packages/shared/src/index.ts';
+
+const HERE = { x: -20, z: -30 }; // open square
+const someone = (dx: number, dz: number, ry = 0) => ({ body: { x: HERE.x + dx, z: HERE.z + dz, ry }, f: { ...fighter(), safe: 0 } });
+const run = (all: ReturnType<typeof someone>[], s: number) => { const hits = []; for (let i = 0; i < Math.round(s / STEP); i++) for (const p of all) { recover(w, p); const r = strike(w, p); if (r) hits.push(r); } return hits; };
+const spots = w.graph.filter(g => g[0] > LIMITS.x0 + 20 && g[0] < LIMITS.x1 - 20 && g[1] > LIMITS.z0 + 20 && g[1] < LIMITS.z1 - 20);
+
+describe('fights', () => {
+  it('knocks out after enough kicks, not before', () => {
+    const a = someone(0, 0), b = someone(0, 2);
+    for (let i = 1; i <= HEALTH; i++) {
+      Object.assign(b.body, { x: a.body.x, z: a.body.z + 2 });
+      expect(kick(a, i % FLYING, [a, b])).toBe(true);
+      expect(run([a, b], 1)).toEqual([{ hit: b, out: i == HEALTH }]);
+    }
+    expect(kick(b, 0, [a, b])).toBe(false); // on the ground
+    kick(a, 0, [a, b]); expect(a.f.aim).toBe(null); // and left in peace
+  });
+  it('cannot kick faster by asking more often, nor with a move that does not exist', () => {
+    for (let m = 0; m < MOVES.length; m++) {
+      const a = someone(0, 0), b = someone(0, 2);
+      let n = 0;
+      for (let t = 0; t < 4; t += STEP) { for (let k = 0; k < 5; k++) if (kick(a, m, [b])) n++; run([a], STEP); }
+      expect(n).toBeLessThanOrEqual(Math.floor(4 / MOVES[m].every) + 1);
+    }
+    for (const m of [-1, 4, 0.5, NaN]) expect(kick(someone(0, 0), m, [])).toBe(false);
+  });
+  it('leaps to the target, the flying kick from further', () => {
+    for (const [m, d] of [[0, 4], [FLYING, 7]] as const) {
+      const a = someone(0, 0), b = someone(0, d);
+      kick(a, m, [b]);
+      expect(run([a], 1).length).toBe(1);
+      expect(Math.hypot(a.body.x - b.body.x, a.body.z - b.body.z)).toBeLessThan(2.5);
+    }
+    const a = someone(0, 0), b = someone(0, 7);
+    kick(a, 0, [b]); expect(run([a], 1)).toEqual([]);
+  });
+  it('misses whoever ran away in time', () => {
+    const a = someone(0, 0), b = someone(0, 3);
+    kick(a, 1, [b]); b.body.z += 5;
+    expect(run([a], 1)).toEqual([]);
+  });
+  it('protects after joining and after the ambulance', () => {
+    const a = someone(0, 0), b = someone(0, 2);
+    revive(b.f);
+    kick(a, 0, [b]); expect(run([a, b], 1)).toEqual([]);
+    run([a, b], SAFE);
+    Object.assign(b.body, { x: a.body.x, z: a.body.z + 2 });
+    kick(a, 0, [b]); expect(run([a, b], 1).length).toBe(1);
+  });
+  it('heals after a rest', () => {
+    const a = someone(0, 0), b = someone(0, 2);
+    kick(a, FLYING, [b]); run([a, b], 1);
+    run([b], 4); expect(b.f.hp).toBe(HEALTH - 2);
+    run([b], 10); expect(b.f.hp).toBe(HEALTH);
+  });
+});
+
+describe('roads', () => {
+  it('are one network with several ways out', () => {
+    expect(roads.at.length).toBeGreaterThan(500);
+    expect(roads.exits.length).toBeGreaterThan(3);
+    expect(Math.max(...drive(roads, 0))).toBeLessThan(Infinity);
+  });
+});
+
+describe('ambulances', () => {
+  it('reach a person anywhere on the campus, staying on the roads', () => {
+    const rand = seeded(3), late: string[] = [], times: number[] = [];
+    for (let n = 0; n < 60; n++) {
+      const g = spots[(rand() * spots.length) | 0], v = { x: g[0] + rand() * 4 - 2, z: g[1] + rand() * 4 - 2, ry: rand() * 6 };
+      w.bump(v, 0.6);
+      let id = 0, t = 0, up = false, seen = false, last: any = null;
+      const s = createRescue(w, roads, rand, () => ++id);
+      s.call(v);
+      for (; t < 150; t += STEP) {
+        const done = s.step(STEP, [v]).includes(v);
+        const c = s.cars[0];
+        if (c && !seen) { seen = true; expect(Math.hypot(c.x - v.x, c.z - v.z)).toBeGreaterThan(60); }
+        if (c) {
+          expect(Math.min(...roads.at.map(p => Math.hypot(p[0] - c.x, p[1] - c.z)))).toBeLessThan(4);
+          if (last) expect(Math.hypot(c.x - last.x, c.z - last.z)).toBeLessThan(1.2);
+          expect(!!(c.act & SIREN)).toBe(!up && !done);
+          last = { x: c.x, z: c.z };
+        }
+        if (done) { up = true; times.push(t); expect(s.medics.some(m => m.act == ACT.press) || s.medics.length == 2).toBe(true); }
+        if (up && !s.cars.length) break;
+      }
+      if (!up || t >= 150) late.push(`${v.x.toFixed()},${v.z.toFixed()} ${up}`);
+    }
+    times.sort((a, b) => a - b);
+    console.log('seconds until revived: median', times[30]?.toFixed(), 'slowest', times.at(-1)?.toFixed());
+    expect(late).toEqual([]);
+    expect(times.at(-1)).toBeLessThan(75);
+  }, 30000); // a long simulation
+  it('are never more than two, and everybody is helped in the end', () => {
+    const rand = seeded(5), all = Array.from({ length: 6 }, () => { const g = spots[(rand() * spots.length) | 0]; return { x: g[0], z: g[1], ry: 0 }; }), up = new Set();
+    let id = 0;
+    const s = createRescue(w, roads, rand, () => ++id);
+    for (const v of all) { s.call(v); s.call(v); }
+    for (let t = 0; t < 300 && up.size < 6; t += STEP) { for (const v of s.step(STEP, all)) { expect(up.has(v)).toBe(false); up.add(v); } expect(s.cars.length).toBeLessThanOrEqual(MAX_AMBULANCES); }
+    expect(up.size).toBe(6);
+  });
+  it('go home when the person leaves the game', () => {
+    let id = 0;
+    const s = createRescue(w, roads, seeded(1), () => ++id), v = { x: 0, z: 0, ry: 0 };
+    s.call(v); s.step(STEP, [v]); s.forget(v);
+    for (let t = 0; t < 60 && s.cars.length; t += STEP) expect(s.step(STEP, [v])).toEqual([]);
+    expect(s.cars.length).toBe(0);
+  });
+});

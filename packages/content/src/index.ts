@@ -10,3 +10,5 @@ export const RESIDENCES: Record<number, { g?: 'm' | 'f'; schools: string[] }> = 
 export * from './sonex.ts';
 export * from './wolf.ts';
 export * from './avatar.ts';
+export * from './ambulance.ts';
+export * from './fight.ts';

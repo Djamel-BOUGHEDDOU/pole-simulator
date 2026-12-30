@@ -2,7 +2,7 @@ import { createVoice } from './voice.ts';
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { worldData } from '@pole/map';
-import { ACT, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { ACT, FLYING, HOLD_FOR_FLYING, MOVES, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
@@ -20,6 +20,10 @@ export interface Hooks {
   beep(): void;
   circle(s: WolfState): void;
   delivered(item: string, rider?: Actor): void;
+  /** A kick landed. by, to: null when out of sight. hp: what is left. */
+  hit(by: Actor | undefined, to: Actor | undefined, hp: number, move: number): void;
+  /** Your own stunt, at once, without waiting for the server. */
+  kick(move: number): void;
   voiceChanged(): void;
 }
 
@@ -48,6 +52,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
   const ready = new Promise<void>((ok, no) => { room.onMessage('w', (m: Welcome) => { welcome = m; ok(); }); setTimeout(() => no(new Error('The server does not answer.')), 8000); });
   room.onMessage('s', (s: Snapshot) => { inbox.push({ s, at: performance.now() }); if (inbox.length > 200) inbox.shift(); });
   room.onMessage('d', (d: Delivered) => { h.me.hold = HOLD_TIME; h.delivered(d.item, others.get(d.rider)?.c); });
+  room.onMessage('f', ([by, to, hp, move]: HitNews) => { const at = (id: number) => id == welcome.id ? h.me : others.get(id)?.c; h.hit(at(by), at(to), hp, move); });
   room.onMessage('n', (t: number) => { const p = performance.now() - t; ping = ping < 0 ? p : mix(ping, p, 0.3); });
   const muted = new Set<number>();
   const voice = createVoice({
@@ -64,7 +69,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
 
   const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Walker => ({ x, z, ry, sp: 0, jh: 0, vy: 0 });
   let cur = body(sx, sz, sry), prev = { ...cur }, pending: InputMsg[] = [], seq = 0, acc = 0, ex = 0, ez = 0, wantJump = false;
-  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0;
+  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = 0, holding: ReturnType<typeof setTimeout> | undefined, held = false, pressed = false;
   const run = (c: Walker, [, a, l, j]: InputMsg) => walk(w, c, { a: a / 1000, l: l / 100, j: j == 1 });
 
   /** The server is right. Take its state, then replay what it has not seen yet. */
@@ -92,6 +97,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     clock = s.clock;
     tick = s.t;
     order = s.order ?? null;
+    hurt = s.hurt ?? null;
     online = s.online;
     if (fresh) { // first message, or back after a cut: forget who left meanwhile
       fresh = false;
@@ -106,7 +112,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
       o.look = look;
       o.c = Object.assign(h.add({ ...look, rand: seeded(look.seed) }), { x, z, ry, y });
     }
-    for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || look.kind == 'courier' ? DELAY_PLAYER : DELAY_CROWD });
+    for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || ['courier', 'ambulance', 'medic'].includes(look.kind) ? DELAY_PLAYER : DELAY_CROWD });
     for (const p of s.p) place(p, t);
     for (const id of s.del ?? []) { const o = others.get(id); if (o) { h.remove(o.c); others.delete(id); } }
     reconcile(s.ack, s.me);
@@ -121,13 +127,22 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     c.x = x; c.z = z; c.ry = mixAngle(p.ry, q.ry, k); c.jh = mix(p.jh, q.jh, k); c.act = p.act; c.sp = t - q.t > 400 ? 0 : q.sp;
   }
 
+  function kick(move: number) {
+    const t = performance.now();
+    if (down || gone || hurt?.[1] || t < cool) return;
+    cool = t + MOVES[move].every * 1000;
+    leap = t + MOVES[move].hit * 1000;
+    h.kick(move);
+    room.send('f', move);
+  }
+
   return {
     id: welcome.id, rand: () => seeded(welcome.seed), spawn: welcome.spawn,
     /** Once per frame. */
     step(dt: number) {
       if (gone) return;
       for (const m of inbox.splice(0)) read(m);
-      const s = h.stick();
+      const s = hurt?.[1] || performance.now() < leap ? { a: 0, l: 0, x: 0 } : h.stick();
       acc += dt;
       while (acc >= STEP) {
         acc -= STEP;
@@ -145,7 +160,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
       me.x = mix(prev.x, cur.x, k) + ex; me.z = mix(prev.z, cur.z, k) + ez;
       me.ry = mixAngle(prev.ry, cur.ry, k); me.jh = mix(prev.jh, cur.jh, k); me.sp = cur.sp;
       if (me.hold) me.hold = Math.max(0, me.hold - dt);
-      me.act = me.hold ? ACT.hold : ACT.none;
+      me.act = hurt?.[1] ? ACT.down : me.hold ? ACT.hold : ACT.none;
       const now = performance.now();
       for (const o of others.values()) draw(o, now);
       h.look(dt, s);
@@ -160,8 +175,12 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     /** Players in sight, the nearest first. */
     near() { return [...others].filter(([, o]) => o.look.kind == 'player').map(([id, o]) => ({ id, name: o.look.name!, distance: Math.hypot(o.c.x - h.me.x, o.c.z - h.me.z) * 2 })).sort((a, b) => a.distance - b.distance); },
     report(kind: 'p' | 'l', m: PerfReport | LoadReport) { if (!down && !gone) room.send(kind, m); },
-    jump() { if (!cur.jh && !wantJump) { wantJump = true; h.beep(); } },
-    hud() { h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
+    /** Tap: one of the quick kicks, never the same twice. Hold: the flying one. */
+    press() { clearTimeout(holding); held = false; holding = setTimeout(() => { held = true; kick(FLYING); }, HOLD_FOR_FLYING * 1000); pressed = true; },
+    release() { clearTimeout(holding); if (pressed && !held) { last = (last + 1 + Math.floor(Math.random() * (FLYING - 1))) % FLYING; kick(last); } pressed = false; },
+    get hurt() { return hurt; },
+    jump() { if (!hurt?.[1] && !cur.jh && !wantJump) { wantJump = true; h.beep(); } },
+    hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < 0 ? 'Waiting for an ambulance…' : hurt[2] < 8 ? 'The medics are here' : `Ambulance on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     dress(hj: number, av: AvatarCode) { if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
     /** For the tests. */
