@@ -1,6 +1,6 @@
 import { Room, ServerError, type Client } from '@colyseus/core';
 import { ANIMATOR, ITEMS, RESIDENCES, WOLF_BOTS } from '@pole/content';
-import { ACT, BODY, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, walk, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+import { ACT, BODY, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, walk, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
 import { log } from '../systems/log.ts';
@@ -187,6 +187,7 @@ export class CampusRoom extends Room {
     for (const p of this.players.values()) if (p.order && !this.fleet.riders.includes(p.order.rider)) p.order = null;
     for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);
     if (this.tick % 5 == 0) measure('Who hears whom', () => this.voice.step());
+    if (this.tick % TICK_RATE == 0 && this.players.size > 1) this.broadcast('m', [...this.players.values()].map(p => [p.look.id, p.look.name!, Math.round(p.body.x), Math.round(p.body.z)]) satisfies Roster);
     measure('Send to phones', () => { for (const [key, p] of this.players) {
       p.client.send('s', this.snapshot(p));
       const g = this.tick % 4 == 0 || p.again ? this.circle.news(key, p.again) : null;

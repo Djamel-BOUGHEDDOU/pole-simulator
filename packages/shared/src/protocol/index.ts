@@ -39,6 +39,8 @@ export type HitNews = [by: number, to: number, hp: number, move: number];
 export type DressMsg = [hj: 0 | 1, av: AvatarCode];
 /** 'o' from the phone: the id of an item. 'd' to the phone: it was handed over. */
 export interface Delivered { item: string; rider: number }
+/** 'm' to every phone, once a second: where each player is, for the map. Whole units. */
+export type Roster = [id: number, name: string, x: number, z: number][];
 export interface Welcome { id: number; seed: number; spawn: [x: number, z: number, ry: number] }
 
 /** 'g' from the phone, about the Loup-Garou circle. */

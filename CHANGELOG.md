@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Friends on the map: everybody online is on both maps, each with a colour, and on the big one with name and distance. Tap a friend and the orange line leads to them until you meet.
+
 ### Fixed
 - Getting on a campus bike while playing alone froze the picture, on every phone. Found in the log of the first evening online.
 

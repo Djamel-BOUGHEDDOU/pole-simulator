@@ -2,7 +2,7 @@ import { createVoice } from './voice.ts';
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { worldData } from '@pole/map';
-import { ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
@@ -54,6 +54,8 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
   room.onMessage('d', (d: Delivered) => { h.me.hold = HOLD_TIME; h.delivered(d.item, others.get(d.rider)?.c); });
   room.onMessage('f', ([by, to, hp, move]: HitNews) => { const at = (id: number) => id == welcome.id ? h.me : others.get(id)?.c; h.hit(at(by), at(to), hp, move); });
   room.onMessage('n', (t: number) => { const p = performance.now() - t; ping = ping < 0 ? p : mix(ping, p, 0.3); });
+  let roster: Roster = [];
+  room.onMessage('m', (m: Roster) => { roster = m; });
   const muted = new Set<number>();
   const voice = createVoice({
     id: () => welcome.id, me: h.me, at: id => others.get(id)?.c, muted: id => muted.has(id),
@@ -172,6 +174,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },
     get ping() { return ping; },
     voice, muted,
+    friends,
     /** Players in sight, the nearest first. */
     near() { return [...others].filter(([, o]) => o.look.kind == 'player').map(([id, o]) => ({ id, name: o.look.name!, distance: Math.hypot(o.c.x - h.me.x, o.c.z - h.me.z) * 2 })).sort((a, b) => a.distance - b.distance); },
     report(kind: 'p' | 'l', m: PerfReport | LoadReport) { if (!down && !gone) room.send(kind, m); },
@@ -195,8 +198,17 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     room,
   };
 
+  /** Every other player on the campus, the nearest first. Those in sight are where you see them. */
+  function friends() {
+    if (online < 2) return [];
+    return roster.filter(([id]) => id != welcome.id).map(([id, name, rx, rz]) => {
+      const c = others.get(id)?.c, x = c?.x ?? rx, z = c?.z ?? rz;
+      return { id, name, x, z, distance: Math.round(Math.hypot(x - h.me.x, z - h.me.z) * 2) };
+    }).sort((a, b) => a.distance - b.distance);
+  }
+
   function names() {
     const n = [...others.values()].filter(o => o.look.kind == 'player').map(o => `${o.look.name} (${Math.round(Math.hypot(o.c.x - cur.x, o.c.z - cur.z) * 2)} m)`);
-    return n.length ? `Near you: ${n.join(', ')}` : online > 1 ? 'Nobody near you.' : 'Open this address on another phone.';
+    return n.length ? `Near you: ${n.join(', ')}` : online > 1 ? (friends()[0] ? `${friends()[0].name} is ${friends()[0].distance} m away. Tap the map to meet.` : 'Nobody near you.') : 'Open this address on another phone.';
   }
 }
