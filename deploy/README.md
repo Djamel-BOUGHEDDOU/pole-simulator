@@ -2,9 +2,12 @@
 
 One container, `pole-life-game`, on the owner's server. **Other containers there are in production: never touch them.** No `docker system prune`, no `docker stop $(docker ps -q)`, no change to Docker itself. Only commands with `-p pole-life` or `pole-life-game`, and only when the owner asks.
 
-    bash deploy/pack.sh                       # on the laptop, from a commit
-    # send deploy/out/pole-life.tar.gz to ~/pole-life on the server, unpack, then there:
-    docker compose -p pole-life up -d --build
+The server has a copy of the repository in `~/pole-life/src`, with a GitHub key that can only read it. `main` is what is online. After a merge and a push:
+
+    ssh -i ~/.ssh/polelife_deploy <user>@<server> pole-life/src/deploy/update.sh
+
+It builds with low priority while the old version plays on, replaces only the game (players are cut off for a few seconds), and goes back to the previous version if the new one does not answer. It refuses when memory or disk is short. Other commands, there, in `~/pole-life/src/deploy`:
+
     docker compose -p pole-life logs --tail 50
     docker compose -p pole-life exec game node --import tsx src/logs.ts   # ping and FPS of the players
 

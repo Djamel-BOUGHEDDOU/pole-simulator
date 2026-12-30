@@ -1,0 +1,11 @@
+# only what the image needs
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!packages
+!apps
+!assets
+**/node_modules
+**/dist

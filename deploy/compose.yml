@@ -2,7 +2,7 @@
 name: pole-life
 services:
   game:
-    build: .
+    build: { context: .., dockerfile: deploy/Dockerfile }
     image: pole-life-game
     container_name: pole-life-game
     init: true

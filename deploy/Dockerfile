@@ -1,12 +1,18 @@
-# The game is already built: this only installs what the server needs. See deploy/README.md
-FROM node:24-slim
+# Built on the server from the repository, see update.sh
+FROM node:24-slim AS base
 WORKDIR /app
 RUN npm install -g pnpm@12.31.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 COPY packages packages
 COPY apps apps
+
+FROM base AS client
+COPY assets assets
+RUN pnpm install --frozen-lockfile --filter pole-life --filter "@pole/client..." && pnpm build
+
+FROM base
 RUN pnpm install --prod --frozen-lockfile --filter "@pole/server..." && mkdir /data && chown node:node /data
-COPY client client
+COPY --from=client /app/apps/client/dist client
 ENV NODE_ENV=production PORT=8080 CLIENT_DIR=/app/client DATA_DIR=/data
 USER node
 WORKDIR /app/apps/server

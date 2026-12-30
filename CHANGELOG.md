@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.3.0
+
+First version online for everybody, at polesimulator.online.
 
 ### Added
 - The inspector is now an admin panel the owner can open from anywhere, with an email and a password, only over https and on its own address, on a phone too: the last hour of players, ping, frames, processor and memory of the game and of the whole machine, what broke, the log of each day. Without a password file it stays closed to everybody outside.
@@ -47,7 +49,8 @@
 - No fights in the Loup-Garou circle, and students and guards cannot be kicked online. The ambulance drives through people and does not follow traffic rules.
 - Somebody knocked out in a place without a way in is helped anyway after 25 s.
 - Online has no missions, skateboard, bike or residence rules yet, and people walk through each other.
-- Online was tested with two browsers on one computer, not yet with real phones or mobile data.
+- Online was tested with two browsers on one computer, also through the public address, not yet with two phones on mobile data.
+- The server is in Finland: from Algiers the ping was about 120 to 180 ms.
 - Not yet confirmed on a real phone.
 - Small flickering patches where road layers meet, seen from far away.
 - The distance under the mission name is half the real distance.
