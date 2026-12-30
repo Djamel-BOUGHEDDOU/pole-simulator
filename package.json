@@ -8,7 +8,8 @@
     "build": "pnpm --filter @pole/client build",
     "online": "pnpm build && pnpm --filter @pole/server start",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --dir tests/unit"
+    "test": "vitest run --dir tests/unit",
+    "wishes": "node --disable-warning=ExperimentalWarning --import ./apps/server/node_modules/tsx/dist/loader.mjs apps/server/src/feedback/cli.ts"
   },
   "devDependencies": {
     "@types/express": "5.0.6",

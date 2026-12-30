@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- "Ideas and bugs" in the pause menu, alone and online: players report a bug, ask for a feature or a mode, or give an opinion. It is kept in a database on the server (`data/pole.db`). The owner approves, declines and sets the priority in the inspector.
 - Voice between players who are close, online only: heard within about 20 m, louder when closer, cut off beyond 25 m, at most 8 voices at once. The microphone is off until you choose "Hold to talk" or "Always on". Hear nobody, mute one player, mute everybody around you, report. A green sign and the name show who is speaking. Nothing is recorded: the sound goes straight from phone to phone.
 - `pnpm online` also opens an https address, because phones only give the microphone there. The phone warns once about the home-made certificate.
 - The inspector lists voice reports and can remove a player from the voice chat.

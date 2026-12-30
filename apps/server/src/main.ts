@@ -4,13 +4,14 @@ import { Server, matchMaker } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { PORT, ROOM, SECURE_PORT } from '@pole/shared';
 import { CampusRoom, banVoice, playerRows, voiceReports } from './rooms/campus.ts';
+import { openStore } from './feedback/store.ts';
 import { openSecureDoor } from './secure.ts';
 import { CLIENT, web } from './web.ts';
 
 const port = Number(process.env.PORT) || PORT;
 if (!existsSync(CLIENT + '/index.html')) console.warn('The game is not built yet: run "pnpm online" from the project folder.');
 
-const server = new Server({ greet: false, transport: new WebSocketTransport({ maxPayload: 16384 }), express: app => { web(app, playerRows, voiceReports, banVoice); } });
+const server = new Server({ greet: false, transport: new WebSocketTransport({ maxPayload: 16384 }), express: app => { web(app, playerRows, voiceReports, banVoice, openStore()); } });
 server.define(ROOM, CampusRoom);
 await server.listen(port);
 await matchMaker.createRoom(ROOM, {});

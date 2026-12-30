@@ -5,6 +5,7 @@ pipeline/cop.tif
 assets-raw/
 .env
 .cert/
+/data/
 *.fit
 *.gpx
 campus-photos/
