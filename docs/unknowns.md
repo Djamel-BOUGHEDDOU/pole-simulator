@@ -12,6 +12,5 @@ Things the game shows, or leaves out, without proof.
 - **Flags on the other schools.** Only ENSTSA and ENSCS have one in the photos.
 - **The two eastern ENSNN blocks.** A deduction, to confirm.
 - **Residence walls.** The owner says each residence is walled with one guarded entry. The exact line, look and height are guesses: drawn as a 2.5 m wall next to a person. To measure.
-- **Which gate is the entry.** The owner says the east one. Of the two east gates, the one between the restaurant and the dorm office is used. To confirm.
 - **Low walls between the schools.** The owner says they exist and are about 1 m high. Their exact line is a guess: both sides of the four passages between neighbouring schools. A sketch is needed.
 - **Mahelma 6.** For foreign students. Nobody is sent there yet, and anyone may enter.

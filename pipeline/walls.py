@@ -32,8 +32,8 @@ for o,n in zip(W,NUM):
     p=next(g for g in(p.geoms if hasattr(p,'geoms') else [p]) if g.contains(c) or g.distance(c)<1)
     p=Polygon(p.buffer(-1,join_style=2).buffer(1,join_style=2).exterior).simplify(.25)
     ring=LineString(p.exterior.coords)
-    # the entrance is the east gate
-    want=[(at(o,0,-28.5),0,-1),(at(o,65.4,-27.5),2,1)]+([] if n==6 else [(at(o,0,0),1,-1),(at(o,65.4,0),1,1)])
+    # the entrance is the upper east gate, about 3 m above the lower one, which stays closed. Mahelma 6 only has the lower row
+    want=[(at(o,0,-28.5),0,-1),(at(o,65.4,-27.5),2 if n==6 else 1,1)]+([] if n==6 else [(at(o,0,0),1,-1),(at(o,65.4,0),2,1)])
     gap=[]
     for g,kd,dr in want:
         s=LineString([(g[0]-U[0]*9,g[1]-U[1]*9),(g[0]+U[0]*5,g[1]+U[1]*5)]);h=ring.intersection(s)

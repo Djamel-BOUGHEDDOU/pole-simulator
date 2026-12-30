@@ -8,7 +8,7 @@ import { report, type PlayerRow } from './systems/meter.ts';
 import type { Report } from './systems/voice.ts';
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-export const CLIENT = here('../../client/dist');
+export const CLIENT = process.env.CLIENT_DIR || here('../../client/dist'); // CLIENT_DIR: test a build without touching the one being played
 
 /** Only this computer. A tunnel (ngrok, Cloudflare) also connects from here, but adds a forwarding header and another host name. */
 function isLocal(q: Request) {
