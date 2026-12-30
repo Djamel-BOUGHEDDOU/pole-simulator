@@ -1,0 +1,18 @@
+#wardrobe{position:fixed;inset:0;z-index:7}
+#wardrobe .turn{position:absolute;inset:0;touch-action:none;cursor:grab}
+#wardrobe .sheet{position:absolute;left:0;right:0;bottom:0;height:46%;background:var(--paper);border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding:12px 0 calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #14213a55}
+#wardrobe .tabs{display:flex;gap:4px;overflow-x:auto;padding:0 12px 8px;touch-action:pan-x;scrollbar-width:none;flex:none}
+#wardrobe .tabs button{flex:1 0 auto;min-height:44px;padding:0 10px;border-radius:12px;background:none;font:400 17px "Lilita One",Impact,sans-serif;touch-action:pan-x}
+#wardrobe .tabs [aria-selected=true]{background:var(--ink);color:#fff}
+#wardrobe .rows{flex:1;overflow-y:auto;padding:0 16px 8px;touch-action:pan-y}
+#wardrobe h3{font:400 16px "Lilita One",Impact,sans-serif;margin:8px 0 6px}
+#wardrobe .row{display:flex;flex-wrap:wrap;gap:8px}
+#wardrobe .row button{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;background:#e6eaf2;border:3px solid transparent;font-size:15px;touch-action:pan-y}
+#wardrobe .row [aria-pressed=true]{border-color:var(--hot);background:#ffe3d6}
+#wardrobe .row .dot{width:44px;padding:0;border-radius:50%;background:var(--c);background-clip:padding-box;box-shadow:inset 0 0 0 2px #14213a33}
+#wardrobe .row .dot[aria-pressed=true]{background:var(--c);box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px #14213a55}
+#wardrobe .end{display:flex;gap:10px;padding:8px 16px 5px;flex:none}
+#wardrobe .end .go{flex:1;min-height:50px}
+#wardrobe .dice{min-height:50px;padding:0 16px;border-radius:14px;background:#e6eaf2}
+body.dressing #title,body.dressing #hud{visibility:hidden}
+@media(orientation:landscape){#wardrobe .sheet{left:auto;top:0;height:auto;width:min(420px,52%);border-radius:22px 0 0 22px}}

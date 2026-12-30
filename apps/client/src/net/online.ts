@@ -1,7 +1,7 @@
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { worldData } from '@pole/map';
-import { ACT, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { ACT, type AvatarCode, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
@@ -31,11 +31,11 @@ interface Other { look: Look; c: Actor; buf: Sample[]; delay: number }
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const mixAngle = (a: number, b: number, k: number) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return a + d * k; };
 
-export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: number }, h: Hooks) { // any: checked by the server
+export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: number; av: AvatarCode }, h: Hooks) { // any: checked by the server
   const [{ Client }, { default: solids }] = await Promise.all([import('@colyseus/sdk'), import('@pole/map/solids.json')]);
   const w = createWorld(worldData(CAMPUS, TOWN.h, solids));
   const client = new Client(`${location.protocol == 'https:' ? 'wss' : 'ws'}://${import.meta.env.DEV ? location.hostname + ':' + PORT : location.host}`);
-  const join: JoinOptions = { v: PROTOCOL_VERSION, name: who.name, g: who.g, sch: who.sch, hj: who.hj ? 1 : 0 };
+  const join: JoinOptions = { v: PROTOCOL_VERSION, name: who.name, g: who.g, sch: who.sch, hj: who.hj ? 1 : 0, av: who.av };
   const room = await client.join(ROOM, join).catch(e => { throw new Error(/no rooms|locked|seat/i.test(e?.message) ? 'The campus is full. Try again later.' : e?.code == 426 ? e.message : 'Could not reach the server. Is it running on the computer?'); });
   room.reconnection.minUptime = 0;
 
@@ -85,6 +85,14 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
       fresh = false;
       const here = new Set(s.add?.map(l => l.id));
       for (const [id, o] of others) if (here.has(id)) o.buf = []; else { h.remove(o.c); others.delete(id); }
+    }
+    for (const look of s.add ?? []) {
+      const o = others.get(look.id);
+      if (!o || JSON.stringify(o.look) == JSON.stringify(look)) continue; // changed clothes: same person, new body
+      const { x, z, ry, y } = o.c;
+      h.remove(o.c);
+      o.look = look;
+      o.c = Object.assign(h.add({ ...look, rand: seeded(look.seed) }), { x, z, ry, y });
     }
     for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || look.kind == 'courier' ? DELAY_PLAYER : DELAY_CROWD });
     for (const p of s.p) place(p, t);
@@ -137,6 +145,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },
     jump() { if (!cur.jh && !wantJump) { wantJump = true; h.beep(); } },
     hud() { h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
+    dress(hj: number, av: AvatarCode) { if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
     /** For the tests. */
     get info() { return { online, tick, others: [...others.values()].map(o => ({ ...o.look, x: o.c.x, z: o.c.z, jh: o.c.jh })), pending: pending.length, biggestError: biggest, x: cur.x, z: cur.z }; },
