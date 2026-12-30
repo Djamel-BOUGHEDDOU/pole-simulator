@@ -1,0 +1,14 @@
+node_modules/
+dist/
+__pycache__/
+pipeline/cop.tif
+assets-raw/
+.env
+*.fit
+*.gpx
+campus-photos/
+.env.*
+!.env.example
+test-results/
+playwright-report/
+CLAUDE.local.md

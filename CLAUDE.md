@@ -1,0 +1,99 @@
+# Pole Life: instructions for the coding agent
+
+An online student-life game on a real campus, the Sidi Abdellah university pole in Algiers. Browser game, phone first, portrait. A single-player prototype works today. The goal is a shared world where students see each other, then talk by proximity voice.
+
+The owner is an AI engineer who knows system design. Explain decisions at that level, briefly.
+
+Read `docs/ARCHITECTURE.md` before any structural work. It holds the target layout, protocol, budgets and roadmap. If it conflicts with this file, this file wins. If the owner's request conflicts with either, say so, then follow the owner.
+
+## First session
+
+If the folder has no Git history, do only this, then stop and report:
+
+1. Run the prototype and `tests/prototype/test_prototype.py`. Both must work before you change anything.
+2. `git init -b main`, commit everything unchanged as `chore: import prototype`, tag `v0.1.0-prototype`.
+3. Check that no photo, `.fit`, `.gpx`, `.tif` or secret is in the commit.
+4. Propose a plan for milestone 1 and wait for approval.
+
+Do not create the GitHub repository or push until the owner asks. When asked, it is **private**.
+
+## What exists
+
+| Path | Content |
+|---|---|
+| `web/index.html` | All game code, about 800 dense lines, Three.js r128 from a CDN |
+| `web/campus.js`, `web/town.js` | Generated map data. Never edit by hand |
+| `pipeline/` | Python that generates them. See its README |
+| `tests/prototype/` | Playtest: five missions, combat, hiding, climbing, roads |
+| `../campus-photos/` | Raw photos, outside the repo. Read only. May be empty |
+
+`index.html` is divided by comments: TUNING, STATE, SCENE, LOOK, GROUND, ROADS, STAIRS, LANDMARKS, PLANTS, WALKING NETWORK, PEOPLE, SOUND, UI, MISSIONS, ACTIONS, ERRANDS, INPUT, SIMULATION, DRAW. Tests drive the game through `window.game`.
+
+## Facts that are easy to get wrong
+
+- Origin 36.6891 N, 2.8661 E. `x` = east, `z` = **south**.
+- 1 unit = **2 m** horizontally. Height = (metres - 112) x 0.8. Real distances must be halved.
+- Schools, west to east: ENSCS (cyber), ENSTSA (autonomous systems), ENSIA (AI), NHSM (math), ENSNN (nano). ENSTSA does not share a building with ENSNN.
+- Residences, west to east: Mahelma 5, 4, 3, 2, 1, 6. All six use one blueprint. The player starts at **Mahelma 3**, door key `d0`; Mahelma 1 is `dorm`.
+- The Library is a symmetric crescent of equal height.
+- The Library and Auditorium square is flat, about 121 m, nearly 3 m above the ring road. This was measured.
+- Road heights come from a barometer ride. Do not smooth them away.
+- The two ENSNN blocks in the east are a deduction. Ask before building on it.
+
+## Rules
+
+1. The server decides, the client displays. Clients send intentions, never results.
+2. `packages/shared` imports no Three.js, DOM, Node or Colyseus. No `Date.now()` or `Math.random()` in the simulation: pass time and seed in.
+3. `apps/client` and `apps/server` never import each other.
+4. Clamp frame time to 0-0.05 s. A negative first frame once made every character's body disappear.
+5. Missions, dialogue and names are data, not code.
+6. No secrets in Git. No raw photos, ride files, or images from Google, Esri or websites.
+7. Nothing copied from Bully or any other game: no assets, music, names or characters. It is an inspiration for the feel only.
+8. Never invent what a real building looks like and present it as real. If no photo shows it, keep it plain and add it to `docs/unknowns.md`.
+9. Never deploy, publish, spend money or touch the owner's server without asking. That server also runs other services.
+
+## How to work
+
+- One milestone at a time. Plan first, get approval, then small steps that each leave the game playable.
+- Branch per task, `type(area): summary` commits, one subject per commit.
+- Before each commit: tests pass and the game opens without console errors.
+- Before saying something visual is done: take a portrait screenshot at 390 x 844, look at it, and compare it with the photo if there is one.
+- Report what you ran and what you saw. If you did not test it, say so. You cannot judge real phone speed: ask the owner to try it.
+- Tag each version that works, `v0.2.0`, `v0.3.0`, and record it in `CHANGELOG.md`: what changed, what is known to be broken.
+- When a mistake happens twice, add one line to this file. Keep it under 200 lines.
+
+## Milestones
+
+**1. Real project (`v0.2.0`).** TypeScript, Vite, pnpm workspaces, CI. Split `index.html` into the layout in section 3 of the architecture file. Move code, do not redesign it.
+Done when: the game looks and plays the same, the playtest passes on the new build, and `packages/shared` runs in Node without a browser. Keep `web/` until then, as the reference.
+
+**2. Two phones walking (`v0.3.0`).** Colyseus server, prediction, interpolation. No voice, no combat, no missions online.
+Done when: two phones on mobile data see each other walk smoothly, and a modified client cannot walk through a wall or move too fast. Single player still works.
+
+**Later:** 20 players, accounts, voice, shared combat and missions. See section 13 of the architecture file. Do not start them early.
+
+**Art track, when photos exist.** Can run between milestones, on its own branch.
+
+- **A1. Textures.** Start with Mahelma 3 and the ground materials.
+- **A2. Loading by location.** Build this before any interior.
+- **A3. Interiors.** Mahelma 3 first: corridor and one room.
+
+## Working with the photos
+
+1. Look at every new photo. Write `docs/photo-inventory.md`: file, building, what it shows, usable for texture or reference, problems. Read `../campus-photos/notes.txt` for measurements.
+2. Say which photos are unusable and which are missing, in order of value.
+3. Do **one** surface end to end, show it in the game next to the photo, and wait for approval before doing the rest.
+4. Follow "From photo to texture" in the architecture file. Put the scripts in `tools/textures/` so any texture can be regenerated.
+5. Never commit a texture showing a face, licence plate, name or phone number. Remove location data.
+6. Never modify, move or delete the original photos.
+7. Interiors: take proportions from the photos and sizes from the notes. If there is no measurement, ask for one.
+
+## Commands
+
+```bash
+cd web && python3 -m http.server 8000        # prototype
+pip install playwright && playwright install chromium
+python3 tests/prototype/test_prototype.py    # exit code 0 = good
+```
+
+Update this section when milestone 1 adds the real commands.
