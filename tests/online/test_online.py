@@ -22,7 +22,7 @@ try:
         except Exception:time.sleep(.2)
     with sync_playwright() as p:
         # every phone gets its own browser, and a covered window must keep drawing
-        flags=['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
+        flags=['--mute-audio','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
         new=lambda:p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
         A=join(new(),'Ali',0,'ai');B=join(new(),'Omar',0,'math');A.wait_for_timeout(1500);print('info frames per second',[round(g.evaluate(FPS)) for g in(A,B)])
         a,o=seen(B,'Ali'),seen(A,'Omar');check('both see each other',bool(a and o),(a and a['name'],o and o['name']))

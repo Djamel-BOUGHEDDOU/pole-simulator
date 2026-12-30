@@ -9,7 +9,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[2];A=sys.argv[1:];PARTS=[a for a i
 PORT={'solo':2596,'memory':2595}.get(PARTS[0],2597);URL=f'http://localhost:{PORT}/?q='+os.environ.get('QUALITY','low')
 def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i);ok or bad.append(n)
-flags=['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
+flags=['--mute-audio','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
 def page(p,h=844):
     b=p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
     g=b.new_context(viewport={'width':390,'height':h},has_touch=True,is_mobile=True).new_page();g.errs=[];g.set_default_timeout(20000);g.on('pageerror',lambda e:g.errs.append(str(e)[:300]));g.route('**/fonts.*/**',lambda r:r.abort());g.goto(URL);g.wait_for_selector('#play:not([disabled])');return g

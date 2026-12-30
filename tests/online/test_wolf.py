@@ -9,10 +9,10 @@ ROOT=pathlib.Path(__file__).resolve().parents[2];A=sys.argv[1:];P=('solo','onlin
 PORT=2593 if PARTS==['solo'] else 2594;URL=f'http://localhost:{PORT}/?q='+os.environ.get('QUALITY','low')
 def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i);ok or bad.append(n)
-flags=['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
+flags=['--mute-audio','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
 def page(p):
     b=p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
-    g=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True).new_page();g.errs=[];g.set_default_timeout(20000);g.on('pageerror',lambda e:g.errs.append(str(e)[:300]));g.route('**/fonts.*/**',lambda r:r.abort());g.goto(URL);g.wait_for_selector('#play:not([disabled])');return g
+    g=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True).new_page();g.add_init_script("window.said=[];if(window.speechSynthesis)speechSynthesis.speak=u=>said.push(u.lang+' '+u.text)");g.errs=[];g.set_default_timeout(20000);g.on('pageerror',lambda e:g.errs.append(str(e)[:300]));g.route('**/fonts.*/**',lambda r:r.abort());g.goto(URL);g.wait_for_selector('#play:not([disabled])');return g
 def shot(g,n):
     if OUT:os.makedirs(OUT,exist_ok=True);g.screenshot(path=f'{OUT}/{n}.png')
 V='game.wolfUi.state.view';phase=lambda g:g.evaluate(V+'.phase')
@@ -44,6 +44,7 @@ try:
             g.evaluate("game.me.x=game.CIRCLE.x+7;game.me.z=game.CIRCLE.z+9;game.S.t=660;game.setYaw(.66,.35)");g.wait_for_selector('#wolfjoin:not([hidden])');g.wait_for_timeout(700);shot(g,'solo_0_near')
             t0=g.evaluate('game.S.t');g.click('#wolfjoin');g.wait_for_selector('#wolf:not([hidden])');check('you sit down',g.evaluate("game.mode=='wolf'&&Math.hypot(game.me.x-game.CIRCLE.x,game.me.z-game.CIRCLE.z)<5"));g.click('#wolf .now')
             seen=play([g],['day'],45,'solo');check('a night, then a day',{'deal','sleep','wolves','dawn'}<=set(seen),seen)
+            said=g.evaluate('said');check('the animator speaks French',len(said)>3 and all(s.startswith('fr') for s in said),said[:3])
             check('school time waits while you play',g.evaluate('game.S.t')-t0<3)
             if phase(g)=='day':
                 g.wait_for_timeout(3500);shot(g,'solo_9_vote')
