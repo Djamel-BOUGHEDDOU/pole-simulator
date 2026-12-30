@@ -1,0 +1,20 @@
+{
+  "name": "pole-life",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "dev": "pnpm --filter @pole/client dev",
+    "build": "pnpm --filter @pole/client build",
+    "online": "pnpm build && pnpm --filter @pole/server start",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --dir tests/unit"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

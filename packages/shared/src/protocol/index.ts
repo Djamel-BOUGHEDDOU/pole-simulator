@@ -1,0 +1,43 @@
+/** Goes up on every change that an older phone would not understand. */
+export const PROTOCOL_VERSION = 1;
+export const ROOM = 'campus';
+export const PORT = 2567;
+export const TICK_RATE = 20;
+/** Units, not metres: 1 unit = 2 m. Someone appears within about 120 m and disappears after 140 m. */
+export const SEE = 60, UNSEE = 70;
+export const RECONNECT_SECONDS = 30;
+
+export const SCHOOLS = ['ai', 'math', 'cyber', 'nano', 'auto'] as const;
+export type School = (typeof SCHOOLS)[number];
+export type Gender = 'm' | 'f';
+
+/** What a phone says when it joins. */
+export interface JoinOptions { v: number; name: string; g: Gender; sch: School; hj: 0 | 1 }
+/** One input: number, direction in thousandths of a radian, stick 0-100, jump 0/1. */
+export type InputMsg = [seq: number, a: number, l: number, j: 0 | 1];
+
+/** How to draw somebody. seed makes every phone draw the same face, hair and clothes. */
+export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'friend'; seed: number; name?: string; g?: Gender; sch?: School; hj?: 0 | 1 }
+/** id, x cm, z cm, facing in thousandths, speed x 10, jump height cm */
+export type Pose = [id: number, x: number, z: number, ry: number, sp: number, jh: number];
+/** The exact state of your own body after input number ack, so that the phone can replay the rest. */
+export type Self = [x: number, z: number, ry: number, jh: number, vy: number];
+export interface Snapshot { t: number; clock: number; online: number; ack: number; me: Self; p: Pose[]; add?: Look[]; del?: number[] }
+export interface Welcome { id: number; seed: number; spawn: [x: number, z: number, ry: number] }
+
+const isInt = (v: unknown, a: number, b: number): v is number => typeof v == 'number' && Number.isInteger(v) && v >= a && v <= b;
+
+export function parseInput(m: unknown): InputMsg | null {
+  if (!Array.isArray(m) || m.length != 4) return null;
+  const [s, a, l, j] = m;
+  return isInt(s, 1, 2 ** 31) && isInt(a, -4000, 4000) && isInt(l, 0, 100) && isInt(j, 0, 1) ? [s, a, l, j as 0 | 1] : null;
+}
+
+/** Letters, digits, spaces and - ' _ only, 14 at most. Anything else becomes "Student". */
+export const cleanName = (n: unknown) =>
+  (typeof n == 'string' ? n.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} _'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim() : '') || 'Student';
+
+export function parseJoin(o: any): JoinOptions | null { // any: this is raw text from the network
+  if (!o || typeof o != 'object' || !SCHOOLS.includes(o.sch) || (o.g != 'm' && o.g != 'f')) return null;
+  return { v: Number(o.v), name: cleanName(o.name), g: o.g, sch: o.sch, hj: o.g == 'f' && o.hj == 1 ? 1 : 0 };
+}

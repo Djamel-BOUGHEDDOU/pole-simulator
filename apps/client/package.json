@@ -1,0 +1,16 @@
+{
+  "name": "@pole/client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@colyseus/sdk": "0.18.11",
+    "@pole/map": "workspace:*",
+    "@pole/shared": "workspace:*",
+    "three": "0.128.0",
+    "@pole/content": "workspace:*"
+  }
+}

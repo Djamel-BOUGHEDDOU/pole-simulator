@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+# optional native speed-up of a dependency: not needed, so its install script does not run
+allowBuilds:
+  msgpackr-extract: false
+  esbuild: true

@@ -1,0 +1,1 @@
+{"name":"@pole/map","private":true,"type":"module","exports":{".":"./src/index.ts","./*":"./data/*"},"dependencies":{"@pole/shared":"workspace:*"}}
