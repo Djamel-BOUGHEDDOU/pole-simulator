@@ -16,7 +16,7 @@ export function measure<T>(name: string, f: () => T): T {
   return r;
 }
 
-export interface PlayerRow { id: number; name: string; ping: number; perf: PerfReport | null; waiting: number; seesPeople: number; out: number; in: number; minutes: number }
+export interface PlayerRow { id: number; name: string; ping: number; perf: PerfReport | null; waiting: number; seesPeople: number; out: number; in: number; minutes: number; voice: string }
 export interface Loaded { at: string; name: string; load: LoadReport }
 const loads: Loaded[] = [];
 export function addLoad(name: string, load: LoadReport) {

@@ -2,9 +2,11 @@ import { newAvatar, packAvatar, parseAvatar, type AvatarCode } from '../avatar.t
 import type { WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 export const ROOM = 'campus';
 export const PORT = 2567;
+/** The same game over https, which phones ask for before they give the microphone. */
+export const SECURE_PORT = 2568;
 export const TICK_RATE = 20;
 /** Units, not metres: 1 unit = 2 m. Someone appears within about 120 m and disappears after 140 m. */
 export const SEE = 60, UNSEE = 70;

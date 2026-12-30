@@ -4,6 +4,7 @@ __pycache__/
 pipeline/cop.tif
 assets-raw/
 .env
+.cert/
 *.fit
 *.gpx
 campus-photos/

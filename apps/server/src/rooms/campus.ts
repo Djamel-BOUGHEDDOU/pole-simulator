@@ -1,8 +1,9 @@
 import { Room, ServerError, type Client } from '@colyseus/core';
 import { ANIMATOR, ITEMS, RESIDENCES, WOLF_BOTS } from '@pole/content';
-import { ACT, BODY, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseWolf, seeded, walk, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+import { ACT, BODY, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, seeded, walk, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, type PlayerRow } from '../systems/meter.ts';
+import { createVoice, type Report } from '../systems/voice.ts';
 import { places, world } from '../world.ts';
 
 const MINUTES_PER_SECOND = 1.4, START_CLOCK = 480;
@@ -22,13 +23,18 @@ const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?
 const rooms = new Set<CampusRoom>();
 /** For the inspector. */
 export const playerRows = (): PlayerRow[] => [...rooms].flatMap(r => r.rows());
+export const voiceReports = (): Report[] => [...rooms].flatMap(r => r.voice.reports);
+export const banVoice = (id: number) => { for (const r of rooms) r.voice.ban(id); };
 
 export class CampusRoom extends Room {
   maxClients = 20;
   autoDispose = false;
-  maxMessagesPerSecond = 60;
+  maxMessagesPerSecond = 150; // 20 inputs, and short bursts while voices connect
   patchRate = null; // positions go out as snapshots, one per player, with only what is near that player
   private players = new Map<string, Player>();
+  readonly voice = createVoice(id => {
+    for (const p of this.players.values()) if (p.look.id == id) return { id, name: p.look.name!, body: p.body, send: m => p.client.send('v', m) };
+  });
   private crowd: Npc[] = [];
   private fleet!: Fleet;
   private eaters: Customer[] = [];
@@ -47,6 +53,10 @@ export class CampusRoom extends Room {
     this.onMessage('l', (client: Client, m: unknown) => {
       const p = this.players.get(client.sessionId), l = parseLoad(m);
       if (p && l && !p.loaded) { p.loaded = true; addLoad(p.look.name!, l); }
+    });
+    this.onMessage('v', (client: Client, raw: unknown) => {
+      const p = this.players.get(client.sessionId), m = parseVoice(raw);
+      if (p && m) this.voice.message({ id: p.look.id, name: p.look.name!, body: p.body, send: n => client.send('v', n) }, m);
     });
     this.crowd = createCrowd(world, places, this.rand, () => ++this.ids);
     this.eaters = this.crowd.filter(c => c.look.kind == 'student').map(c => Object.assign(c.body, { npc: true }));
@@ -91,7 +101,7 @@ export class CampusRoom extends Room {
     return [...this.players.values()].map(p => {
       const s = (p.client as any).ref?._socket, out = s?.bytesWritten ?? 0, got = s?.bytesRead ?? 0, b = p.bytes, dt = now - b[0]; // any: the plain socket under Colyseus, only to count bytes
       if (dt > 900) p.bytes = [now, out, got, Math.max(0, (out - b[1]) / dt), Math.max(0, (got - b[2]) / dt)]; // bytes per ms = KB/s
-      return { id: p.look.id, name: p.look.name!, ping: p.perf?.ping ?? -1, perf: p.perf, waiting: p.queue.length, seesPeople: p.sees.size, out: Math.round(p.bytes[3] * 10) / 10, in: Math.round(p.bytes[4] * 10) / 10, minutes: Math.round((now - p.since) / 6e4) };
+      return { id: p.look.id, name: p.look.name!, ping: p.perf?.ping ?? -1, perf: p.perf, waiting: p.queue.length, seesPeople: p.sees.size, out: Math.round(p.bytes[3] * 10) / 10, in: Math.round(p.bytes[4] * 10) / 10, minutes: Math.round((now - p.since) / 6e4), voice: this.voice.state(p.look.id) };
     });
   }
 
@@ -120,13 +130,14 @@ export class CampusRoom extends Room {
 
   onReconnect(client: Client) {
     const p = this.players.get(client.sessionId);
-    if (p) { p.client = client; p.sees.clear(); p.again = true; }
+    if (p) { p.client = client; p.sees.clear(); p.again = true; this.voice.again(p.look.id); }
   }
 
   onLeave(client: Client) {
     const p = this.players.get(client.sessionId);
     this.circle.forget(client.sessionId);
     this.players.delete(client.sessionId);
+    if (p) this.voice.forget(p.look.id);
     if (p) console.log(`- player ${p.look.id} (${this.players.size} online)`);
   }
 
@@ -146,6 +157,7 @@ export class CampusRoom extends Room {
     }
     for (const p of this.players.values()) if (p.order && !this.fleet.riders.includes(p.order.rider)) p.order = null;
     for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);
+    if (this.tick % 5 == 0) measure('Who hears whom', () => this.voice.step());
     measure('Send to phones', () => { for (const [key, p] of this.players) {
       p.client.send('s', this.snapshot(p));
       const g = this.tick % 4 == 0 || p.again ? this.circle.news(key, p.again) : null;
