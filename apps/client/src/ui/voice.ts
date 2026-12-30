@@ -13,7 +13,7 @@ export function createVoiceUi({ voice, muted, near, report, toast }: Setup) {
   open.setAttribute('aria-label', 'Voice chat');
   who.setAttribute('role', 'status');
   sheet.hidden = true;
-  sheet.innerHTML = '<div class="in" role="dialog" aria-label="Voice chat"><h2>Voice chat</h2><p>Players within about 20 m hear each other. Closer is louder.</p><h3>My microphone</h3><div class="seg" id="vmic"><button data-m="off">Off</button><button data-m="hold">Hold to talk</button><button data-m="open">Always on</button></div><h3>I hear</h3><div class="seg" id="vhear"><button data-h="1">Players nearby</button><button data-h="0">Nobody</button></div><h3>Players around me</h3><div id="vlist"></div><div class="seg" id="vall"><button data-a="1">Mute all of them</button><button data-a="0">Unmute everybody</button></div><button class="go">Back to campus</button></div>';
+  sheet.innerHTML = '<div class="in" role="dialog" aria-label="Voice chat"><h2>Voice chat</h2><p>Players within about 40 m hear each other. Closer is louder.</p><h3>My microphone</h3><div class="seg" id="vmic"><button data-m="off">Off</button><button data-m="hold">Hold to talk</button><button data-m="open">Always on</button></div><h3>I hear</h3><div class="seg" id="vhear"><button data-h="1">Players nearby</button><button data-h="0">Nobody</button></div><h3>Players around me</h3><div id="vlist"></div><div class="seg" id="vall"><button data-a="1">Mute all of them</button><button data-a="0">Unmute everybody</button></div><button class="go">Back to campus</button></div>';
   document.getElementById('hud')!.append(open, say, who);
   document.body.append(sheet);
   const q = (s: string) => [...sheet.querySelectorAll<HTMLButtonElement>(s)], list = sheet.querySelector<HTMLElement>('#vlist')!;

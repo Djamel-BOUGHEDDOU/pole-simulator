@@ -177,7 +177,7 @@ These are starting points to tune with measurements.
 ## 5. Proximity voice
 
 1. The game server gives a logged-in player a short-lived voice token.
-2. It decides who is in range: connect at **20 m**, disconnect at **25 m**. The gap prevents rapid switching at the edge.
+2. It decides who is in range: connect at **40 m**, disconnect at **45 m** (owner, December 2026: 20 m was too short for the Loup-Garou circle, 18 m wide). The gap prevents rapid switching at the edge.
 3. The client subscribes only to those players and lowers the volume with distance using Web Audio.
 
 **Range must be enforced, not just displayed.** If only the listener's client filters by distance, a modified client could listen to the whole campus. Each speaker's client must also limit its track to the nearby players named by the game server, using LiveKit's track subscription permissions.

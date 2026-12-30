@@ -1,5 +1,6 @@
-/** Units (1 unit = 2 m). Voices connect at 20 m and disconnect at 25 m: the gap avoids switching on and off at the edge. */
-export const HEAR = 10, UNHEAR = 12.5;
+/** Units (1 unit = 2 m). Voices connect at 40 m and disconnect at 45 m: the gap avoids switching on and off at the edge.
+ * Full volume up to 9 m, so that everybody round the Loup-Garou circle, 18 m wide, is easy to hear. */
+export const HEAR = 20, UNHEAR = 22.5, CLEAR = 4.5;
 /** At most this many voices at once, the nearest first. */
 export const MAX_VOICES = 8;
 
@@ -23,8 +24,8 @@ export function parseVoice(m: unknown): VoiceMsg | null {
   return null;
 }
 
-/** 1 next to you, 0 at the edge. */
-export const loudness = (distance: number) => Math.max(0, Math.min(1, 1 - (distance - 1.5) / (UNHEAR - 1.5))) ** 1.5;
+/** 1 up to CLEAR, 0 at the edge. */
+export const loudness = (distance: number) => Math.max(0, Math.min(1, 1 - (distance - CLEAR) / (UNHEAR - CLEAR))) ** 1.5;
 
 export interface Speaker { id: number; x: number; z: number }
 /** Who may hear whom. now: the pairs of the last call. Both ways, always: nobody can listen without being in the other's list. */

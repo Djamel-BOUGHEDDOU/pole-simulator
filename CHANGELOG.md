@@ -4,7 +4,7 @@
 
 ### Added
 - "Ideas and bugs" in the pause menu, alone and online: players report a bug, ask for a feature or a mode, or give an opinion. It is kept in a database on the server (`data/pole.db`). The owner approves, declines and sets the priority in the inspector.
-- Voice between players who are close, online only: heard within about 20 m, louder when closer, cut off beyond 25 m, at most 8 voices at once. The microphone is off until you choose "Hold to talk" or "Always on". Hear nobody, mute one player, mute everybody around you, report. A green sign and the name show who is speaking. Nothing is recorded: the sound goes straight from phone to phone.
+- Voice between players who are close, online only: heard within about 40 m, louder when closer, cut off beyond 45 m, at most 8 voices at once. The microphone is off until you choose "Hold to talk" or "Always on". Hear nobody, mute one player, mute everybody around you, report. A green sign and the name show who is speaking. Nothing is recorded: the sound goes straight from phone to phone.
 - `pnpm online` also opens an https address, because phones only give the microphone there. The phone warns once about the home-made certificate.
 - The inspector lists voice reports and can remove a player from the voice chat.
 - Frames per second and ping under the small map. Tap for details, hide it from the pause menu.
@@ -16,7 +16,7 @@
 - A phone in the player's hand (blue button, or O on a keyboard) with the Sonex app: order food, groceries or a parcel, and a rider in blue brings it by bike in a few seconds. Riders also deliver to students around the campus. Works alone and online, where friends see the rider and the package.
 - Play online, first version: up to 20 players on the same Wi-Fi see each other walk and jump, with names, among the same students and guards. The server decides every position. Start it with `pnpm online`.
 - Choose who you are at the start: boy or girl, and your school. You start in your own residence and go to class at your own school.
-- Residences are closed by walls that cannot be climbed, with one main gate each, on the east side, and guards on duty. Boys: Mahelma 1 and 3. Girls: 2, 4 and 5. The guards chase you out of the wrong one.
+- Residences are closed by walls that cannot be climbed, with one main gate each, the upper one on the east side, and guards on duty. Boys: Mahelma 1 and 3. Girls: 2, 4 and 5. The guards chase you out of the wrong one.
 - Low walls between the schools, which the player can hop over.
 
 ### Changed

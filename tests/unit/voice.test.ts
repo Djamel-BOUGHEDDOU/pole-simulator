@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { HEAR, MAX_VOICES, UNHEAR, hearing, loudness, parseVoice } from '../../packages/shared/src/index.ts';
+import { CIRCLE, HEAR, MAX_VOICES, UNHEAR, hearing, loudness, parseVoice } from '../../packages/shared/src/index.ts';
 
 const at = (id: number, x: number) => ({ id, x, z: 0 });
 
 describe('who hears whom', () => {
-  it('connects at 20 m, lets go at 25 m, and is the same both ways', () => {
+  it('connects at 40 m, lets go at 45 m, and is the same both ways', () => {
     let m = hearing([at(1, 0), at(2, HEAR + 0.1)], new Map());
     expect(m.get(1)!.size).toBe(0);
     m = hearing([at(1, 0), at(2, HEAR - 0.1)], m);
@@ -27,7 +27,11 @@ describe('who hears whom', () => {
   it('fades with distance', () => {
     expect(loudness(0)).toBe(1);
     expect(loudness(UNHEAR)).toBe(0);
-    expect(loudness(3)).toBeGreaterThan(loudness(8));
+    expect(loudness(8)).toBeGreaterThan(loudness(15));
+  });
+  it('is clear across the Loup-Garou circle', () => {
+    expect(CIRCLE.r * 2).toBeLessThan(HEAR);
+    expect(loudness(CIRCLE.r * 2)).toBeGreaterThan(0.6);
   });
 });
 
