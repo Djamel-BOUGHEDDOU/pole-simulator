@@ -1,0 +1,138 @@
+import CAMPUS from '@pole/map/campus.json';
+import TOWN from '@pole/map/town.json';
+import { worldData } from '@pole/map';
+import { PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Look, type Pose, type Rand, type Self, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+
+/** A body on screen. Built and animated by the game, moved from here. */
+interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number }
+interface Stick { a: number; l: number; x: number }
+/** What the game lets this file do. */
+export interface Hooks {
+  me: Actor;
+  add(l: Look & { rand: Rand }): Actor;
+  remove(c: Actor): void;
+  stick(): Stick;
+  look(dt: number, s: Stick): void;
+  hud(clock: number, title: string, text: string): void;
+  panel(title: string, text: string, button: string, f: () => void): void;
+  toast(t: string): void;
+  beep(): void;
+}
+
+/** Other people are drawn a little in the past, between two known positions. The crowd is sent half as often. */
+const DELAY_PLAYER = 100, DELAY_CROWD = 180;
+const TICK_MS = STEP * 1000, SNAP_DISTANCE = 3;
+
+interface Sample { t: number; x: number; z: number; ry: number; sp: number; jh: number }
+interface Other { look: Look; c: Actor; buf: Sample[]; delay: number }
+
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const mixAngle = (a: number, b: number, k: number) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return a + d * k; };
+
+export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: number }, h: Hooks) { // any: checked by the server
+  const [{ Client }, { default: solids }] = await Promise.all([import('@colyseus/sdk'), import('@pole/map/solids.json')]);
+  const w = createWorld(worldData(CAMPUS, TOWN.h, solids));
+  const client = new Client(`${location.protocol == 'https:' ? 'wss' : 'ws'}://${import.meta.env.DEV ? location.hostname + ':' + PORT : location.host}`);
+  const join: JoinOptions = { v: PROTOCOL_VERSION, name: who.name, g: who.g, sch: who.sch, hj: who.hj ? 1 : 0 };
+  const room = await client.join(ROOM, join).catch(e => { throw new Error(/no rooms|locked|seat/i.test(e?.message) ? 'The campus is full. Try again later.' : e?.code == 426 ? e.message : 'Could not reach the server. Is it running on the computer?'); });
+  room.reconnection.minUptime = 0;
+
+  const inbox: { s: Snapshot; at: number }[] = [], others = new Map<number, Other>();
+  let welcome!: Welcome, down = false, fresh = true, gone = false;
+  const ready = new Promise<void>((ok, no) => { room.onMessage('w', (m: Welcome) => { welcome = m; ok(); }); setTimeout(() => no(new Error('The server does not answer.')), 8000); });
+  room.onMessage('s', (s: Snapshot) => { inbox.push({ s, at: performance.now() }); if (inbox.length > 200) inbox.shift(); });
+  room.onDrop(() => { down = true; h.toast('Connection lost. Trying again…'); });
+  room.onReconnect(() => { down = false; fresh = true; pending = []; h.toast('Back online'); });
+  room.onLeave(() => { gone = true; h.panel('Disconnected', 'The connection to the campus was lost.', 'Reload', () => location.reload()); });
+  await ready;
+
+  const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Walker => ({ x, z, ry, sp: 0, jh: 0, vy: 0 });
+  let cur = body(sx, sz, sry), prev = { ...cur }, pending: InputMsg[] = [], seq = 0, acc = 0, ex = 0, ez = 0, wantJump = false;
+  let offset = Infinity, clock = 480, tick = 0, online = 1, biggest = 0;
+  const run = (c: Walker, [, a, l, j]: InputMsg) => walk(w, c, { a: a / 1000, l: l / 100, j: j == 1 });
+
+  /** The server is right. Take its state, then replay what it has not seen yet. */
+  function reconcile(ack: number, [x, z, ry, jh, vy]: Self) {
+    pending = pending.filter(i => i[0] > ack);
+    const c = { x, z, ry, jh, vy, sp: cur.sp };
+    for (const i of pending) run(c, i);
+    const dx = cur.x - c.x, dz = cur.z - c.z, d = Math.hypot(dx, dz);
+    biggest = Math.max(biggest, d);
+    if (d > SNAP_DISTANCE) ex = ez = 0; else { ex += dx; ez += dz; } // small errors are hidden by sliding, large ones jump
+    prev = { ...c, x: prev.x - dx, z: prev.z - dz, ry: prev.ry, jh: prev.jh };
+    cur = c;
+  }
+
+  function place(p: Pose, t: number) {
+    const o = others.get(p[0]);
+    if (!o) return;
+    o.buf.push({ t, x: p[1] / 100, z: p[2] / 100, ry: p[3] / 1000, sp: p[4] / 10, jh: p[5] / 100 });
+    if (o.buf.length > 40) o.buf.shift();
+  }
+
+  function read({ s, at }: { s: Snapshot; at: number }) {
+    const t = s.t * TICK_MS, late = at - t; // the fastest messages tell the real delay
+    offset = !(Math.abs(late - offset) < 2000) || late < offset ? late : mix(offset, late, 0.01);
+    clock = s.clock;
+    tick = s.t;
+    online = s.online;
+    if (fresh) { // first message, or back after a cut: forget who left meanwhile
+      fresh = false;
+      const here = new Set(s.add?.map(l => l.id));
+      for (const [id, o] of others) if (here.has(id)) o.buf = []; else { h.remove(o.c); others.delete(id); }
+    }
+    for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' ? DELAY_PLAYER : DELAY_CROWD });
+    for (const p of s.p) place(p, t);
+    for (const id of s.del ?? []) { const o = others.get(id); if (o) { h.remove(o.c); others.delete(id); } }
+    reconcile(s.ack, s.me);
+  }
+
+  function draw(o: Other, now: number) {
+    const b = o.buf, t = now - offset - o.delay, c = o.c;
+    if (!b.length) return;
+    while (b.length > 2 && b[1].t <= t) b.shift();
+    const p = b[0], q = b[1] ?? p, k = q == p ? 1 : Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t))), x = mix(p.x, q.x, k), z = mix(p.z, q.z, k);
+    if (Math.hypot(x - c.x, z - c.z) > 4) c.y = w.height(x, z);
+    c.x = x; c.z = z; c.ry = mixAngle(p.ry, q.ry, k); c.jh = mix(p.jh, q.jh, k); c.sp = t - q.t > 400 ? 0 : q.sp;
+  }
+
+  return {
+    id: welcome.id, rand: () => seeded(welcome.seed), spawn: welcome.spawn,
+    /** Once per frame. */
+    step(dt: number) {
+      if (gone) return;
+      for (const m of inbox.splice(0)) read(m);
+      const s = h.stick();
+      acc += dt;
+      while (acc >= STEP) {
+        acc -= STEP;
+        prev = { ...cur };
+        const i: InputMsg = [seq + 1, Math.round(s.a * 1000), Math.round(s.l * 100), wantJump ? 1 : 0];
+        wantJump = false;
+        if (down || (!i[2] && !i[3] && !cur.jh)) { cur.sp = 0; continue; } // standing still costs no data
+        seq++;
+        run(cur, i);
+        pending.push(i);
+        room.send('i', i);
+      }
+      const k = acc / STEP, fade = Math.exp(-10 * dt), me = h.me;
+      ex *= fade; ez *= fade;
+      me.x = mix(prev.x, cur.x, k) + ex; me.z = mix(prev.z, cur.z, k) + ez;
+      me.ry = mixAngle(prev.ry, cur.ry, k); me.jh = mix(prev.jh, cur.jh, k); me.sp = cur.sp;
+      const now = performance.now();
+      for (const o of others.values()) draw(o, now);
+      h.look(dt, s);
+    },
+    jump() { if (!cur.jh && !wantJump) { wantJump = true; h.beep(); } },
+    hud() { h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
+    menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
+    /** For the tests. */
+    get info() { return { online, tick, others: [...others.values()].map(o => ({ ...o.look, x: o.c.x, z: o.c.z, jh: o.c.jh })), pending: pending.length, biggestError: biggest, x: cur.x, z: cur.z }; },
+    room,
+  };
+
+  function names() {
+    const n = [...others.values()].filter(o => o.look.kind == 'player').map(o => `${o.look.name} (${Math.round(Math.hypot(o.c.x - cur.x, o.c.z - cur.z) * 2)} m)`);
+    return n.length ? `Near you: ${n.join(', ')}` : online > 1 ? 'Nobody near you.' : 'Open this address on another phone.';
+  }
+}

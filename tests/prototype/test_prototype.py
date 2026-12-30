@@ -9,11 +9,13 @@ The three parts are independent, run them at the same time to save time:
     python tests/prototype/test_prototype.py dorms
 QUALITY=low|mid|high forces a graphics level. GPU=1 uses the real graphics chip on Windows, much faster.
 
+TARGET=http://localhost:2567/ tests the new build (start it with `pnpm online`) instead of web/.
+
 Offline: set THREE_JS to a local copy of three.min.js r128.
 """
 import os,sys,pathlib
 from playwright.sync_api import sync_playwright
-PAGE=(pathlib.Path(__file__).resolve().parents[2]/'web'/'index.html').as_uri()+('?q='+os.environ['QUALITY'] if os.environ.get('QUALITY') else '')
+PAGE=(os.environ.get('TARGET') or (pathlib.Path(__file__).resolve().parents[2]/'web'/'index.html').as_uri())+('?q='+os.environ['QUALITY'] if os.environ.get('QUALITY') else '')
 PARTS=sys.argv[1:] or ['missions','mechanics','dorms']
 assert set(PARTS)<={'missions','mechanics','dorms'},PARTS
 LOCAL=os.environ.get('THREE_JS')
