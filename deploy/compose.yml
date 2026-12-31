@@ -31,6 +31,7 @@ services:
     memswap_limit: 48m
     cpus: 0.5
     pids_limit: 20
+    ulimits: { nofile: 8192 }
     read_only: true
     tmpfs: ["/tmp", "/var/cache/nginx"]
     cap_drop: [ALL]
