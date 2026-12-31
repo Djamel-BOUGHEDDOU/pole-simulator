@@ -1,0 +1,59 @@
+#table .ronda{--gold:#ffd257;display:flex;flex-direction:column;gap:7px;max-width:430px;margin:0 auto;padding:8px;border-radius:18px;background:#15243b;color:#fff;font-size:14px;line-height:1.25;overflow:hidden;user-select:none;-webkit-user-select:none}
+#table .ronda .sides{display:flex;gap:7px}
+#table .ronda .side{flex:1 1 0;min-width:0;padding:6px 8px;border-radius:12px;background:#23365a}
+#table .ronda .side.me{background:#37508a}
+#table .ronda .score{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+#table .ronda .pts{font:400 24px/1 "Lilita One",Impact,sans-serif;color:var(--gold)}
+#table .ronda .of{font-size:13px;color:#c5d0e6}
+#table .ronda .won{margin-left:auto;font-size:13px;color:#dfe7f7}
+#table .ronda .bar{display:block;height:4px;margin:4px 0 5px;border-radius:2px;background:#0d1728;overflow:hidden}
+#table .ronda .bar i{display:block;height:100%;background:var(--gold);transition:width .6s}
+#table .ronda .who{display:flex;align-items:center;gap:5px;min-height:22px;margin:1px -5px;padding:0 5px;border-radius:8px}
+#table .ronda .who.now{background:var(--gold);color:#1c1503;font-weight:800}
+#table .ronda .who .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#table .ronda .call{flex:none;padding:0 6px;border-radius:7px;background:#e0503f;color:#fff;font-size:13px;font-weight:800}
+#table .ronda .backs{display:flex;flex:none}
+#table .ronda .back{width:10px;height:15px;margin-left:-3px;border:1px solid #fff;border-radius:2px;background:#a3201c}
+#table .ronda .turn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:30px;font:400 18px/1.1 "Lilita One",Impact,sans-serif}
+#table .ronda .turn b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#table .ronda .turn.mine{color:var(--gold)}
+#table .ronda .sec{min-width:34px;padding:4px 6px;border-radius:14px;background:#0d1728;color:#fff;text-align:center;font-size:16px}
+#table .ronda .sec:empty{visibility:hidden}
+#table .ronda .sec.low{background:#d2362b}
+#table .ronda .cloth{position:relative;padding:8px;border-radius:14px;background:radial-gradient(#2f8a5b,#1b5f3e);box-shadow:inset 0 0 0 3px #7a4a20,inset 0 2px 14px #0007}
+#table .ronda .slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#table .ronda .slot{position:relative;aspect-ratio:2/3;border-radius:8px;box-shadow:inset 0 0 0 1.5px #ffffff30}
+#table .ronda .slot>i{position:absolute;inset:0;display:grid;place-items:center;font:400 22px "Lilita One",Impact,sans-serif;color:#ffffff59}
+#table .ronda svg{display:block;width:100%;height:auto}
+#table .ronda svg .n{font:400 30px "Lilita One",Impact,sans-serif}
+#table .ronda .card{position:absolute;inset:0;z-index:1;filter:drop-shadow(0 2px 2px #0006)}
+#table .ronda .ghost{z-index:3;pointer-events:none;animation:ronda-take 1.35s ease-in forwards}
+#table .ronda .ghost svg>rect:first-child{stroke:var(--gold);stroke-width:7}
+#table .ronda .ghost.over{z-index:4;margin:12px -8px -12px 8px}
+#table .ronda .laid{z-index:2;animation:ronda-lay .35s ease-out}
+#table .ronda .news{min-height:20px;margin:0;text-align:center;font-size:15px;text-wrap:balance}
+#table .ronda .news.good{color:var(--gold);font-weight:800}
+#table .ronda .hand{display:flex;justify-content:center;gap:10px;min-height:150px;padding-top:12px}
+#table .ronda .hand button{position:relative;flex:none;width:92px;height:138px;margin:0;padding:0;border:0;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;filter:drop-shadow(0 3px 4px #0008);transition:transform .15s;touch-action:manipulation}
+#table .ronda .hand button:disabled{filter:brightness(.72);cursor:default}
+#table .ronda .hand button:not(:disabled):active,#table .ronda .hand button.sent{transform:translateY(-10px)}
+#table .ronda .hand button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#table .ronda .hand .dealt{animation:ronda-deal .4s ease-out backwards}
+#table .ronda .hand .dealt:nth-child(2){animation-delay:.08s}#table .ronda .hand .dealt:nth-child(3){animation-delay:.16s}
+#table .ronda .takes{position:absolute;left:50%;top:-11px;transform:translateX(-50%);padding:2px 8px;border-radius:10px;background:#1d7a44;border:2px solid #fff;color:#fff;font-size:13px;font-weight:800;white-space:nowrap}
+#table .ronda .takes.hot{background:#d2362b}
+#table .ronda .empty{align-self:center;color:#c5d0e6;font-size:15px}
+#table .ronda .sum{position:absolute;inset:8px;z-index:6;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px;border-radius:12px;background:#fffaf0f5;color:#14213a;animation:ronda-in .3s}
+#table .ronda .sum[hidden]{display:none}
+#table .ronda .sum.late{animation-delay:1.3s;animation-fill-mode:backwards}
+#table .ronda .title{text-align:center;font:400 21px/1.15 "Lilita One",Impact,sans-serif;color:#a3201c}
+#table .ronda .row{display:flex;align-items:baseline;gap:8px;padding:6px 10px;border-radius:10px;background:#e9e2cf;font-size:15px}
+#table .ronda .row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+#table .ronda .row .all{font-weight:900}
+#table .ronda .rest{text-align:center;font-size:14px}
+@keyframes ronda-take{0%{transform:scale(1.04)}65%{transform:scale(1.04);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.5);opacity:0}}
+@keyframes ronda-lay{0%{transform:translate(var(--dx),var(--dy)) scale(1.2);opacity:.4}}
+@keyframes ronda-deal{0%{transform:translateY(-120px) rotate(-8deg);opacity:0}}
+@keyframes ronda-in{0%{opacity:0}}
+@keyframes ronda-hold{0%,95%{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#table .ronda .laid,#table .ronda .hand .dealt{animation:none}#table .ronda .ghost{animation-name:ronda-hold}#table .ronda *{transition:none!important}}
