@@ -19,3 +19,4 @@ export * from './fight.ts';
 export * from './places.ts';
 export * from './kiosk.ts';
 export * from './guards.ts';
+export * from './dogs.ts';
