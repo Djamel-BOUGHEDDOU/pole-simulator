@@ -52,7 +52,7 @@ hand_over() { docker exec "$1" node -e "fetch('http://localhost:8080/handover',{
 # Only our own images. The build cache is shared, but holds nothing that runs: at most 1.5 GB of it stays, the most recent.
 clean() {
   docker image prune -f --filter label=app=pole-life >/dev/null || true
-  docker builder prune -f --max-used-space 1500MB 2>/dev/null | tail -1 || true
+  docker builder prune -af --max-used-space 1500MB 2>/dev/null | tail -1 || true
   df -h / | tail -1 | awk '{print "Disk: " $4 " free of " $2}'
 }
 main "$@"; exit
