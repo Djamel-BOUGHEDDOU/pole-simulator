@@ -47,14 +47,14 @@ def order(g,dish,name=None):
 def leave(g):
     x,z=centre(g);walk(g,x,z+5.4);until(g,button('Go out'));g.click('#ba');check('and out again',bool(until(g,'game.rooms.shown<0')));g.wait_for_timeout(500)
 # the outside of chair n of the restaurant: where somebody stands to sit on it
-def behind(g,n):return g.evaluate(f"(()=>{{const c=game.SEATS[game.SEATS.length-16+{n}];return[c.x-Math.sin(c.ry)*1.15,c.z-Math.cos(c.ry)*1.15]}})()")
+def behind(g,n):return g.evaluate(f"(()=>{{const of=game.eatery.list.findIndex(r=>r.key=='lookmah'),c=game.SEATS.filter(c=>c.of==of)[{n}];return[c.x-Math.sin(c.ry)*1.15,c.z-Math.cos(c.ry)*1.15]}})()")
 def online(new):
     a=join(new(),'Ali');b=join(new(),'Omar');shot(a,'1-arrive')
     walk(a,*door(a));check('the door can be opened',bool(until(a,button('Enter'))));a.click('#ba');check('inside',bool(until(a,ROOM)));a.wait_for_timeout(700)
     b.evaluate("()=>{const r=game.net.room;r.send('q',0);r.send('q','cake');r.send('q',-1);r.send('q',{})}");b.wait_for_timeout(400);check('nobody orders from outside',not b.evaluate('game.eatery.state'))
     order(a,'Millefeuille','2');check('ordered',bool(until(a,state('unseated'))));a.evaluate("()=>game.net.room.send('q',1)");a.wait_for_timeout(300);check('one order at a time',a.evaluate('game.eatery.state.dish')==0)
     leave(a);check('the goal says what to do','round table' in a.inner_text('#goal'),a.inner_text('#goal').replace('\n',' | '))
-    check('walks to a chair',walk(a,*behind(a,0),near=.6));check('can sit',bool(until(a,button('Sit'))));a.click('#ba');check('sits, and it is being prepared',bool(until(a,state('cooking'))));t=time.time();a.wait_for_timeout(600);shot(a,'3-waiting')
+    check('walks to a chair',walk(a,*behind(a,1),near=.6));check('can sit, also next to the door',bool(until(a,button('Sit'))));a.click('#ba');check('sits, and it is being prepared',bool(until(a,state('cooking'))));t=time.time();a.wait_for_timeout(600);shot(a,'3-waiting')
     check('the waiter comes',bool(until(a,state('coming'),14)));check('Omar sees the tray',bool(until(b,"game.people.some(p=>p.act==26&&p.food&&p.food.visible)")))
     a.wait_for_timeout(500);shot(a,'4-waiter');check('served',bool(until(a,state('eating'),10)),f'{time.time()-t:.0f} s')
     check('both see the plate and Ali eating',bool(until(a,'game.eatery.shown==1&&game.me.dining')) and bool(until(b,"game.eatery.shown==1&&game.people.some(p=>p.name=='Ali'&&p.act==25)")));a.wait_for_timeout(500);shot(a,'5-eating')

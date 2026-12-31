@@ -1,0 +1,16 @@
+{
+  "name": "شاي تيميمون",
+  "kind": "شاي الصحراء",
+  "color": "#b5482f",
+  "style": "tent",
+  "staff": { "skin": "#543524", "top": "#f4efe2", "cap": "#f4efe2" },
+  "at": [16, -112],
+  "facing": 60,
+  "tables": 4,
+  "menu": [
+    { "name": "شاي", "price": 30, "look": "tea" },
+    { "name": "كاوكاو", "price": 50, "look": "peanuts" },
+    { "name": "نعناع", "price": 20, "look": "mint" },
+    { "name": "حلويات", "price": 60, "look": "sweets" }
+  ]
+}

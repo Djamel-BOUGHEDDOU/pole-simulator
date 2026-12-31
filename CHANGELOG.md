@@ -7,6 +7,7 @@
 
 - Loup-Garou with more cards: Voyante, Sorcière, Cupidon and Ancien join the Loups, the Chasseur, the Salvateur and the villagers. The first player who sits down chooses how many people play, from 5 to 12, how many wolves, and which cards. The circle grows and shrinks, and grows by itself when more friends sit down.
 - Lookmah, a pink pastry shop on the grass behind ENSCS and ENSTSA. Go in, look at the food, order at the counter, sit at a round table outside, and a waiter brings it. Alone you pay, online it is on the house. Every restaurant is one `restaurant.json`: name, colour, menu and place, no code. See `places/README.md`. Phones and server need the same version: protocol 14.
+- Two more restaurants. Karim Jijli is a simple place with loubia, brochettes and roz. شاي تيميمون is a tent of the desert with tea, peanuts, mint and sweets, and a menu in Arabic. A `restaurant.json` can now also choose a style (`shop`, `simple`, `tent`) and how the staff look. After ordering, the chairs next to the door offer Sit, not Enter.
 - Two dogs live on the campus: a light shepherd between the residences and the ring road, and a small nervous one on the square. Mostly they are friendly: they follow you, bow, run circles around you. Now and then one growls, barks and runs after you: walk away in time, or it bites. Then it goes to do something else. Alone and online.
 - The kiosk closes at night, from 21:00 to 07:00, alone and online. The shutter is down and Senkouchi sleeps on cardboard at the corner, next to a note.
 

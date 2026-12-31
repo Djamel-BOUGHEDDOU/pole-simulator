@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { worldData } from '../../packages/map/src/index.ts';
 import { doors, restaurants, seats, world } from '../../apps/server/src/world.ts';
 import { DISHES } from '../../packages/content/src/index.ts';
-import { ACT, BENCH_SPOTS, BODY, DISH_LOOKS, EATERY, LIMITS, MEAL, SHOP, STEP, TABLE_SET, atCounter, beforeBench, chairsOf, createService, createWorld, freeSpot, openRestaurants, roomAt, roomCentre, siteAt, siteProblem, tablesOf, throughDoor, withRestaurants, type RestaurantFile } from '../../packages/shared/src/index.ts';
+import { ACT, BENCH_SPOTS, BODY, DISH_LOOKS, EATERY, LIMITS, MEAL, SHOP, STEP, TABLE_SET, atCounter, beforeBench, chairsOf, createService, createWorld, freeSpot, groundOf, inP, openRestaurants, roomAt, roomCentre, siteAt, siteProblem, tablesOf, throughDoor, withRestaurants, type RestaurantFile } from '../../packages/shared/src/index.ts';
 
 const read = (n: string) => JSON.parse(readFileSync(`packages/map/data/${n}.json`, 'utf8'));
 const campus = read('campus'), empty = createWorld(worldData(campus, read('town').h, read('solids')));
@@ -12,6 +12,11 @@ const open = (change: Partial<RestaurantFile> = {}) => openRestaurants([['test',
 
 describe('every restaurant of the campus', () => {
   it.each(restaurants.map(r => [r.key, r] as const))('%s stands on free, flat ground', (_, r) => expect(siteProblem(empty, campus.r, r)).toBeNull());
+  it.each(restaurants.map(r => [r.key, r] as const))('%s is not on a path that students walk, nor in a residence', (_, r) => {
+    const g = groundOf(r);
+    for (const p of g) expect(world.residenceAt(p[0], p[1])).toBeUndefined();
+    for (const [x, z, next] of world.graph) for (const n of next) for (let t = 0; t <= 1; t += 0.02) expect(inP(g, x + (world.graph[n][0] - x) * t, z + (world.graph[n][1] - z) * t)).toBe(false);
+  });
   it('they do not stand in each other', () => restaurants.forEach((a, i) => restaurants.slice(i + 1).forEach(b => {
     for (const p of [{ x: a.at[0], z: a.at[1] }, ...tablesOf(a)]) for (const q of [{ x: b.at[0], z: b.at[1] }, ...tablesOf(b)]) expect(Math.hypot(p.x - q.x, p.z - q.z), `${a.key} and ${b.key}`).toBeGreaterThan(SHOP.w);
   })));
@@ -39,7 +44,7 @@ it('a bad place is refused, and says why', () => {
   expect(LIMITS.x0).toBeLessThan(-111);
 });
 it('a mistake in the file is said with the name of the folder', () => {
-  for (const bad of [{ color: 'pink' }, { tables: 0 }, { tables: 1.5 }, { menu: [] }, { menu: [{ name: 'Soup', price: 10, look: 'soup' as 'cake' }] }, { menu: [{ name: 'Free', price: 0, look: 'cake' as const }] }, { name: '' }, { at: [1] as unknown as [number, number] }]) expect(() => open(bad), JSON.stringify(bad)).toThrow(/Restaurant "test"/);
+  for (const bad of [{ color: 'pink' }, { style: 'castle' as 'tent' }, { staff: { skin: 'dark' } }, { staff: { hat: '#ffffff' } as object }, { tables: 0 }, { tables: 1.5 }, { menu: [] }, { menu: [{ name: 'Soup', price: 10, look: 'soup' as 'cake' }] }, { menu: [{ name: 'Free', price: 0, look: 'cake' as const }] }, { name: '' }, { at: [1] as unknown as [number, number] }]) expect(() => open(bad), JSON.stringify(bad)).toThrow(/Restaurant "test"/);
   expect(() => withRestaurants(doors, openRestaurants([['lib', file]]))).toThrow(/already a door/);
 });
 it('orders are taken at the counter, not from the door or from outside', () => {
