@@ -40,6 +40,7 @@ export type HitNews = [by: number, to: number, hp: number, move: number];
 export type DressMsg = [hj: 0 | 1, av: AvatarCode];
 /** 'o' from the phone: the id of an item. 'd' to the phone: it was handed over. */
 export interface Delivered { item: string; rider: number }
+/** 'h' from the phone: through the door in front of me, in or out. The server knows where the doors are. */
 /** 'm' to every phone, once a second: where each player is, for the map. Whole units. */
 export type Roster = [id: number, name: string, x: number, z: number][];
 /** ticket: secret, only this phone knows it. 'u' to the phone: a new version is waiting, join it with your ticket. */

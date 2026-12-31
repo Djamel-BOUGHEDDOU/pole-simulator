@@ -1,8 +1,9 @@
 import { createVoice } from './voice.ts';
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
+import HOUSES from '@pole/map/doors.json';
 import { worldData } from '@pole/map';
-import { ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { onMap, inRoom, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
@@ -182,12 +183,13 @@ export async function netPlay(who: Who, h: Hooks) {
     const b = o.buf, t = now - offset - o.delay, c = o.c;
     if (!b.length) return;
     while (b.length > 2 && b[1].t <= t) b.shift();
-    const p = b[0], q = b[1] ?? p, k = q == p ? 1 : Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t))), x = mix(p.x, q.x, k), z = mix(p.z, q.z, k);
+    const p = b[0], q = b[1] ?? p, k = q == p || Math.abs(q.z - p.z) > 20 ? 1 : Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t))), x = mix(p.x, q.x, k), z = mix(p.z, q.z, k);
     if (Math.hypot(x - c.x, z - c.z) > 4) c.y = w.height(x, z);
     c.x = x; c.z = z; c.ry = mixAngle(p.ry, q.ry, k); c.jh = mix(p.jh, q.jh, k); c.act = p.act; c.sp = t - q.t > 400 ? 0 : q.sp;
   }
 
   function kick(move: number) {
+    if (inRoom(cur.z)) return; // nobody fights inside
     const t = performance.now();
     if (down || gone || hurt?.[1] || t < cool) return;
     cool = t + MOVES[move].every * 1000;
@@ -227,6 +229,8 @@ export async function netPlay(who: Who, h: Hooks) {
     },
     wolf(m: WolfMsg) { if (!down) room.send('g', m); },
     actor(id: number) { return id == welcome.id ? h.me : others.get(id)?.c; },
+    /** Through the door in front of me. */
+    door() { if (!down) room.send('h'); },
     order(item: string) { if (!down) room.send('o', item); },
     /** Where the rider with your order is. */
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },
@@ -261,9 +265,10 @@ export async function netPlay(who: Who, h: Hooks) {
   /** Every other player on the campus, the nearest first. Those in sight are where you see them. */
   function friends() {
     if (online < 2) return [];
+    const me = onMap(HOUSES, h.me);
     return roster.filter(([id]) => id != welcome.id).map(([id, name, rx, rz]) => {
-      const c = others.get(id)?.c, x = c?.x ?? rx, z = c?.z ?? rz;
-      return { id, name, x, z, distance: Math.round(Math.hypot(x - h.me.x, z - h.me.z) * 2) };
+      const c = others.get(id)?.c, { x, z } = c ? onMap(HOUSES, c) : { x: rx, z: rz };
+      return { id, name, x, z, distance: Math.round((c ? Math.hypot(c.x - h.me.x, c.z - h.me.z) : Math.hypot(x - me.x, z - me.z)) * 2) };
     }).sort((a, b) => a.distance - b.distance);
   }
 

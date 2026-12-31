@@ -1,14 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { Room, ServerError, type Client } from '@colyseus/core';
 import { ANIMATOR, ITEMS, RESIDENCES, WOLF_BOTS } from '@pole/content';
-import { ACT, BODY, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, walk, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
+import { ACT, BODY, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, walk, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
 import { log } from '../systems/log.ts';
 import { lastTime, saveSeats, takeSeat, type Seat } from '../systems/seats.ts';
 import { createVoice, type Report } from '../systems/voice.ts';
 import { MAX_PLAYERS, TOO_BUSY } from '../limits.ts';
-import { places, roads, world } from '../world.ts';
+import { doors, places, roads, world } from '../world.ts';
 
 const MINUTES_PER_SECOND = 1.4, START_CLOCK = 480;
 /** Inputs a phone may catch up after a network hiccup. Beyond that they are dropped, so nobody can run faster than the game allows. */
@@ -101,11 +101,22 @@ export class CampusRoom extends Room {
     });
     this.onMessage('f', (client: Client, move: unknown) => {
       const p = this.players.get(client.sessionId);
-      if (p && typeof move == 'number' && !this.circle.has(client.sessionId)) kick(p, move, [...this.players].filter(([key]) => !this.circle.has(key)).map(([, o]) => o));
+      if (p && typeof move == 'number' && !inRoom(p.body.z) && !this.circle.has(client.sessionId)) kick(p, move, [...this.players].filter(([key]) => !this.circle.has(key)).map(([, o]) => o));
+    });
+    this.onMessage('h', (client: Client) => {
+      const p = this.players.get(client.sessionId);
+      // no ambulance and no delivery finds the way inside: nobody fights there, and an order is waited for outside
+      if (!p || p.f.down || p.f.move >= 0 || p.order || this.circle.has(client.sessionId)) return;
+      const to = throughDoor(doors, p.body.x, p.body.z);
+      if (!to) return;
+      Object.assign(p.body, { x: to.x, z: to.z, ry: to.ry, sp: 0, jh: 0, vy: 0 });
+      if (to.room < 0) world.bump(p.body, BODY);
+      p.f.kx = p.f.kz = 0;
+      log('door', { id: p.look.id, door: to.room < 0 ? 'out' : doors[to.room].key });
     });
     this.onMessage('o', (client: Client, id: unknown) => {
       const p = this.players.get(client.sessionId);
-      if (!p || p.order || typeof id != 'string' || !ITEMS.some(i => i.id == id)) return;
+      if (!p || p.order || inRoom(p.body.z) || typeof id != 'string' || !ITEMS.some(i => i.id == id)) return;
       const rider = this.fleet.order(p.body);
       if (rider) p.order = { item: id, rider };
     });
@@ -246,7 +257,7 @@ export class CampusRoom extends Room {
     for (const p of this.players.values()) if (p.order && !this.fleet.riders.includes(p.order.rider)) p.order = null;
     for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);
     if (this.tick % 5 == 0) measure('Who hears whom', () => this.voice.step());
-    if (this.tick % TICK_RATE == 0 && this.players.size > 1) this.broadcast('m', [...this.players.values()].map(p => [p.look.id, p.look.name!, Math.round(p.body.x), Math.round(p.body.z)]) satisfies Roster);
+    if (this.tick % TICK_RATE == 0 && this.players.size > 1) this.broadcast('m', [...this.players.values()].map(p => { const b = onMap(doors, p.body); return [p.look.id, p.look.name!, Math.round(b.x), Math.round(b.z)]; }) satisfies Roster);
     measure('Send to phones', () => { this.stage(); for (const [key, p] of this.players) {
       p.client.send('s', this.snapshot(p));
       const g = this.tick % 4 == 0 || p.again ? this.circle.news(key, p.again) : null;

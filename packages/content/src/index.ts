@@ -12,3 +12,4 @@ export * from './wolf.ts';
 export * from './avatar.ts';
 export * from './ambulance.ts';
 export * from './fight.ts';
+export * from './places.ts';

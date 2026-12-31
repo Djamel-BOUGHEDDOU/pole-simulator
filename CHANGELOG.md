@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Every building can be entered by its main door. Inside is an empty hall with a banner that asks the community to build it. Friends in the same building see and hear each other.
 - Laptops: the mouse looks around without holding a button, left click punches, right click kicks. Every key can be changed, French keyboards show ZQSD, and the first screen shows the keys.
 
 ### Changed

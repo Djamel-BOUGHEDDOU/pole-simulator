@@ -1,3 +1,4 @@
+import { inRoom, keepInRoom } from './rooms.ts';
 import { clamp, crosses, edge, inP, type Pt, type Seg } from './geom.ts';
 
 /** Height grid: v holds centimetres (already scaled to game units x 100). */
@@ -63,8 +64,8 @@ export function createWorld(m: { ground: Grid; around: Grid; graph: GraphNode[];
   const near = (x: number, z: number) => cells.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? NONE;
   return {
     graph, near,
-    height: (x, z) => sampleHeight(x > g.x && x < X1 && z > g.z && z < Z1 ? g : around, x, z),
-    bump: (c, r) => pushOut(c, r, near(c.x, c.z)),
+    height: (x, z) => inRoom(z) ? 0 : sampleHeight(x > g.x && x < X1 && z > g.z && z < Z1 ? g : around, x, z),
+    bump: (c, r) => inRoom(c.z) ? keepInRoom(c, r) : pushOut(c, r, near(c.x, c.z)),
     blocked: (x0, z0, x1, z1) => near(x0, z0).some(o => o.seg && crosses(o.seg, x0, z0, x1, z1)),
     nearest(x, z) {
       let b = 0, bd = 1e9;

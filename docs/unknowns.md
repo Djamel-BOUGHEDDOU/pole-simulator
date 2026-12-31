@@ -16,3 +16,4 @@ Things the game shows, or leaves out, without proof.
 - **Promenade stone.** The stone comes from a photo taken at the foot of the ENSIA stairs. Its size is within about 10%. The same stone is assumed along the whole promenade.
 - **Ambulance.** A made-up white van, no real service. The text on its side is the owner's.
 - **Mahelma 6.** For foreign students. Nobody is sent there yet, and anyone may enter.
+- **Insides of all buildings.** Nothing is known about them. Every door leads to the same made-up hall, and the banner in it says so.
