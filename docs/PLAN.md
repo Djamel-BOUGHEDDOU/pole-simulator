@@ -48,6 +48,8 @@ export interface Board {
 }
 ```
 
+To add a game: its line in `apps/server/src/systems/games.ts` (rules) and in `apps/client/src/ui/tables/boards.ts` (rules and board), and `export *` in `packages/shared/src/index.ts`. The host is `packages/shared/src/tables/host.ts`.
+
 Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (44 px), readable without colour alone, everything scoped under `#table .<id>`.
 
 ## Jerya, the running app
@@ -56,7 +58,10 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 - **Together**: open a group; others near see "Join Ali's run" and start with the same button. The finished activities are linked: "with Omar and Sara".
 - **Feed**: the newest activities: who, when, title, distance, time, pace, the way as a small drawing. **Bravo** (like), comments. Tap for details and time for each kilometre. My own list and my totals: this week, all time, longest, best kilometre.
 - Stored in `data/pole.db` with plain SQL like the feedback. An author is a random key kept on the phone, only its hash is stored. Route: at most 300 points. Kept: the newest 2000 activities.
-- Limits: at least 100 m and 30 s to upload; 20 uploads, 60 comments a day for one author. Speeds that legs or bikes in the game cannot reach are cut out.
+- Built like this: splits are 500 m, because the campus is about 1 km wide; a long way gets splits of 1 km, 2 km. The clock starts with the first step and stops half a second after the last one, so taking the phone out costs nothing. Only somebody who is in the game can write in the feed, under the name they carry there.
+- For task 5: `activities.fromRace({ author, name, title, result, race: { course, place, of }, party })` from `apps/server/src/jerya/index.ts`. `author` is `player.run.athlete` in the room, '' while the phone has not said its key (`['hello', key]` on `y`). `result` comes from `trackResult()` of a `newTrack()` fed with `trackStep()`. It returns `{ id }` or `{ wrong }`.
+- Sport time (the owner, 31 December 2026): movement stays fast, but the app counts 6 seconds for one second of play (`SPORT_TIME` in `packages/shared/src/sport.ts`), so a sprint is about 3:50 per km, walking 7:08, a bike 22 km/h. Distances are true. Everything measured, limited, stored or given to `fromRace` is in seconds of play; only `packages/shared/src/jerya/show.ts` turns it into sport time.
+- Limits: at least 100 m and 10 s of play (1:00 on the clock) to upload; 20 uploads, 60 comments a day for one author. Speeds that legs or bikes in the game cannot reach are cut out.
 
 ## Races
 
@@ -66,18 +71,29 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 - The bikes of the campus stay the same five for everybody. For a race the server lends a race bike to each rider, taken back at the end.
 - A finished race can be uploaded to Jerya with its place.
 
+## Chat
+
+Asked for on 31 December 2026: "from the phone of the game, a message reaches all the other players online".
+
+- App **Chat** on the phone inside the game. One room for everybody who is online now. A new message shows for a few seconds at the edge of the screen while playing, with a number on the phone button. It can be switched off.
+- The server sends the last 50 messages to whoever arrives. They stay in memory for the visit of the server, survive an update like the seats, and are not kept for longer than a day.
+- Text only, at most 160 characters, Arabic and Latin in the right direction. Name and time from the server. No links that can be pressed.
+- One message in 2 seconds, 12 in a minute, the same text not twice in a row. Phone numbers and links are hidden, insults in Darija, Arabic, French and English are masked: the list is data.
+- Every player can hide somebody and report a message. The owner sees reports in the inspector and can remove a message or keep somebody from writing. Contributors cannot.
+
 ## Tasks
 
 | # | Task | Branch | State |
 |---|---|---|---|
 | 0 | Loup-Garou, names, students, riders | `feat/loup-garou-roles` | done, in `main` (#8) |
 | 0b | Two dogs | `feat/dogs` | done |
-| 1 | Table system: server, alone, screen, tables on the campus, and **Domino**, whole | `feat/tables` | |
-| 2 | Rules and boards of **Last Card, Ludo, Four in a row** | `feat/table-games-1` | |
-| 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | |
-| 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | |
-| 5 | **Races** on foot and by bike | `feat/races` | |
-| 6 | Bring 1 to 5 together, one protocol number, whole test list, screenshots, changelog, inspector pages to remove comments | `feat/games-and-runs` | |
+| 1 | Table system: server, alone, screen, tables on the campus, and **Domino**, whole | `feat/tables` | done |
+| 2 | Rules and boards of **Last Card, Ludo, Four in a row** | `feat/table-games-1` | done |
+| 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | done |
+| 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | done |
+| 5 | **Races** on foot and by bike | `feat/races` | done |
+| 8 | **Chat** for everybody online | `feat/chat` | done |
+| 6 | Bring 1 to 5 and 8 together, one protocol number, whole test list, screenshots, changelog, inspector pages to remove comments | `feat/games-and-runs` | done, `v0.7.0` |
 | 7 | Live update, with a copy of the database first | owner says yes | |
 
 ## Rules for everybody working on this at the same time
@@ -87,6 +103,6 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 - Only your own branch and your own worktree. Commit small and push often: the branch is the backup. Only the owner in commits, no co-author line.
 - Touch `game.js`, `campus.ts`, `online.ts` and `index.ts` files only to plug in, a few lines each, code in new files. Tasks 2 and 3 do not touch them at all.
 - `PROTOCOL_VERSION` becomes 14 once, in task 6. Leave it alone.
-- New room messages: tables `t`, Jerya `y`, races `r`. Check that nobody else uses the letter in either direction.
+- New room messages: tables `t`, Jerya `y`, races `r`, chat `x`. Check that nobody else uses the letter in either direction.
 - Browser tests are heavy. Take the lock first, one suite at a time on this computer: `until mkdir "$LOCK" 2>/dev/null; do sleep 5; done; ...; rmdir "$LOCK"`.
 - Rules get unit tests: whole matches with only computer players for every number of players all end; no view ever shows a secret; every wrong or late move is refused and changes nothing.

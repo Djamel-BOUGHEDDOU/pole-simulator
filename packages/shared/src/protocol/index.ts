@@ -3,7 +3,7 @@ import type { Plate } from '../sim/restaurant.ts';
 import { SPECIALS, goodSetup, type Special, type WolfSetup, type WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 export const ROOM = 'campus';
 export const PORT = 2567;
 /** The same game over https, which phones ask for before they give the microphone. */
@@ -61,6 +61,8 @@ export interface Welcome { ticket: string; id: number; seed: number; spawn: [x: 
 export type WolfMsg = ['join'] | ['leave'] | ['start'] | ['pick', number] | ['setup', WolfSetup];
 /** 'g' to the phone, when something changed. ids: who sits on each seat. left: seconds until the next step. */
 export interface WolfState { view: WolfView; left: number; ids: number[]; animator: number }
+
+export type { RaceMsg } from './race.ts';
 
 const isInt = (v: unknown, a: number, b: number): v is number => typeof v == 'number' && Number.isInteger(v) && v >= a && v <= b;
 

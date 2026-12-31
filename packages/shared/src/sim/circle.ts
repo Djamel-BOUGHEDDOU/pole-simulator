@@ -31,6 +31,8 @@ export function createCircle(rand: Rand, newId: () => number, cast: { players: r
     get people() { return [...bots.filter((_, i) => i < game.size && !game.isHuman(i)), animator]; },
     /** Players in the circle do not walk. */
     has: (key: string) => guests.has(key),
+    /** In a match that runs, alive or not. Not while the circle waits or shows who won. */
+    playing: (key: string) => guests.has(key) && game.phase != 'lobby' && game.phase != 'end',
     leave,
     message(key: string, guest: Guest, m: WolfMsg) {
       if (m[0] == 'join') {

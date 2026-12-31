@@ -3,7 +3,7 @@ import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { HOUSES, RESTAURANTS } from '../places.ts';
 import { worldData } from '@pole/map';
-import { restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
@@ -20,6 +20,12 @@ export interface Hooks {
   toast(t: string): void;
   beep(): void;
   circle(s: WolfState): void;
+  race(s: RaceState): void;
+  /** Is this player in a race? Then nobody walks around them, and they walk around nobody. */
+  racing(id: number): boolean;
+  /** Held at the start line. */
+  held(): boolean;
+  tables(s: TablesNews): void;
   delivered(item: string, rider?: Actor): void;
   /** A kick landed. by, to: null when out of sight. hp: what is left. */
   hit(by: Actor | undefined, to: Actor | undefined, hp: number, move: number): void;
@@ -32,10 +38,16 @@ export interface Hooks {
   ride(bike: number): void;
   /** You sit on this bench now, -1: you stand. */
   sit(bench: number): void;
+  /** Jerya: what the server measured. */
+  run(m: RunNews): void;
+  /** The secret key of this phone for Jerya, '' when it was never used. */
+  runKey(): string;
   /** What stands on the tables of the restaurants. */
   plates(l: PlatesMsg): void;
   /** What you ordered in a restaurant, with every snapshot. */
   meal(m?: MealMsg): void;
+  /** Messages from everybody online. */
+  chat(m: ChatNews): void;
   /** The seller gave you this. */
   bought(snack: string): void;
 }
@@ -100,6 +112,10 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('m', (m: Roster) => { roster = m; });
     r.onMessage('v', (m: VoiceNews) => { void voice.news(m); });
     r.onMessage('g', (s: WolfState) => h.circle(s));
+    r.onMessage('r', (s: RaceState) => h.race(s));
+    r.onMessage('y', (m: RunNews) => { if (r == room) h.run(m); });
+    r.onMessage('t', (s: TablesNews) => h.tables(s));
+    r.onMessage('x', (m: ChatNews) => h.chat(m));
     r.onMessage('k', (id: string) => h.bought(id));
     r.onMessage('q', (l: PlatesMsg) => h.plates(l));
     r.onMessage('b', (l: BikeState[]) => h.bikes(l));
@@ -109,6 +125,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onLeave(() => { if (r == room && !gone && !moving) void move(); });
     try { welcome = await hello; } catch (e) { void r.leave(); throw e; }
     room = r;
+    if (h.runKey()) r.send('y', ['hello', h.runKey()]);
   }
 
   /** The server was updated, or is gone: take the same place in the one that answers now. */
@@ -148,7 +165,7 @@ export async function netPlay(who: Who, h: Hooks) {
   let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = -1, riding = -1, bench = -1, sitting = -1, holding: ReturnType<typeof setTimeout> | undefined, pressed: HitButton | null = null;
   /** Players on their feet, as drawn: the same people the server makes me walk around, a moment ago. The difference is small and slides away. */
   const LOW: number[] = [ACT.down, ACT.ride, ACT.bench, ACT.dine, ...Object.values(POSTURE)];
-  const standing = () => [...others.values()].filter(o => o.look.kind == 'player' && !LOW.includes(o.c.act ?? ACT.none) && Math.abs(o.c.x - cur.x) < 6 && Math.abs(o.c.z - cur.z) < 6).map(o => o.c);
+  const standing = () => h.racing(welcome.id) ? [] : [...others.values()].filter(o => o.look.kind == 'player' && !h.racing(o.look.id) && !LOW.includes(o.c.act ?? ACT.none) && Math.abs(o.c.x - cur.x) < 6 && Math.abs(o.c.z - cur.z) < 6).map(o => o.c);
   const run = (c: Rider, [, a, l, j]: InputMsg, people: { x: number; z: number; jh?: number }[]) => travel(w, c, { a: a / 1000, l: l / 100, j: j == 1 }, people);
 
   /** The server is right. Take its state, then replay what it has not seen yet. */
@@ -210,7 +227,7 @@ export async function netPlay(who: Who, h: Hooks) {
   }
 
   function kick(move: number) {
-    if (inRoom(cur.z) || cur.bike >= 0 || bench >= 0) return; // nobody fights inside, on a bike or on a bench
+    if (inRoom(cur.z) || cur.bike >= 0 || bench >= 0 || h.racing(welcome.id)) return; // nobody fights inside, on a bike or on a bench
     const t = performance.now();
     if (down || gone || hurt?.[1] || t < cool) return;
     cool = t + MOVES[move].every * 1000;
@@ -251,7 +268,11 @@ export async function netPlay(who: Who, h: Hooks) {
       for (const o of others.values()) draw(o, now);
       h.look(dt, s);
     },
+    race(m: RaceMsg) { if (!down) room.send('r', m); },
+    table(m: TableMsg) { if (!down) room.send('t', m); },
     wolf(m: WolfMsg) { if (!down) room.send('g', m); },
+    /** False: not sent, the line is cut. */
+    chat(m: ChatMsg) { if (down || gone) return false; room.send('x', m); return true; },
     actor(id: number) { return id == welcome.id ? h.me : others.get(id)?.c; },
     /** Through the door in front of me. */
     door() { if (!down) room.send('h'); },
@@ -259,6 +280,8 @@ export async function netPlay(who: Who, h: Hooks) {
     bike() { if (!down) room.send('b'); },
     /** On the bench in front of me, or up again. */
     bench() { if (!down) room.send('c'); },
+    /** Jerya: start, pause, finish, upload. */
+    run(m: RunMsg) { if (!down && !gone) room.send('y', m); },
     /** A dish, at the counter of a restaurant. */
     meal(dish: number) { if (!down) room.send('q', dish); },
     /** A snack from the kiosk. */
@@ -283,11 +306,13 @@ export async function netPlay(who: Who, h: Hooks) {
       kick(last);
     },
     get hurt() { return hurt; },
-    jump() { if (!hurt?.[1] && bench < 0 && !airborne(w, cur) && !wantJump) { wantJump = true; h.beep(); } },
+    jump() { if (!hurt?.[1] && bench < 0 && !h.held() && !airborne(w, cur) && !wantJump) { wantJump = true; h.beep(); } },
     hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < 0 ? 'Waiting for an ambulance…' : hurt[2] < 8 ? 'The medics are here' : `Ambulance on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     dress(hj: number, av: AvatarCode) { join.hj = hj ? 1 : 0; join.av = av; if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
     /** For the tests. */
+    /** For the tests: measure the errors of the prediction from now on. */
+    measure() { biggest = 0; },
     get info() { return { online, tick, others: [...others.values()].map(o => ({ ...o.look, x: o.c.x, z: o.c.z, jh: o.c.jh })), pending: pending.length, biggestError: biggest, x: cur.x, z: cur.z }; },
     get room() { return room; },
   };

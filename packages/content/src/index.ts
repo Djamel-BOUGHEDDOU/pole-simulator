@@ -21,3 +21,6 @@ export * from './kiosk.ts';
 export * from './restaurant.ts';
 export * from './guards.ts';
 export * from './dogs.ts';
+export * from './courses.ts';
+export * from './quiz.ts';
+export * from './chat.ts';

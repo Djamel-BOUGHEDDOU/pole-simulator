@@ -99,13 +99,16 @@ pnpm typecheck && pnpm test                  # types, rules without a browser
 python tests/online/test_online.py           # two players, needs pnpm build
 python tests/online/test_sonex.py            # phone, orders and riders, needs pnpm build
 python tests/online/test_wolf.py              # Loup-Garou alone and with two players, needs pnpm build
+python tests/online/test_tables.py            # Domino at the tables, alone and with two players, needs pnpm build
 python tests/online/test_avatar.py            # looks and usernames, needs pnpm build
 python tests/online/test_perf.py              # FPS display, graphics levels, inspector, needs pnpm build
 python tests/online/test_voice.py             # voices of two players, needs pnpm build. GPU=1 is faster, for every test
 python tests/online/test_fight.py             # kicks, knock-out, ambulance, needs pnpm build
 python tests/online/test_feedback.py          # ideas and bugs, from the game to the inspector, needs pnpm build
 python tests/online/test_bike.py              # campus bikes of two players, needs pnpm build
+python tests/online/test_race.py              # races on foot and by bike, two players and alone, needs pnpm build
 python tests/online/test_benches.py            # sitting on the benches, online and alone, needs pnpm build
+python tests/online/test_jerya.py              # Jerya, the running app: two players, feed, limits, alone, needs pnpm build
 python tests/online/test_kiosk.py              # buying food at the kiosk, online and alone, needs pnpm build
 python tests/online/test_restaurant.py         # order, sit outside, the waiter. `online` or `alone` runs one half, needs pnpm build
 python tests/online/test_walls.py              # low walls and people in the way, online and alone, needs pnpm build
@@ -113,6 +116,7 @@ python tests/online/test_ambience.py           # steps, campus sounds, wind, alo
 python tests/online/test_zones.py              # detail that loads near the player, needs pnpm build
 python tests/online/test_guards.py              # guards and their bats at the residences, online and alone, needs pnpm build
 python tests/online/test_dogs.py              # the two dogs, online and alone, needs pnpm build
+python tests/online/test_chat.py               # chat of everybody online, limits, masks, reports, needs pnpm build
 python tests/online/test_friends.py           # friends on the map, needs pnpm build
 python tests/online/test_admin.py             # admin panel: password, charts, logs, needs pnpm build
 python tests/online/test_contributor.py      # contributors read the requests and nothing else, needs pnpm build

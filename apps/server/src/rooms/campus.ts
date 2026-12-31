@@ -1,12 +1,18 @@
 import { randomBytes } from 'node:crypto';
-import { Room, ServerError, type Client } from '@colyseus/core';
-import { ANIMATOR, DISHES, ITEMS, RESIDENCES, SNACKS, mayEnter, WOLF_BOTS } from '@pole/content';
-import { ACT, BAT, BITE, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, atCounter, createService, MEAL_STATES, type MealMsg, type PlatesMsg, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
+import { Room, ServerError, type AuthContext, type Client } from '@colyseus/core';
+import { ANIMATOR, COURSES, DISHES, ITEMS, RESIDENCES, SNACKS, mayEnter, WOLF_BOTS } from '@pole/content';
+import { ACT, BAT, BITE, CHAT_SPOTS, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, atCounter, createService, MEAL_STATES, type MealMsg, type PlatesMsg, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createRaces, parseRace, createTables, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseTable, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, tableNear, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
+import { GAMES } from '../systems/games.ts';
 import { log } from '../systems/log.ts';
+import { openRecords } from '../races/store.ts';
+import { activities } from '../jerya/index.ts';
+import { createRuns, type Runner } from '../jerya/runs.ts';
 import { lastTime, saveSeats, takeSeat, type Seat } from '../systems/seats.ts';
 import { createVoice, type Report } from '../systems/voice.ts';
+import { createChat, type ChatDesk } from '../systems/chat.ts';
+import { DATA } from '../feedback/store.ts';
 import { MAX_PLAYERS, TOO_BUSY } from '../limits.ts';
 import { doors, places, restaurants, roads, seats, world } from '../world.ts';
 
@@ -17,6 +23,7 @@ const BURST = 6;
 const MAX_CATCH_UP = 5;
 /** Ordinary Sonex riders at the same time. Orders of players come on top. */
 const RIDERS = 2;
+const NOBODY: Rider[] = [];
 const KIOSK = kioskAt(doors);
 const LOG_EVERY = 60;
 /** Every so many steps the places are written down, so that a crash costs a few seconds at most. */
@@ -27,7 +34,7 @@ const USE_EVERY = TICK_RATE / 2;
 const TEST_CLOCK = Number(process.env.TEST_CLOCK ?? START_CLOCK);
 const TEST_SPAWN = process.env.TEST_SPAWN?.split(',').map(Number);
 
-interface Player { ticket: string; f: Fighter; look: Look; dressed: number; body: Rider & Customer; used: number; bench: number; eat: number; snack: number; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; /** players shown at once */ most: number; since: number; bytes: [number, number, number, number, number] }
+interface Player { run: Runner; ticket: string; f: Fighter; look: Look; dressed: number; body: Rider & Customer; used: number; bench: number; eat: number; snack: number; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; /** players shown at once */ most: number; since: number; bytes: [number, number, number, number, number] }
 
 const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, act?: number): Pose =>
   [id, Math.round(b.x * 100), Math.round(b.z * 100), Math.round((b.ry % 6.2832) * 1000), Math.round(b.sp * 10), Math.round((b.jh ?? 0) * 100), act ?? (b.hold ? ACT.hold : ACT.none)];
@@ -46,6 +53,9 @@ export const voiceReports = (): Report[] => [...rooms].flatMap(r => r.voice.repo
 export const handOver = (tell = true) => [...rooms].reduce((n, r) => n + r.handOver(tell), 0);
 /** For the front door: is there a campus to walk in? */
 export const ready = () => rooms.size > 0;
+/** For the owner, in the inspector. */
+export const chatDesk = (): ChatDesk => [...rooms].map(r => r.chat.desk())[0] ?? { reports: [], muted: [] };
+export const judgeChat = (what: 'remove' | 'mute' | 'allow' | 'keep', n: number) => [...rooms].map(r => r.chat[what](n)).some(Boolean);
 export const banVoice = (id: number) => { for (const r of rooms) r.voice.ban(id); };
 
 export class CampusRoom extends Room {
@@ -57,6 +67,7 @@ export class CampusRoom extends Room {
   readonly voice = createVoice(id => {
     for (const p of this.players.values()) if (p.look.id == id) return { id, name: p.look.name!, body: p.body, send: m => p.client.send('v', m) };
   });
+  readonly chat = createChat({ file: DATA + '/chat.json', places: new Set([...doors.map(d => d.key), ...CHAT_SPOTS]), match: key => this.circle.playing(key) });
   private crowd: Npc[] = [];
   private guards!: ReturnType<typeof createGuards>;
   private service!: ReturnType<typeof createService>;
@@ -66,12 +77,24 @@ export class CampusRoom extends Room {
   private fleet!: Fleet;
   private eaters: Customer[] = [];
   private circle!: ReturnType<typeof createCircle>;
+  private tables!: ReturnType<typeof createTables>;
   private bikes = createBikes(world, bikeStands(doors));
+  private times = openRecords();
+  private races = createRaces(world, COURSES, seeded(42195), () => ++this.ids, {
+    records: this.times,
+    free: key => { const p = this.players.get(key); return !!p && !p.f.down && !inRoom(p.body.z) && !this.seated(key); },
+    prepare: (key, bike) => { const p = this.players.get(key)!; this.standUp(p); this.bikes.getOff(p.body); this.runs.race(p.run, bike ? 'ride' : 'run'); Object.assign(p.f, { move: -1, aim: null, kx: 0, kz: 0 }); for (const o of this.players.values()) if (o.f.aim?.body == p.body) o.f.aim = null; },
+    onResult: results => { for (const r of results) { log('race', { id: r.id, course: r.course, laps: r.laps, bike: r.bike, seconds: r.seconds, place: r.place, of: r.of }); const p = this.players.get(r.key); if (p) this.runs.raced(p.run, r.seconds, { course: COURSES.find(c => c.id == r.course)!.name, place: r.place, of: r.of }); } },
+  });
   private rescue = createRescue(world, roads, seeded(118), () => ++this.ids);
   private helpLook = new Map<number, Look>();
+  /** Jerya: runs and rides that are being measured. */
+  private runs = createRuns(activities);
   private riderLook = new Map<number, Look>();
   private loop?: NodeJS.Timeout;
   private ids = 0;
+  /** New players, to start each a little beside the last one. Not their id: that also counts dogs, riders and computer players. The tests know this order: 3.2 west, on the spot, 1.6 east... */
+  private arrived = 3;
   private tick = 0;
   private clockMin = TEST_CLOCK;
   private rand = seeded(20261230);
@@ -97,6 +120,7 @@ export class CampusRoom extends Room {
       const p = this.players.get(client.sessionId), m = parseVoice(raw);
       if (p && m) this.voice.message({ id: p.look.id, name: p.look.name!, body: p.body, send: n => client.send('v', n) }, m);
     });
+    this.onMessage('x', (client: Client, raw: unknown) => { if (!this.over) this.chat.message(client.sessionId, raw); });
     this.crowd = createCrowd(world, places, this.rand, () => ++this.ids);
     this.dogs = createDogs(world, this.rand, () => ++this.ids);
     let staff = 0;
@@ -105,6 +129,7 @@ export class CampusRoom extends Room {
     this.eaters = this.crowd.filter(c => c.look.kind == 'student').map(c => Object.assign(c.body, { npc: true }));
     this.fleet = createFleet(world, this.rand, () => ++this.ids, RIDERS);
     this.circle = createCircle(this.rand, () => ++this.ids, { players: WOLF_BOTS, animator: ANIMATOR });
+    this.tables = createTables(this.rand, () => ++this.ids, { games: GAMES, players: WOLF_BOTS, broke: (e, game) => this.onUncaughtException(e as Error, `table: ${game}`) });
     this.onMessage('a', (client, raw) => {
       const p = this.players.get(client.sessionId), m = parseDress(raw);
       if (!p || !m || this.tick - p.dressed < TICK_RATE) return; // at most once a second: everybody around has to redraw them
@@ -114,20 +139,30 @@ export class CampusRoom extends Room {
     });
     this.onMessage('g', (client: Client, raw: unknown) => {
       const p = this.players.get(client.sessionId), m = parseWolf(raw);
-      if (p && m && !p.f.down && p.body.bike < 0 && p.bench < 0) this.circle.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
+      if (p && m && !p.f.down && p.body.bike < 0 && p.bench < 0 && !this.races.busy(client.sessionId) && !this.tables.has(client.sessionId)) this.circle.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
+    });
+    this.onMessage('t', (client: Client, raw: unknown) => {
+      const p = this.players.get(client.sessionId), m = parseTable(raw), had = this.tables.has(client.sessionId);
+      if (!p || !m || (!had && (p.f.down || p.f.move >= 0 || p.body.bike >= 0 || p.bench >= 0 || p.body.jh > 0 || inRoom(p.body.z) || this.circle.has(client.sessionId) || this.races.busy(client.sessionId)))) return;
+      this.tables.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
+      if (!had) p.f.kx = p.f.kz = 0;
+    });
+    this.onMessage('r', (client: Client, raw: unknown) => {
+      const p = this.players.get(client.sessionId), m = parseRace(raw);
+      if (p && m) this.races.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
     });
     this.onMessage('f', (client: Client, move: unknown) => {
       const p = this.players.get(client.sessionId);
-      if (p && typeof move == 'number' && p.body.bike < 0 && p.bench < 0 && !inRoom(p.body.z) && !this.circle.has(client.sessionId)) kick(p, move, [...this.players].filter(([key]) => !this.circle.has(key)).map(([, o]) => o));
+      if (p && typeof move == 'number' && p.body.bike < 0 && p.bench < 0 && !inRoom(p.body.z) && !this.seated(client.sessionId) && !this.races.busy(client.sessionId)) kick(p, move, [...this.players].filter(([key]) => !this.seated(key) && !this.races.busy(key)).map(([, o]) => o));
     });
     this.onMessage('b', (client: Client) => {
       const p = this.players.get(client.sessionId);
-      if (!p || p.bench >= 0 || this.tick - p.used < USE_EVERY || p.f.down || p.f.move >= 0 || p.body.jh > 0 || inRoom(p.body.z) || this.circle.has(client.sessionId)) return;
+      if (!p || p.bench >= 0 || this.tick - p.used < USE_EVERY || p.f.down || p.f.move >= 0 || p.body.jh > 0 || inRoom(p.body.z) || this.seated(client.sessionId) || this.races.busy(client.sessionId)) return;
       if (p.body.bike >= 0 ? this.bikes.getOff(p.body) : this.bikes.getOn(p.body, p.look.id)) p.used = this.tick;
     });
     this.onMessage('k', (client: Client, id: unknown) => {
       const p = this.players.get(client.sessionId), s = typeof id == 'string' && SNACKS.find(s => s.id == id);
-      if (!p || !s || !kioskOpen(this.clockMin) || p.eat > 0 || p.f.down || p.f.move >= 0 || p.body.bike >= 0 || p.bench >= 0 || this.circle.has(client.sessionId) || !atKiosk(KIOSK, p.body, 0.6)) return;
+      if (!p || !s || !kioskOpen(this.clockMin) || p.eat > 0 || p.f.down || p.f.move >= 0 || p.body.bike >= 0 || p.bench >= 0 || this.seated(client.sessionId) || this.races.busy(client.sessionId) || !atKiosk(KIOSK, p.body, 0.6)) return;
       p.eat = EAT_EVERY;
       p.snack = EATING[s.id];
       p.f.hp = Math.min(HEALTH, p.f.hp + s.hearts);
@@ -139,7 +174,7 @@ export class CampusRoom extends Room {
     });
     this.onMessage('c', (client: Client) => {
       const p = this.players.get(client.sessionId);
-      if (!p || this.tick - p.used < USE_EVERY || p.f.down || p.f.move >= 0 || p.body.jh > 0 || p.body.bike >= 0 || this.circle.has(client.sessionId)) return;
+      if (!p || this.tick - p.used < USE_EVERY || p.f.down || p.f.move >= 0 || p.body.jh > 0 || p.body.bike >= 0 || this.seated(client.sessionId) || this.races.busy(client.sessionId)) return;
       p.used = this.tick;
       if (p.bench >= 0) return this.standUp(p);
       const i = freeSpot(p.body, [...this.players.values()].map(o => o.bench), BENCH_REACH + 0.6, seats); // the phone draws you a little behind or ahead
@@ -151,7 +186,7 @@ export class CampusRoom extends Room {
     this.onMessage('h', (client: Client) => {
       const p = this.players.get(client.sessionId);
       // no ambulance and no delivery finds the way inside: nobody fights there, and an order is waited for outside
-      if (!p || this.tick - p.used < USE_EVERY || p.f.down || p.f.move >= 0 || p.order || p.body.bike >= 0 || p.bench >= 0 || this.circle.has(client.sessionId)) return;
+      if (!p || this.tick - p.used < USE_EVERY || p.f.down || p.f.move >= 0 || p.order || p.body.bike >= 0 || p.bench >= 0 || this.seated(client.sessionId) || this.races.busy(client.sessionId)) return;
       const to = throughDoor(doors, p.body.x, p.body.z);
       if (!to || (to.room >= 0 && this.intrudes(p))) return;
       p.used = this.tick;
@@ -160,9 +195,10 @@ export class CampusRoom extends Room {
       p.f.kx = p.f.kz = 0;
       log('door', { id: p.look.id, door: to.room < 0 ? 'out' : doors[to.room].key });
     });
+    this.onMessage('y', (client: Client, m: unknown) => { const p = this.players.get(client.sessionId); if (p) this.runs.message(p.run, m); });
     this.onMessage('o', (client: Client, id: unknown) => {
       const p = this.players.get(client.sessionId);
-      if (!p || p.order || inRoom(p.body.z) || typeof id != 'string' || !ITEMS.some(i => i.id == id)) return;
+      if (!p || p.order || inRoom(p.body.z) || this.races.busy(client.sessionId) || this.tables.has(client.sessionId) || typeof id != 'string' || !ITEMS.some(i => i.id == id)) return;
       const rider = this.fleet.order(p.body);
       if (rider) p.order = { item: id, rider };
     });
@@ -171,6 +207,7 @@ export class CampusRoom extends Room {
       if (p && i && i[0] > (p.queue.at(-1)?.[0] ?? p.ack) && p.queue.length < TICK_RATE) p.queue.push(i);
     });
     this.diary = setInterval(() => {
+      if (!this.over) this.chat.tidy();
       const rows = this.rows();
       if (rows.length) log('minute', { ...stepTime(), memory: Math.round(process.memoryUsage().rss / 1048576), players: rows.map(r => ({ id: r.id, name: r.name, ping: Math.round(r.ping), fps: Math.round(r.perf?.fps ?? -1), slow: Math.round(r.perf?.slow ?? -1), level: r.perf?.level ?? -1, kbs: r.out, waiting: r.waiting, sees: r.seesPeople, voice: r.voice })) });
     }, LOG_EVERY * 1000);
@@ -192,7 +229,8 @@ export class CampusRoom extends Room {
 
   save() {
     if (this.over) return; // the new version has them now
-    saveSeats(this.clockMin, this.ids, Object.fromEntries([...this.players.values()].map(p => [p.ticket, { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }), ...(this.voice.state(p.look.id) == 'removed' && { silenced: true as const }) } satisfies Seat])));
+    saveSeats(this.clockMin, this.ids, Object.fromEntries([...this.players.values()].map(p => [p.ticket, { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }), ...(this.voice.state(p.look.id) == 'removed' && { silenced: true as const }), run: this.runs.keep(p.run), who: this.chat.whoOf(p.client.sessionId) } satisfies Seat])));
+    this.chat.save();
   }
 
   /** Returns how many players are still here. tell false: the server stops, and the phones notice by themselves. */
@@ -205,7 +243,7 @@ export class CampusRoom extends Room {
     return this.players.size;
   }
 
-  onDispose() { clearInterval(this.loop); clearInterval(this.diary); rooms.delete(this); }
+  onDispose() { clearInterval(this.loop); clearInterval(this.diary); this.times.close(); rooms.delete(this); }
 
   rows(): PlayerRow[] {
     const now = performance.now();
@@ -216,35 +254,45 @@ export class CampusRoom extends Room {
     });
   }
 
-  onAuth(_c: Client, o: unknown): JoinOptions {
+  onAuth(_c: Client, o: unknown, from: AuthContext): JoinOptions & { address: string } {
     const j = parseJoin(o);
     if (!j) throw new ServerError(400, 'Bad join request');
     if (j.v !== PROTOCOL_VERSION) throw new ServerError(426, 'The game was updated. Reload the page.');
     const busy = stepTime().step > TOO_BUSY;
     if (this.players.size >= MAX_PLAYERS || (busy && this.players.size > 20)) { log('full', { online: this.players.size, busy }); throw new ServerError(503, 'No seat is free now.'); }
-    return j;
+    return { ...j, address: from.headers.get('x-forwarded-for') ?? from.ip ?? '' };
   }
 
-  onJoin(client: Client, _o: unknown, j: JoinOptions) {
+  onJoin(client: Client, _o: unknown, j: JoinOptions & { address: string }) {
     const ticket = randomBytes(18).toString('base64url'), twin = [...this.players].find(([, p]) => p.ticket == j.from), before = twin?.[1];
-    let seat: Seat | null = null;
+    let from = '';
+    let seat: Seat | null = null, table = -1;
     if (twin) { // the same phone, back before its old line was given up
       const [key, p] = twin;
-      seat = { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }) };
-      this.gone(key);
+      from = key;
+      if (this.tables.has(key)) table = tableNear(p.body);
+      seat = { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }), run: this.runs.keep(p.run) };
       p.client.leave(4001);
     } else if (j.from) {
       const s = takeSeat(j.from);
       if (s) { seat = s.seat; if (this.players.size == 0) this.clockMin = s.clock; }
     }
     const home = Object.keys(RESIDENCES).find(n => RESIDENCES[+n].g == j.g && RESIDENCES[+n].schools.includes(j.sch))!;
-    const [x, z, ry] = seat ? seat.at : TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = seat?.look.id ?? ++this.ids, side = seat ? 0 : [0, 1.6, -1.6, 3.2, -3.2][id % 5];
+    const [x, z, ry] = seat ? seat.at : TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = seat?.look.id ?? ++this.ids, side = seat ? 0 : [0, 1.6, -1.6, 3.2, -3.2][++this.arrived % 5];
     const body = onFoot({ x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 });
     world.bump(body, BODY);
-    this.players.set(client.sessionId, { ticket, f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(seat?.look.name ?? j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, used: 0, bench: -1, eat: 0, snack: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, most: MAX_SEEN, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
+    const run = this.runs.join({ id, name: () => me.look.name!, at: () => ({ x: body.x, z: body.z, h: world.height(body.x, body.z), bike: body.bike >= 0, out: me.f.down ? 'down' : inRoom(body.z) ? 'inside' : null }), send: m => me.client.send('y', m) }, seat?.run);
+    this.players.set(client.sessionId, { run, ticket, f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(seat?.look.name ?? j.name, [...this.players].filter(([key]) => key != from).map(([, p]) => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, used: 0, bench: -1, eat: 0, snack: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, most: MAX_SEEN, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
+    const me = this.players.get(client.sessionId)!;
+    if (from) { // still in the same race, then the old line is given up
+      me.run.racing = before!.run.racing;
+      this.races.swap(from, client.sessionId, { id, name: me.look.name!, body: me.body });
+      this.gone(from);
+    }
     // coming back is no new start: not safe again, no second meal. The same fighter, so a kick on its way still lands
     if (before) Object.assign(this.players.get(client.sessionId)!, { f: Object.assign(before.f, { move: -1, aim: null }), eat: before.eat, snack: before.snack, used: before.used });
     client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry], ticket } satisfies Welcome);
+    this.chat.enter(client.sessionId, { id, name: this.players.get(client.sessionId)!.look.name!, address: j.address, ticket, from: j.from, who: seat?.who, send: m => this.players.get(client.sessionId)?.client.send('x', m) });
     if (seat) {
       const p = this.players.get(client.sessionId)!, rider = seat.item ? this.fleet.order(p.body) : null;
       p.f.hp = seat.hp;
@@ -252,19 +300,20 @@ export class CampusRoom extends Room {
       if (seat.down) { p.f.down = true; this.rescue.call(p.body); }
       if (seat.silenced) this.voice.ban(id);
     }
+    if (table >= 0) this.tables.message(client.sessionId, { id, name: this.players.get(client.sessionId)!.look.name!, body }, ['join', table]); // back on the same stool
     console.log(`+ player ${id} (${this.players.size} online)`);
     log('join', { id, name: this.players.get(client.sessionId)!.look.name, online: this.players.size, ...(seat && { again: 1 }) });
   }
 
   async onDrop(client: Client) {
     const p = this.players.get(client.sessionId);
-    if (p) { p.queue = []; p.body.sp = p.body.v = 0; log('drop', { id: p.look.id, ping: Math.round(p.perf?.ping ?? -1) }); }
+    if (p) { p.queue = []; p.body.sp = p.body.v = 0; this.tables.lost(client.sessionId, true); log('drop', { id: p.look.id, ping: Math.round(p.perf?.ping ?? -1) }); }
     try { await this.allowReconnection(client, RECONNECT_SECONDS); } catch { /* did not come back: onLeave removes them */ }
   }
 
   onReconnect(client: Client) {
     const p = this.players.get(client.sessionId);
-    if (p) { p.client = client; p.sees.clear(); p.again = true; this.voice.again(p.look.id); log('back', { id: p.look.id }); }
+    if (p) { p.client = client; p.sees.clear(); p.again = true; this.tables.lost(client.sessionId, false); this.voice.again(p.look.id); this.runs.again(p.run); this.chat.again(client.sessionId); log('back', { id: p.look.id }); }
   }
 
   onLeave(client: Client) { if (this.players.has(client.sessionId)) this.gone(client.sessionId); }
@@ -272,9 +321,12 @@ export class CampusRoom extends Room {
   private gone(key: string) {
     const p = this.players.get(key);
     this.circle.forget(key);
+    this.races.leave(key);
+    this.tables.forget(key);
+    this.chat.leave(key);
     this.players.delete(key);
     this.service.forget(key);
-    if (p) this.bikes.getOff(p.body);
+    if (p) { this.bikes.getOff(p.body); this.runs.leave(p.run); }
     if (p) { this.voice.forget(p.look.id); this.rescue.forget(p.body); log('leave', { id: p.look.id, minutes: Math.round((performance.now() - p.since) / 6e4), online: this.players.size }); }
     if (p) console.log(`- player ${p.look.id} (${this.players.size} online)`);
   }
@@ -287,14 +339,16 @@ export class CampusRoom extends Room {
     this.clockMin = (this.clockMin + STEP * MINUTES_PER_SECOND) % 1440;
     if (this.tick % SAVE_EVERY == 0) this.save();
     if (!this.players.size) return; // nobody to show the world to
-    this.standing = [...this.players].filter(([key, p]) => !p.f.down && p.bench < 0 && p.body.bike < 0 && !this.circle.has(key)).map(([, p]) => p.body);
+    this.standing = [...this.players].filter(([key, p]) => !p.f.down && p.bench < 0 && p.body.bike < 0 && !this.seated(key) && !this.races.busy(key)).map(([, p]) => p.body);
     measure('Players walk', () => { for (const [key, p] of this.players) {
-      if (this.circle.has(key) || p.f.down || p.bench >= 0 || leaping(p.f)) this.sit(p); else this.move(p);
+      if (this.seated(key) || p.f.down || p.bench >= 0 || leaping(p.f) || this.races.held(key)) this.sit(p); else this.move(p, this.races.busy(key) ? NOBODY : this.standing);
       recover(world, p);
       p.eat = Math.max(0, p.eat - STEP);
     } });
     for (const p of this.players.values()) this.land(p);
+    measure('Races', () => this.races.step());
     measure('Loup-Garou', () => this.circle.step());
+    measure('Tables', () => this.tables.step());
     const bodies = [...this.players.values()].map(p => p.body);
     measure('Students and guards', () => { this.watch(); stepCrowd(world, this.crowd, this.rand, bodies); });
     measure('Dogs', () => this.stray());
@@ -306,18 +360,24 @@ export class CampusRoom extends Room {
       const p = [...this.players.values()].find(p => p.body == v);
       if (p) { revive(p.f); log('up', { id: p.look.id }); }
     }
+    for (const [key, p] of this.players) if (p.run.racing && !this.races.busy(key)) this.runs.raced(p.run, 0, null);
+    measure('Jerya', () => this.runs.step());
     for (const id of this.helpLook.keys()) if (![...this.rescue.cars, ...this.rescue.medics].some(c => c.id == id)) this.helpLook.delete(id);
     for (const p of this.players.values()) if (p.order && !this.fleet.riders.includes(p.order.rider)) p.order = null;
     for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);
     if (this.tick % TICK_RATE == 0) this.bikes.tidy(1, bodies);
     this.tellBikes();
     measure('Restaurants', () => this.serve());
-    if (this.tick % 5 == 0) measure('Who hears whom', () => this.voice.step());
+    if (this.tick % 5 == 0) { measure('Who hears whom', () => this.voice.step()); this.chat.step(); }
     if (this.tick % TICK_RATE == 0 && this.players.size > 1) this.broadcast('m', [...this.players.values()].map(p => { const b = onMap(doors, p.body); return [p.look.id, p.look.name!, Math.round(b.x), Math.round(b.z)]; }) satisfies Roster);
     measure('Send to phones', () => { this.stage(); for (const [key, p] of this.players) {
       p.client.send('s', this.snapshot(p));
       const g = this.tick % 4 == 0 || p.again ? this.circle.news(key, p.again) : null;
       if (g) p.client.send('g', g);
+      const r = this.tick % 4 == 0 || p.again ? this.races.news(key, p.again) : null;
+      if (r) p.client.send('r', r);
+      const t = this.tables.news(key, p.again);
+      if (t) p.client.send('t', t);
       p.again = false;
     } });
   }
@@ -336,6 +396,7 @@ export class CampusRoom extends Room {
 
   /** The guards at the gates run after whoever must not be there. Nobody is hit on the ground, nor just after the ambulance. */
   private watch() {
+    for (const [key, p] of this.players) if (this.races.busy(key) && this.intrudes(p)) this.races.leave(key, 'away');
     const inside = [...this.players.values()].flatMap(p => { const n = p.f.down || p.f.safe > 0 ? 0 : this.intrudes(p); return n ? [{ body: p.body, n, p }] : []; });
     for (const { guard, to } of this.guards.step(STEP, inside)) {
       const v = inside.find(i => i.body == to)!.p, by = this.crowd.find(c => c.keeps == guard)!.look.id;
@@ -343,9 +404,9 @@ export class CampusRoom extends Room {
     }
   }
 
-  /** The dogs. They leave alone whoever lies on the ground, just came, sits in the circle or on a bench, or is indoors. */
+  /** The dogs. They leave alone whoever lies on the ground, just came, sits in the circle or on a bench, races, or is indoors. */
   private stray() {
-    const out = [...this.players].filter(([key, p]) => !p.f.down && !inRoom(p.body.z) && !this.circle.has(key)).map(([, p]) => ({ p, body: p.body, bite: p.f.safe <= 0 && p.bench < 0 && p.body.jh < 0.8 }));
+    const out = [...this.players].filter(([key, p]) => !p.f.down && !inRoom(p.body.z) && !this.seated(key) && !this.races.busy(key)).map(([, p]) => ({ p, body: p.body, bite: p.f.safe <= 0 && p.bench < 0 && p.body.jh < 0.8 }));
     for (const { dog, to } of this.dogs.step(STEP, out)) { const v = out.find(o => o.body == to)!.p; this.struck(v, dog.id, BY_DOG, harm(v.f, to.x - dog.body.x, to.z - dog.body.z, BITE)); }
   }
 
@@ -395,6 +456,9 @@ export class CampusRoom extends Room {
     return l;
   }
 
+  /** In the Loup-Garou circle or at a table: no walking, no fights, no bikes. */
+  private seated(key: string) { return this.circle.has(key) || this.tables.has(key); }
+
   /** In the circle and on a bench nobody walks: what the stick says is thrown away. */
   private sit(p: Player) {
     p.ack = p.queue.at(-1)?.[0] ?? p.ack;
@@ -403,12 +467,13 @@ export class CampusRoom extends Room {
     p.body.still = false;
   }
 
-  private move(p: Player) {
+  /** others: whom to walk around. Nobody in a race: everybody sees the others a moment late, and side by side that would shake. */
+  private move(p: Player, others: Rider[]) {
     p.credit = Math.min(BURST, p.credit + 1);
     // one input per tick; when some are waiting after a hiccup, use the saved credit to catch up
     for (let n = p.queue.length > 2 ? 2 : 1; n > 0 && p.credit >= 1 && p.queue.length; n--) {
       const [seq, a, l, j] = p.queue.shift()!;
-      travel(world, p.body, { a: a / 1000, l: l / 100, j: j == 1 }, this.standing);
+      travel(world, p.body, { a: a / 1000, l: l / 100, j: j == 1 }, others);
       p.ack = seq;
       p.credit--;
       p.idle = 0;
@@ -416,17 +481,18 @@ export class CampusRoom extends Room {
     p.body.still = ++p.idle > 4;
     if (p.body.still) p.body.sp = 0;
     // a phone that says nothing falls all the same: nobody hangs in the air
-    if (p.body.still && p.body.jh > 0) travel(world, p.body, { a: 0, l: 0, j: false }, this.standing);
+    if (p.body.still && p.body.jh > 0) travel(world, p.body, { a: 0, l: 0, j: false }, others);
   }
 
   /** Everybody who can be seen, worked out once for all phones. */
   private stage() {
     const seen = (look: Look, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, everyTick: boolean, act?: number, see = SEE): Seen =>
       ({ look, x: b.x, z: b.z, see: see * see, unsee: (see + UNSEE - SEE) ** 2, now: everyTick || (this.tick + look.id) % 2 == 0, pose: pose(look.id, b, act) });
-    this.actors = [...this.players].map(([key, o]) => seen(o.look, o.body, true, o.f.down ? ACT.down : o.body.bike >= 0 ? ACT.ride : o.bench >= 0 ? (this.service.eats(key) ? ACT.dine : ACT.bench) : MOVES[o.f.move]?.act ?? (o.eat > EAT_EVERY - EAT_TIME ? o.snack : undefined)));
+    this.actors = [...this.players].map(([key, o]) => seen(o.look, o.body, true, o.f.down ? ACT.down : o.body.bike >= 0 ? ACT.ride : o.bench >= 0 || this.tables.has(key) ? (this.service.eats(key) ? ACT.dine : ACT.bench) : MOVES[o.f.move]?.act ?? (o.eat > EAT_EVERY - EAT_TIME ? o.snack : undefined)));
     this.extras = [
       ...this.crowd.map(c => seen(c.look, c.body, !!c.keeps?.busy, c.keeps?.act)),
-      ...this.circle.people.map(c => seen(c.look, c.body, false, c.act)),
+      ...[...this.circle.people, ...this.tables.people].map(c => seen(c.look, c.body, false, c.act)),
+      ...this.races.people.map(c => seen(c.look, c.body, true, c.act)),
       ...this.fleet.riders.map(c => seen(this.lookOf(c), c.body, true, c.act)),
       ...this.dogs.dogs.map(d => seen({ id: d.id, kind: 'dog', seed: d.kind }, d.body, true, d.act)),
       ...this.service.waiters.map(w => seen({ id: w.id, kind: 'waiter', seed: w.of }, w.body, true, w.act)),

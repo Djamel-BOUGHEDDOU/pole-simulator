@@ -1,10 +1,14 @@
-import { benchSolids, type Grid, type GraphNode, type Pt, type Residence, type Solid } from '@pole/shared';
+import { benchSolids, tableSolids, type Grid, type GraphNode, type Pt, type Residence, type Solid } from '@pole/shared';
 
+/** The long loop stands alone on purpose: inside decodeGrid, the fast compiler of Node 24.13 (Maglev) sometimes gave the campus the corner of the grid decoded before it. */
+function bytes(base64: string): Uint8Array<ArrayBuffer> {
+  const b = atob(base64), u = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  return u;
+}
 /** Height grids are stored as base64 of 16-bit integers. */
 export function decodeGrid(g: { d: string; x: number; z: number; c: number; nx: number; nz: number }): Grid {
-  const b = atob(g.d), u = new Uint8Array(b.length);
-  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-  return { x: g.x, z: g.z, c: g.c, nx: g.nx, nz: g.nz, v: new Int16Array(u.buffer) };
+  return { x: g.x, z: g.z, c: g.c, nx: g.nx, nz: g.nz, v: new Int16Array(bytes(g.d).buffer) };
 }
 
 type RawSolid = [number, number, number, number] | { p: [number, number][]; seg?: [number, number, number, number]; hop?: number };
@@ -24,4 +28,4 @@ export const roadLines = (campus: any): Pt[][] => campus.r.filter((q: any) => q.
 
 /** Everything the simulation needs, from the JSON files. The town only gives the heights outside the campus. more: obstacles that do not come from the map, like the restaurants. */
 export const worldData = (campus: any, townHeights: any, solids: any, more: Solid[] = []) => // any: generated JSON, too large to type usefully
-  ({ ground: decodeGrid(campus.h), around: decodeGrid(townHeights), graph: campus.g as GraphNode[], residences: campus.dm as Residence[], solids: [...decodeSolids(solids), ...benchSolids(), ...more] });
+  ({ ground: decodeGrid(campus.h), around: decodeGrid(townHeights), graph: campus.g as GraphNode[], residences: campus.dm as Residence[], solids: [...decodeSolids(solids), ...benchSolids(), ...more, ...tableSolids()] });

@@ -27,6 +27,8 @@ export interface TableGame<S = unknown, M = unknown, V = unknown> {
   play(s: S, seat: number, move: M, rand: Rand): boolean;
   /** What the computer does for this seat. Always allowed. It decides only from what this seat may see. */
   bot(s: S, seat: number, rand: Rand): M;
+  /** What happens when the time of a real player is over, where it is not what the computer would do: no answer in the quiz. Always allowed. */
+  late?(s: S, seat: number): M;
   /** seat null: somebody who watches. Never contains a secret of another seat. */
   view(s: S, seat: number | null): V;
   /** null while it goes on. Then a place for every seat, 1 is the winner, equal places for a draw. */
