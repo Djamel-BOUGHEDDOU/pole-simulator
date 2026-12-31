@@ -8,6 +8,8 @@
 - Loup-Garou with more cards: Voyante, Sorcière, Cupidon and Ancien join the Loups, the Chasseur, the Salvateur and the villagers. The first player who sits down chooses how many people play, from 5 to 12, how many wolves, and which cards. The circle grows and shrinks, and grows by itself when more friends sit down.
 - Two dogs live on the campus: a light shepherd between the residences and the ring road, and a small nervous one on the square. Mostly they are friendly: they follow you, bow, run circles around you. Now and then one growls, barks and runs after you: walk away in time, or it bites. Then it goes to do something else. Alone and online.
 
+- Chat, an app on the phone: what you write reaches everybody online at once. Ready messages, places to meet with the way to them, Arabic and Latin. New messages show at the edge of the screen while you play, which can be switched off, and the last 50 wait for whoever arrives. Links, phone numbers and insults are covered. Players can hide somebody or report a message, and the owner removes it or stops the writer in the inspector. It is closed for the people in a Loup-Garou match until the match ends.
+
 ### Changed
 - Only real players have a name above their head. The students moved by the computer have none; in the Loup-Garou circle they get a number while you play.
 - Fewer students moved by the computer: 14 instead of 30 on the campus, 6 instead of 8 in the circle.

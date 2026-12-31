@@ -77,7 +77,7 @@ export function createChat(h: Setup) {
   const root = el('div', 'ch'), here = el('span'), wall = el('div', 'wall'), low = button('low', 'To the newest message', () => bottom(), pic(DOWN)), chips = el('div', 'chips'), status = el('p', 'status'), form = el('form'), box = el('textarea'), left = el('span', 'left'), go = el('button', 'send', pic(SEND)), sheet = el('div', 'sheet');
   status.setAttribute('role', 'status');
   wall.setAttribute('role', 'log'); wall.setAttribute('aria-label', 'Messages');
-  Object.assign(box, { rows: 1, maxLength: CHAT_MAX, placeholder: 'Write to everybody', dir: 'auto', autocomplete: 'off', enterKeyHint: 'send' });
+  Object.assign(box, { rows: 1, maxLength: CHAT_MAX, placeholder: 'Message', dir: 'auto', autocomplete: 'off', enterKeyHint: 'send' });
   box.setAttribute('aria-label', 'Message to everybody online');
   go.setAttribute('aria-label', 'Send');
   const pin = button('pin', 'Send with a place', () => pick(), pic(PIN));
@@ -93,8 +93,10 @@ export function createChat(h: Setup) {
   function tell(t: string, ms = 4000) { clearTimeout(note); status.textContent = t; if (t && ms) note = window.setTimeout(() => { status.textContent = ''; }, ms); }
 
   function grow() {
+    const end = atEnd();
     box.style.height = 'auto';
-    box.style.height = Math.min(box.scrollHeight, 84) + 'px';
+    box.style.height = Math.min(box.scrollHeight + 4, 90) + 'px';
+    if (end) bottom();
     const n = CHAT_MAX - box.value.length;
     left.textContent = n <= 40 ? String(n) : '';
     go.disabled = !cleanChat(box.value);
@@ -212,6 +214,12 @@ export function createChat(h: Setup) {
     h.phone.open();
   }
 
+  function update() {
+    const n = h.online(), t = n == 1 ? 'Only you are online now' : `${n} online, everybody reads this`;
+    if (shown && here.textContent != t) here.textContent = t;
+    seat.hidden = !document.body.classList.contains('seated') || !n || state == 1 || shown;
+  }
+
   return {
     app,
     get isOpen() { return shown; },
@@ -222,7 +230,7 @@ export function createChat(h: Setup) {
         if (first) read = lines.at(-1)?.[0] ?? 0; // what was said before I came is there to read, but not new to count
         first = false;
         if (sent) { const s = sent; sent = null; if (s.typed && !box.value && !lines.some(l => ours(l) && Date.now() - l[0] < 6e4)) box.value = s.text; } // written while the server changed
-        if (shown) { since = read; lock(); draw(); grow(); seen(); }
+        if (shown) { since = read; lock(); draw(); grow(); seen(); } else count();
       } else if (m[0] == 'new') {
         const l = m[1], end = atEnd(), before = lines.filter(o => !hidden.has(o[1])).at(-1);
         if (lines.some(o => o[0] == l[0])) return;
@@ -244,6 +252,7 @@ export function createChat(h: Setup) {
         state = m[1];
         if (shown && was != state) { lock(); if (state == 1 && document.body.classList.contains('seated')) h.phone.close(); }
         if (state == 1) edge.replaceChildren();
+        update();
       } else {
         const s = sent;
         sent = null;
@@ -252,11 +261,7 @@ export function createChat(h: Setup) {
       }
     },
     /** Once per HUD refresh. */
-    update() {
-      const n = h.online(), t = n == 1 ? 'Only you are online now' : `${n} online, everybody reads this`;
-      if (shown && here.textContent != t) here.textContent = t;
-      seat.hidden = !document.body.classList.contains('seated') || !n || state == 1 || shown;
-    },
+    update,
     /** For the tests. */
     get info() { return { lines, state, unread: unread(), hidden: [...hidden.keys()], loud }; },
   };

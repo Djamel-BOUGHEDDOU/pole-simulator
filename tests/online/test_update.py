@@ -54,9 +54,11 @@ try:
         a0,y0=me(X),me(Y);loads.clear()
         # watches every frame: how long is the phone without a server?
         for g in(X,Y):g.evaluate("""()=>{let last=game.net.info.tick,at=performance.now();window.gap=0;(function f(){const t=game.net.info.tick,n=performance.now();if(t!=last){last=t;gap=Math.max(gap,n-at);at=n}requestAnimationFrame(f)})()}""")
+        X.evaluate("game.net.chat(['say','before the update'])");Y.wait_for_function('game.chat.info.lines.length==1')
         srv.append(start(NEW));to[0]=NEW;left=over(OLD);check('the old version hands over both players',left==2,left)
         for g in(X,Y):g.wait_for_function(f"game.net.room.roomId!='{a0['room']}'&&game.net.info.online==2")
         X.wait_for_timeout(1200);a1,y1=me(X),me(Y)
+        Y.evaluate("game.net.chat(['say','after it'])");X.wait_for_timeout(500);l=X.evaluate('game.chat.info.lines.map(l=>[l[1],l[3]])');check('the chat goes on',l==[[a0['id'],'before the update'],[y0['id'],'after it']],l)
         check('same place',abs(a0['x']-a1['x'])+abs(a0['z']-a1['z'])<.1 and abs(y0['x']-y1['x'])+abs(y0['z']-y1['z'])<.1,(a0,a1))
         check('same number and name',a0['id']==a1['id'] and X.evaluate("game.net.friends().map(f=>f.name).join()")=='Omar' and Y.evaluate("game.net.friends().map(f=>f.name).join()")=='Ali')
         check('the hour goes on',0<=a1['clock']-a0['clock']<20,(a0['clock'],a1['clock']))

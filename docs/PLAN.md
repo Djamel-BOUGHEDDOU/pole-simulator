@@ -87,7 +87,7 @@ Asked for on 31 December 2026: "from the phone of the game, a message reaches al
 | 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | |
 | 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | |
 | 5 | **Races** on foot and by bike | `feat/races` | |
-| 8 | **Chat** for everybody online | `feat/chat` | |
+| 8 | **Chat** for everybody online | `feat/chat` | done, to bring together |
 | 6 | Bring 1 to 5 and 8 together, one protocol number, whole test list, screenshots, changelog, inspector pages to remove comments | `feat/games-and-runs` | |
 | 7 | Live update, with a copy of the database first | owner says yes | |
 
