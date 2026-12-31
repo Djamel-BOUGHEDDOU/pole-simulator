@@ -3,7 +3,7 @@ import type { Look } from '@pole/shared';
 import { DATA } from '../feedback/store.ts';
 
 /** What a player gets back after an update or a crash of the server. Written by the server, never sent by a phone. */
-export interface Seat { look: Look; at: [x: number, z: number, ry: number]; hp: number; down: boolean; item?: string; silenced?: true }
+export interface Seat { look: Look; at: [x: number, z: number, ry: number]; hp: number; down: boolean; item?: string; silenced?: true; /** For the chat: the same person, whatever number they carry. */ who?: string }
 interface File { at: number; clock: number; ids: number; seats: Record<string, Seat> }
 
 const FOLDER = DATA + '/seats', MINE = `${process.pid}-${Date.now()}.json`, KEEP = 120000;

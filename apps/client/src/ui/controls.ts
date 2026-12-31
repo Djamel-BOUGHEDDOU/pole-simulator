@@ -4,7 +4,7 @@ import './controls.css';
 const ACTIONS = {
   up: ['Walk forward', 'KeyW'], down: ['Walk back', 'KeyS'], left: ['Walk left', 'KeyA'], right: ['Walk right', 'KeyD'],
   jump: ['Jump, block', 'Space'], punch: ['Punch (hold: heavy)', 'KeyJ'], kick: ['Kick online, grab alone (hold: heavy)', 'KeyK'],
-  use: ['Enter a building, action', 'KeyE'], talk: ['Hold to talk', 'KeyV'], map: ['Map', 'KeyM'], phone: ['Phone', 'KeyO'], menu: ['Menu', 'KeyP'],
+  use: ['Enter a building, action', 'KeyE'], talk: ['Hold to talk', 'KeyV'], map: ['Map', 'KeyM'], phone: ['Phone', 'KeyO'], chat: ['Chat, online', 'KeyC'], menu: ['Menu', 'KeyP'],
   lock: ['Lock on somebody', 'KeyL'], item: ['Throw item', 'KeyF'], next: ['Next item', 'KeyQ'], skate: ['Skateboard', 'KeyR'], greet: ['Greet', 'KeyG'], taunt: ['Taunt', 'KeyT'],
 } as const;
 export type Action = keyof typeof ACTIONS;
@@ -141,7 +141,7 @@ export function createControls({ view, touch, walking, turn, down, up }: Setup) 
   function hints(online?: boolean) {
     if (online != null) alone = !online;
     const k = (...a: Action[]) => a.map(x => `<kbd>${esc(label(x))}</kbd>`).join('');
-    guide.innerHTML = `<div>${k('up', 'left', 'down', 'right')}<span>Walk</span></div><div><kbd>Mouse</kbd><span>Look around</span></div><div><kbd>Left click</kbd>${k('punch')}<span>Punch</span></div><div><kbd>Right click</kbd>${k('kick')}<span>Kick</span></div><div>${k('jump')}<span>Jump</span></div><div>${k('use')}<span>Enter</span></div><div>${k('talk')}<span>Talk</span></div><div>${k('map')}<span>Map</span></div><div>${k('phone')}<span>Phone</span></div><button class="alt" id="gopen">Change the keys and the mouse</button>`;
+    guide.innerHTML = `<div>${k('up', 'left', 'down', 'right')}<span>Walk</span></div><div><kbd>Mouse</kbd><span>Look around</span></div><div><kbd>Left click</kbd>${k('punch')}<span>Punch</span></div><div><kbd>Right click</kbd>${k('kick')}<span>Kick</span></div><div>${k('jump')}<span>Jump</span></div><div>${k('use')}<span>Enter</span></div><div>${k('talk')}<span>Talk</span></div><div>${k('map')}<span>Map</span></div><div>${k('phone')}<span>Phone</span></div><div>${k('chat')}<span>Chat</span></div><button class="alt" id="gopen">Change the keys and the mouse</button>`;
     guide.querySelector<HTMLElement>('#gopen')!.onclick = open;
     for (const [id, a] of Object.entries({ ...(alone ? { bp: 'punch', bw: 'item' } : { bp: 'kick', bw: 'punch' }), bj: 'jump', ba: 'use', bl: 'lock', bx: 'next', bs: 'skate', bg: 'greet', bt: 'taunt', map: 'map', phoneb: 'phone', pause: 'menu', say: 'talk' }) as [string, Action][]) { const b = document.getElementById(id); if (b) b.dataset.hint = label(a); }
   }

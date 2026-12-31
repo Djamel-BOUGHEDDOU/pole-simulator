@@ -24,3 +24,4 @@ export * from './protocol/perf.ts';
 export * from './protocol/problem.ts';
 export * from './protocol/voice.ts';
 export * from './protocol/feedback.ts';
+export * from './protocol/chat.ts';

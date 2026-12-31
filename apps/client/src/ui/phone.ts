@@ -6,6 +6,9 @@ export const LOGO = 'M449 0 653 0 638 57 504 57 495 82 635 71 601 197 396 197 41
 const SPEED = 'M441 0 435 21 230 9 230 4zM434 25 425 59 60 36 60 33zM424 64 418 84 200 74 200 70z';
 const logo = `<svg class="sx" viewBox="60 0 1660 238" role="img" aria-label="Sonex"><defs><linearGradient id="sxg" gradientUnits="userSpaceOnUse" x1="200" x2="441" y1="0" y2="0"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".9"/></linearGradient></defs><path fill="url(#sxg)" d="${SPEED}"/><path fill="currentColor" d="${LOGO}"/></svg>`;
 
+/** open: leaves the phone. mount: a page of its own on the phone, until leave. */
+export interface PhoneApp { name: string; icon: string; cls?: string; open?(): void; mount?(scr: HTMLElement): void; leave?(): void }
+
 export interface PhoneHooks {
   clock(): string;
   place(): string;
@@ -14,7 +17,7 @@ export interface PhoneHooks {
   /** Returns why not, or nothing when the order is accepted. */
   order(i: Item): string | void;
   coming(): { item: Item; distance: number } | null;
-  apps: { name: string; icon: string; open(): void }[];
+  apps: PhoneApp[];
   beep(): void;
 }
 
@@ -26,14 +29,17 @@ export function createPhone(h: PhoneHooks) {
   document.body.append(root);
   document.getElementById('hud')!.append(pill);
   const scr = root.querySelector('.scr') as HTMLElement, time = root.querySelector('.bar b') as HTMLElement;
-  let page: 'home' | 'shop' | 'track' = 'home', timer = 0;
+  let page: 'home' | 'shop' | 'track' | 'app' = 'home', timer = 0, app: PhoneApp | null = null;
+  const quit = () => { const a = app; app = null; a?.leave?.(); };
+  const start = (a: PhoneApp) => { quit(); page = 'app'; scr.className = `scr ${a.cls}app`; scr.replaceChildren(); app = a; a.mount!(scr); };
 
   const show = (p: typeof page) => {
+    quit();
     page = p;
     scr.className = 'scr ' + p;
     scr.scrollTop = 0;
     if (p == 'home') {
-      scr.innerHTML = `<div class="apps"><button data-a="sonex"><i class="sonex">${logo}</i>Sonex</button>${h.apps.map((a, i) => `<button data-a="${i}"><i>${a.icon}</i>${a.name}</button>`).join('')}</div>
+      scr.innerHTML = `<div class="apps"><button data-a="sonex"><i class="sonex">${logo}</i>Sonex</button>${h.apps.map((a, i) => `<button data-a="${i}"><i class="${a.cls ?? ''}">${a.icon}</i>${a.name}</button>`).join('')}</div>
        <button class="ad" data-a="sonex">${logo}<b>${SONEX.slogan[0]}<br>${SONEX.slogan[1]}</b><span>Order now</span></button>`;
     } else if (p == 'shop') {
       const cash = h.cash();
@@ -48,7 +54,7 @@ export function createPhone(h: PhoneHooks) {
     }
   };
   let far = 0;
-  const close = () => { clearTimeout(timer); root.hidden = true; };
+  const close = () => { clearTimeout(timer); root.hidden = true; quit(); };
   const open = () => { show(h.coming() ? 'track' : 'home'); root.hidden = false; h.beep(); };
 
   scr.addEventListener('click', e => {
@@ -56,7 +62,7 @@ export function createPhone(h: PhoneHooks) {
     if (!b) return;
     h.beep();
     if (b.dataset.a == 'sonex') return show(h.coming() ? 'track' : 'shop');
-    if (b.dataset.a) { close(); return h.apps[+b.dataset.a].open(); }
+    if (b.dataset.a) { const a = h.apps[+b.dataset.a]; if (a.mount) return start(a); close(); return a.open?.(); }
     const why = h.order(ITEMS.find(i => i.id == b.dataset.i)!);
     if (why) { const m = scr.querySelector('.msg') as HTMLElement; m.textContent = why; m.hidden = false; return; }
     show('track');
@@ -69,6 +75,8 @@ export function createPhone(h: PhoneHooks) {
 
   return {
     open, close,
+    /** Takes the phone out with this app on it. */
+    openApp(a: PhoneApp) { root.hidden = false; h.beep(); start(a); },
     toggle() { root.hidden ? open() : close(); },
     get isOpen() { return !root.hidden; },
     /** Once per HUD refresh. */

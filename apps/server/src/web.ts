@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { handOver, ready } from './rooms/campus.ts';
+import { chatDesk, handOver, judgeChat, ready } from './rooms/campus.ts';
 import { keepAssets } from './systems/assets.ts';
 import { fileURLToPath } from 'node:url';
 import express, { type Application, type Request } from 'express';
@@ -13,7 +13,7 @@ import { openAccounts } from './accounts.ts';
 import { adminDoor, owner } from './admin.ts';
 import { DAY, digest, type Digest } from './systems/digest.ts';
 import { history, startHistory } from './systems/history.ts';
-import { LOGS } from './systems/log.ts';
+import { LOGS, log } from './systems/log.ts';
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 export const CLIENT = process.env.CLIENT_DIR || here('../../client/dist'); // CLIENT_DIR: test a build without touching the one being played
@@ -40,6 +40,13 @@ export function web(app: Application, players: () => PlayerRow[], reports: () =>
   });
   app.get('/inspector/logs/:day', (q, s) => { const day = String(q.params.day); if (DAY.test(day)) s.download(`${LOGS}/${day}.jsonl`, `pole-simulator-${day}.jsonl`, e => { if (e && !s.headersSent) s.status(404).end(); }); else s.status(404).end(); });
   feedbackRoutes(app, store, owner);
+  // the chat, for the owner only. What somebody wrote never goes to the log
+  app.get('/inspector/chat', (_q, s) => { if (s.locals.owner === true) s.json(chatDesk()); else s.status(403).end(); });
+  app.post('/inspector/chat/:what/:n', owner, (q, s) => {
+    const what = (['remove', 'mute', 'allow', 'keep'] as const).find(w => w == q.params.what), done = !!what && judgeChat(what, Number(q.params.n));
+    if (done && what != 'keep') log('chat ' + what);
+    s.status(done ? 200 : 404).json(done ? {} : { error: 'This is not there any more.' });
+  });
   app.post('/inspector/remove/:id', owner, (q, s) => { ban(Number(q.params.id)); s.json({}); });
 
   const older = keepAssets(CLIENT);
