@@ -1,6 +1,6 @@
 # Security
 
-Please do not open a public issue for a security problem. Use **Security → Report a vulnerability** in this repository: only the maintainers see it. You get an answer within a week.
+Please do not open a public issue for a security problem. Open the security tab of this repository and press **Report a vulnerability**: only the maintainers see it. You get an answer within a week.
 
 Useful to know: what somebody could do with it, and the steps to repeat it. Please do not test on the public server, on other players or with their data. The whole game runs on your own computer with `pnpm online`.
 
