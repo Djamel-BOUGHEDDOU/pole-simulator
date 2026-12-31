@@ -163,8 +163,11 @@ export function createRaces(w: World, courses: readonly Course[], rand: Rand, ne
     return { phase: 'gathering', setup, you, host: you == 0, order: group.map((_, i) => i), limit: 0, best: h.records.top(setup).slice(0, 5), record: false, rows: group.map(g => ({ id: g.id, name: g.name, human: true, next: 1, place: null, seconds: null, out: null })) };
   }
 
+  /** Seconds until the start, or since. For the group: until it starts by itself, 0 for never. */
+  const time = (key: string) => { const f = find(key); return f ? Math.abs(f.race.t) : group.length > 1 ? wait : 0; };
+
   return {
-    line, tracks,
+    line, tracks, time,
     /** In a race and not finished: no fighting, no doors, no ordering. Somebody who only waits at the line is free. */
     busy,
     /** Held at the line. */
@@ -229,11 +232,11 @@ export function createRaces(w: World, courses: readonly Course[], rand: Rand, ne
     view,
     /** What to send to this player, or null when nothing changed. again: the phone lost what it knew. */
     news(key: string, again = false): RaceState | null {
-      const race = view(key), all = races.flatMap(r => r.runners), f = find(key);
+      const race = view(key), all = races.flatMap(r => r.runners);
       const s: Omit<RaceState, 'clock'> = { waiting: group.map(g => g.name), setup, on: all.filter(r => !r.closed && (running(r) || r.roll > 0)).map(r => r.id), bikes: all.filter(r => r.body.bike >= RACE_BIKE).map(r => r.id), ...(race && { race }) }, text = JSON.stringify(s);
       if (!again && sent.get(key) == text) return null;
       sent.set(key, text);
-      return { ...s, clock: Math.round((f ? Math.abs(f.race.t) : group.length > 1 ? wait : 0) * 100) / 100 };
+      return { ...s, clock: Math.round(time(key) * 100) / 100 };
     },
   };
 }
