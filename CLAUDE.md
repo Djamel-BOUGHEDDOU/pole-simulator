@@ -17,7 +17,7 @@ Read `docs/ARCHITECTURE.md` before any structural work. It holds the target layo
 | `web/index.html`, `tests/prototype/` | The first prototype and its playtest, kept as the reference |
 | `../campus-photos/` | Raw photos, outside the repo. Read only. May be empty |
 
-The repository is private until the owner makes it public. Then set `SOURCE` in `packages/content/src/index.ts`. Tests drive the game through `window.game`.
+The repository is public since 31 December 2026: everything pushed is visible to everybody, and `main` changes only by pull request. Tests drive the game through `window.game`.
 
 ## Facts that are easy to get wrong
 

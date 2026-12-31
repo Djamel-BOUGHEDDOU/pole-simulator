@@ -22,6 +22,7 @@ try:
             g=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True).new_page();g.set_default_timeout(20000);g.on('pageerror',lambda e:errs.append(str(e)[:300]));g.route('**/fonts.*/**',lambda r:r.abort());g.goto(URL+'?q=mid');g.wait_for_selector('#play:not([disabled])');return g
         def join(n):
             g=page();g.click('#online');g.click('[data-k=g][data-v=m]');g.click('[data-v=ai]');g.fill('#nick',n);g.click('#whogo');g.wait_for_function('game.net&&game.net.info.others.length');g.wait_for_timeout(400);return g
+        g=page();check('the first screen leads to the source code',g.is_visible('#source a') and g.get_attribute('#source a','href').startswith('https://github.com/'));g.locator('#source').scroll_into_view_if_needed();shot(g,'start');g.context.close()
         z=lambda g:g.evaluate('game.net.info.z');X,Y=join('Ali'),join('Sara')
         check('a button at the door',X.inner_text('#ba')=='Enter',X.inner_text('#ba'));shot(X,'door')
         X.evaluate("game.net.room.send('h',{x:0,z:1000})") ;X.wait_for_function('game.net.info.z>900');X.wait_for_timeout(700);check('inside',X.evaluate('game.rooms.shown')==0 and X.is_hidden('#bp'));shot(X,'inside')

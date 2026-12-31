@@ -1,5 +1,5 @@
-/** The public address of the source code. The licence asks for a link in the game. Empty while the repository is private: then no link is shown. */
-export const SOURCE: string = '';
+/** The public address of the source code. The licence asks for a link in the game. A changed version that is online must point to its own source. */
+export const SOURCE: string = 'https://github.com/Djamel-BOUGHEDDOU/pole-simulator';
 
 /** Who lives where. 5 is for girls but nobody is sent there yet; 6 is for foreign students, anyone may enter. */
 export const RESIDENCES: Record<number, { g?: 'm' | 'f'; schools: string[] }> = {

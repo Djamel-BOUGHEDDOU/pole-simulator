@@ -6,7 +6,7 @@ This file explains how the project is built, the rules every change must follow,
 
 **Status:** the single-player prototype works. Multiplayer, voice, interiors and accounts are planned, not built.
 
-**Visibility:** the repository is **private** for now, and may become public if students are interested. Sections 9, 10, 12 and 14 say what applies now and what applies only after going public.
+**Visibility:** the repository is **public** since 31 December 2026, under the licences in section 12. Where a section still says what applied while it was private, that part is history.
 
 ## Contents
 
@@ -31,7 +31,7 @@ This file explains how the project is built, the rules every change must follow,
 
 | Topic | Decision | Reason |
 |---|---|---|
-| Repository | One monorepo, private at first | Client and server share the protocol, movement rules and map. One change stays in one pull request. |
+| Repository | One public monorepo | Client and server share the protocol, movement rules and map. One change stays in one pull request. |
 | Runtime | Separate programs | The client, game server, voice server and database are deployed and restarted independently. |
 | Language | TypeScript, plus Python for the map pipeline | The same movement code runs in the browser and on the server. |
 | Client | Three.js, Vite | Already used by the prototype, and it runs in any browser. |
@@ -364,9 +364,7 @@ Commit format: `type(area): summary`, for example `fix(server): reject inputs wh
 
 ## 12. Licensing
 
-**While the repository is private:** no open-source licence is applied yet. `LICENSE.md` says that all rights are reserved, except the parts below that already have their own terms. Each contributor agrees in writing that the project may use, change and later publish their contribution under the licences in this section. The map and elevation credits are required in the game in every case.
-
-**When it becomes public:** a repository without a licence is not open source, so others would have no clear right to use or change it. Three licences are needed because code, art and map data are different things.
+**Why three licences:** a repository without a licence is not open source, so others would have no clear right to use or change it. Three licences are needed because code, art and map data are different things.
 
 | Part | Licence | Meaning |
 |---|---|---|
