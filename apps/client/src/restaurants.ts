@@ -16,15 +16,18 @@ interface Game {
 }
 type Meal = { of: number; dish: number; state: (typeof MEAL_STATES)[number]; left: number } | null;
 
+/** Arabic between Latin letters and numbers: keeps the price behind the name. */
+const apart = (s: string) => (/[\u0600-\u06ff]/.test(s) ? `\u2068${s}\u2069` : s);
+
 /** Everything a player does in a restaurant. Online the server decides, alone the same rules run here. */
 export function createRestaurants(k: Game) {
   const solid = new k.T.MeshLambertMaterial({ vertexColors: true }), tray = trayOf(k), models = new Map<string, any>(), shown = new Map<string, any>();
-  const uniform = (r: Restaurant) => ({ top: '#fffaf4', leg: '#3d3140', cap: r.color });
+  const uniform = (r: Restaurant) => ({ top: '#fffaf4', leg: '#3d3140', cap: r.color, ...r.staff });
   const cooks = k.list.map((r, i) => {
     const m = roomCentre(k.doors.findIndex(d => d.key == r.key)), c = k.person('friend', m.x + COOK.x, m.z + COOK.z, { ...uniform(r), name: r.name, st: 'seller' });
     return Object.assign(c, { ry: 0, staff: true, met: false, of: i });
   });
-  const parasols = k.list.flatMap(r => { const g = parasolOf(k, r.color); return tablesOf(r).map(t => { const m = new k.T.Mesh(g, solid); m.castShadow = m.receiveShadow = true; m.position.set(t.x, k.height(t.x, t.z) + 0.04, t.z); m.rotation.y = r.ry; k.scene.add(m); return m; }); });
+  const parasols = k.list.flatMap(r => { const g = parasolOf(k, r); return tablesOf(r).map(t => { const m = new k.T.Mesh(g, solid); m.castShadow = m.receiveShadow = true; m.position.set(t.x, k.height(t.x, t.z) + 0.04, t.z); m.rotation.y = r.ry; k.scene.add(m); return m; }); });
   /** Would it stand between the camera and me? */
   function inTheWay(p: { x: number; z: number }, eye: { x: number; z: number }) {
     const dx = eye.x - k.me.x, dz = eye.z - k.me.z, t = Math.max(0, Math.min(1, ((p.x - k.me.x) * dx + (p.z - k.me.z) * dz) / (dx * dx + dz * dz || 1)));
@@ -57,7 +60,7 @@ export function createRestaurants(k: Game) {
     meal = now;
     k.me.dining = now?.state == 'eating';
     if (now && !was) { k.say(cooks[now.of], SERVICE.ordered, 3); k.beep(760, 0.09, 'triangle', 0.1); }
-    if (now?.state == 'eating' && was?.state != 'eating') { const d = dish(now.of, now.dish); k.beep(880, 0.14, 'triangle', 0.1); k.toast(`${DISHES[d.look].icon} ${d.name}. ${SERVICE.served}`); }
+    if (now?.state == 'eating' && was?.state != 'eating') { const d = dish(now.of, now.dish); k.beep(880, 0.14, 'triangle', 0.1); k.toast(`${DISHES[d.look].icon} ${apart(d.name)}. ${SERVICE.served}`); }
     if (!now && was?.state == 'unseated') k.toast(SERVICE.cancelled);
   }
   function order(of: number, n: number) {
@@ -72,7 +75,7 @@ export function createRestaurants(k: Game) {
   function menu(of: number) {
     const r = k.list[of], alone = !k.net();
     k.choice(r.name, alone ? `You have ${k.cash()} DA. What would you like?` : 'What would you like? Online it is on the house.',
-      [...r.menu.map((d, n) => [`${DISHES[d.look].icon} ${d.name}, ${d.price} DA`, () => order(of, n)]), ['Leave', null, 1]]);
+      [...r.menu.map((d, n) => [`${DISHES[d.look].icon} ${apart(d.name)}, ${d.price} DA`, () => order(of, n)]), ['Leave', null, 1]]);
   }
 
   return {
@@ -84,8 +87,10 @@ export function createRestaurants(k: Game) {
     get hint(): [string, string] | null {
       if (!meal) return null;
       const r = k.list[meal.of], name = dish(meal.of, meal.dish).name;
-      return [`${r.name}: ${name}`, { unseated: 'Go outside and sit at a round table.', cooking: `Being prepared: ${meal.left} s`, coming: 'The waiter is coming.', eating: 'Enjoy your meal!' }[meal.state]];
+      return [`${apart(r.name)}: ${apart(name)}`, { unseated: 'Go outside and sit at a round table.', cooking: `Being prepared: ${meal.left} s`, coming: 'The waiter is coming.', eating: 'Enjoy your meal!' }[meal.state]];
     },
+    /** Something is ordered and I do not sit yet. */
+    get waits() { return meal?.state == 'unseated'; },
     colour: (key: string) => k.list.find(r => r.key == key)?.color,
     /** What a waiter carries. */
     tray: (act?: number) => (act == ACT.tray ? tray : null),
@@ -101,7 +106,7 @@ export function createRestaurants(k: Game) {
         const near = counter() == c.of;
         k.turn(c, near ? Math.atan2(k.me.x - c.x, k.me.z - c.z) : 0, dt * 4);
         c.sp = 0;
-        if (near && !c.met && !meal) k.say(c, SERVICE.hello(k.list[c.of].name), 2.4);
+        if (near && !c.met && !meal) k.say(c, SERVICE.hello(apart(k.list[c.of].name)), 2.4);
         c.met = near;
       }
       if (!alone) return;

@@ -6,19 +6,24 @@ import { turn } from './walk.ts';
 import type { Body, Solid, World } from './world.ts';
 
 /** What a dish looks like. A new kind of food needs one new model in the game (render/dishes.ts) and one line in packages/content. */
-export const DISH_LOOKS = ['slice', 'cake', 'drink'] as const;
+export const DISH_LOOKS = ['slice', 'cake', 'drink', 'tea', 'peanuts', 'mint', 'sweets', 'beans', 'skewer', 'rice'] as const;
 export type DishLook = (typeof DISH_LOOKS)[number];
+/** How the building looks: a pastry shop with an awning, a plain restaurant, a tent of the desert. Drawn in render/restaurant.ts. */
+export const STYLES = ['shop', 'simple', 'tent'] as const;
+export type Style = (typeof STYLES)[number];
+/** The cook and the waiter. Colours like "#543524". What is left out is chosen by the game. */
+export interface Staff { skin?: string; top?: string; cap?: string }
 export interface Dish { name: string; price: number; look: DishLook }
 /** places/<campus>/<name>/restaurant.json: everything that makes one restaurant different from another. How to: places/README.md */
 export interface RestaurantFile {
-  name: string; kind: string; color: string;
+  name: string; kind: string; color: string; /** 'shop' when left out. */ style?: Style; staff?: Staff;
   /** The middle of the shop, in units. */ at: [x: number, z: number];
   /** Where the door looks, in degrees: 0 south, 90 east, 180 north, 270 west. */ facing: number;
   /** Round tables outside, four chairs each. */ tables: number;
   menu: Dish[];
 }
 /** key: the name of its folder, and of its door. */
-export interface Restaurant extends RestaurantFile { key: string; ry: number }
+export interface Restaurant extends RestaurantFile { key: string; ry: number; style: Style; staff: Staff }
 
 /** Outside, in units. From the middle of the shop, side: to the right of whoever comes out, ahead: away from the door. */
 export const SHOP = { w: 9, d: 6, h: 4.3 };
@@ -41,13 +46,16 @@ export function groundOf(r: Restaurant): Pt[] {
   return ([[-half, -SHOP.d / 2], [half, -SHOP.d / 2], [half, end], [-half, end]] as const).map(([s, a]) => { const p = siteAt(r, s, a); return [p.x, p.z]; });
 }
 
+const COLOUR = /^#[0-9a-f]{6}$/i;
 /** Reads the files. A mistake is said at once, with the name of the folder. The order is the same everywhere: the server and the phones count seats. */
 export function openRestaurants(files: Iterable<readonly [key: string, file: RestaurantFile]>): Restaurant[] {
   const text = (v: unknown, most: number) => typeof v == 'string' && v.trim().length > 0 && v.length <= most;
   return [...files].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, f]) => {
     const no = (why: string): never => { throw new Error(`Restaurant "${key}": ${why}`); };
     if (!text(f.name, 24) || !text(f.kind, 24)) no('name and kind are texts of 1 to 24 letters');
-    if (!/^#[0-9a-f]{6}$/i.test(f.color)) no('color looks like "#f48fb1"');
+    if (!COLOUR.test(f.color)) no('color looks like "#f48fb1"');
+    if (f.style != null && !STYLES.includes(f.style)) no(`style is one of: ${STYLES.join(', ')}`);
+    for (const [k, v] of Object.entries(f.staff ?? {})) if (!['skin', 'top', 'cap'].includes(k) || !COLOUR.test(v)) no('staff has skin, top and cap, each a colour like "#543524"');
     if (!Array.isArray(f.at) || f.at.length != 2 || !f.at.every(Number.isFinite)) no('at is [x, z]');
     if (!Number.isFinite(f.facing)) no('facing is a number of degrees');
     if (!Number.isInteger(f.tables) || f.tables < 1 || f.tables > MOST_TABLES) no(`tables is 1 to ${MOST_TABLES}`);
@@ -57,7 +65,7 @@ export function openRestaurants(files: Iterable<readonly [key: string, file: Res
       if (!Number.isInteger(d.price) || d.price < 1) no(`the price of ${d.name} is a whole number of DA`);
       if (!DISH_LOOKS.includes(d.look)) no(`the look of ${d.name} is one of: ${DISH_LOOKS.join(', ')}`);
     }
-    return { ...f, key, ry: (f.facing * Math.PI) / 180 };
+    return { ...f, style: f.style ?? 'shop', staff: f.staff ?? {}, key, ry: (f.facing * Math.PI) / 180 };
   });
 }
 
