@@ -44,8 +44,8 @@ try:
         A.evaluate("()=>{const r=game.net.room;r.send('i',[1e6,0,100,0]);r.send('i',{x:0,z:0});r.send('i',[1000001,0,9000,0]);r.send('i','hop');r.send('move',{x:0,z:0})}");A.wait_for_timeout(300)
         check('rubbish does not break the room',bool(seen(B,'Ali')) and bool(B.evaluate('game.net.info.online')==2))
         C=join(new(),'Fast',1,'nano');C.wait_for_timeout(300)
-        r=C.evaluate("""async()=>{const n=game.net,x0=n.info.x,z0=n.info.z,t=performance.now();let s=0;while(performance.now()-t<2000){for(let i=0;i<2;i++)n.room.send('i',[++s,-1469,100,0]);await new Promise(r=>setTimeout(r,40))}await new Promise(r=>setTimeout(r,300));const i=n.info;return{d:Math.hypot(i.x-x0,i.z-z0),s,on:i.online}}""")
-        check('flooding does not make you faster',10<r['d']<13*2.4+4,f"{r['d']:.1f} units in 2.3 s, {r['s']} inputs");C.context.browser.close();A.wait_for_timeout(200)
+        r=C.evaluate("""async()=>{const n=game.net,t0=n.info.tick,x0=n.info.x,z0=n.info.z,t=performance.now();let s=0;while(performance.now()-t<2000){for(let i=0;i<2;i++)n.room.send('i',[++s,-1469,100,0]);await new Promise(r=>setTimeout(r,40))}await new Promise(r=>setTimeout(r,300));const i=n.info;return{d:Math.hypot(i.x-x0,i.z-z0),s,on:i.online,n:i.tick-t0}}""")
+        check('flooding does not make you faster',10<r['d']<=(r['n']+8)*.65,f"{r['d']:.1f} units in {r['n']} server steps, {r['s']} inputs");C.context.browser.close();A.wait_for_timeout(200)
         # network cut, then back
         B.evaluate("()=>{game.net.room.leave(false)}");B.wait_for_timeout(3500);i0=info(B);B.evaluate("game.joy(0,-1)");B.wait_for_timeout(600);B.evaluate("game.joy(0,0)");B.wait_for_timeout(300);i1=info(B)
         check('comes back after a cut',B.evaluate('game.mode')=='online' and abs(i1['x']-i0['x'])+abs(i1['z']-i0['z'])>1 and bool(seen(A,'Omar')),B.evaluate('game.mode'))
