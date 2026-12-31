@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Up to 100 players at once instead of 20. Each phone shows the 40 nearest, fewer on weak phones, and the map shows everybody. When the server is too busy, nobody new comes in.
+- Voices carry about 100 m instead of 40 m. At most the 8 nearest are heard.
+
+### Fixed
+- Calling an ambulance could stop the game for everybody for up to a second.
+
 ## v0.4.0
 
 ### Added

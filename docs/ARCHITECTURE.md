@@ -38,7 +38,7 @@ This file explains how the project is built, the rules every change must follow,
 | Game server | Colyseus on Node.js | Open source, with rooms and state sync built in. |
 | Voice | LiveKit | Open source and can be self-hosted. |
 | Database | PostgreSQL | Accounts, progress and moderation records. |
-| First target | 20 players in one world | Fits a small server. Measure before raising it. |
+| Limit | 100 players in one world, 40 shown at once on a phone | Measured with `tools/bots`: about 10 ms a step for 100, of 50 available. Processor and data are the limits, not memory. |
 
 To change one of these, open an issue first and record the result in `docs/decisions/`.
 
@@ -177,7 +177,7 @@ These are starting points to tune with measurements.
 ## 5. Proximity voice
 
 1. The game server gives a logged-in player a short-lived voice token.
-2. It decides who is in range: connect at **40 m**, disconnect at **45 m** (owner, December 2026: 20 m was too short for the Loup-Garou circle, 18 m wide). The gap prevents rapid switching at the edge.
+2. It decides who is in range: connect at **100 m**, disconnect at **110 m**, at most the 8 nearest voices (owner, December 2026). The gap prevents rapid switching at the edge.
 3. The client subscribes only to those players and lowers the volume with distance using Web Audio.
 
 **Range must be enforced, not just displayed.** If only the listener's client filters by distance, a modified client could listen to the whole campus. Each speaker's client must also limit its track to the nearby players named by the game server, using LiveKit's track subscription permissions.

@@ -5,6 +5,7 @@ import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
 import { log } from '../systems/log.ts';
 import { createVoice, type Report } from '../systems/voice.ts';
+import { MAX_PLAYERS, TOO_BUSY } from '../limits.ts';
 import { places, roads, world } from '../world.ts';
 
 const MINUTES_PER_SECOND = 1.4, START_CLOCK = 480;
@@ -17,10 +18,16 @@ const LOG_EVERY = 60;
 /** Only for tests: everybody starts at this place, "x,z". */
 const TEST_SPAWN = process.env.TEST_SPAWN?.split(',').map(Number);
 
-interface Player { f: Fighter; look: Look; dressed: number; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; since: number; bytes: [number, number, number, number, number] }
+interface Player { f: Fighter; look: Look; dressed: number; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; /** players shown at once */ most: number; since: number; bytes: [number, number, number, number, number] }
 
 const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, act?: number): Pose =>
   [id, Math.round(b.x * 100), Math.round(b.z * 100), Math.round((b.ry % 6.2832) * 1000), Math.round(b.sp * 10), Math.round((b.jh ?? 0) * 100), act ?? (b.hold ? ACT.hold : ACT.none)];
+
+/** Players shown at once on one phone, the nearest first: an old phone cannot draw a hundred. The map still shows everybody. */
+const MAX_SEEN = 40, SEEN_BY_WEAK: Record<string, number> = { 'Very light': 16, Light: 26 };
+/** Somebody already shown counts as nearer, so that two people do not keep replacing each other. */
+const STAY = 0.7;
+interface Seen { look: Look; x: number; z: number; see: number; unsee: number; now: boolean; pose: Pose }
 
 const rooms = new Set<CampusRoom>();
 /** For the inspector. */
@@ -29,7 +36,7 @@ export const voiceReports = (): Report[] => [...rooms].flatMap(r => r.voice.repo
 export const banVoice = (id: number) => { for (const r of rooms) r.voice.ban(id); };
 
 export class CampusRoom extends Room {
-  maxClients = 20;
+  maxClients = MAX_PLAYERS + 50; // the real limit is in onAuth, so that whoever is refused is counted in the log
   autoDispose = false;
   maxMessagesPerSecond = 150; // 20 inputs, and short bursts while voices connect
   patchRate = null; // positions go out as snapshots, one per player, with only what is near that player
@@ -49,6 +56,8 @@ export class CampusRoom extends Room {
   private tick = 0;
   private clockMin = START_CLOCK;
   private rand = seeded(20261230);
+  private actors: Seen[] = [];
+  private extras: Seen[] = [];
   private quiet = 0;
   private diary?: NodeJS.Timeout;
 
@@ -58,7 +67,7 @@ export class CampusRoom extends Room {
     this.onMessage('p', (client: Client, m: unknown) => { const p = this.players.get(client.sessionId); if (p) p.perf = parsePerf(m); });
     this.onMessage('l', (client: Client, m: unknown) => {
       const p = this.players.get(client.sessionId), l = parseLoad(m);
-      if (p && l && !p.loaded) { p.loaded = true; addLoad(p.look.name!, l); log('device', { id: p.look.id, device: l.device, screen: l.screen, quality: l.quality, download: l.download, picture: l.picture }); }
+      if (p && l && !p.loaded) { p.loaded = true; p.most = SEEN_BY_WEAK[l.quality] ?? MAX_SEEN; addLoad(p.look.name!, l); log('device', { id: p.look.id, device: l.device, screen: l.screen, quality: l.quality, download: l.download, picture: l.picture }); }
     });
     this.onMessage('v', (client: Client, raw: unknown) => {
       const p = this.players.get(client.sessionId), m = parseVoice(raw);
@@ -128,6 +137,8 @@ export class CampusRoom extends Room {
     const j = parseJoin(o);
     if (!j) throw new ServerError(400, 'Bad join request');
     if (j.v !== PROTOCOL_VERSION) throw new ServerError(426, 'The game was updated. Reload the page.');
+    const busy = stepTime().step > TOO_BUSY;
+    if (this.players.size >= MAX_PLAYERS || (busy && this.players.size > 20)) { log('full', { online: this.players.size, busy }); throw new ServerError(503, 'No seat is free now.'); }
     return j;
   }
 
@@ -136,7 +147,7 @@ export class CampusRoom extends Room {
     const [x, z, ry] = TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = ++this.ids, side = [0, 1.6, -1.6, 3.2, -3.2][id % 5];
     const body: Walker = { x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 };
     world.bump(body, BODY);
-    this.players.set(client.sessionId, { f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
+    this.players.set(client.sessionId, { f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, most: MAX_SEEN, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
     client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry] } satisfies Welcome);
     console.log(`+ player ${id} (${this.players.size} online)`);
     log('join', { id, name: this.players.get(client.sessionId)!.look.name, online: this.players.size });
@@ -188,7 +199,7 @@ export class CampusRoom extends Room {
     for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);
     if (this.tick % 5 == 0) measure('Who hears whom', () => this.voice.step());
     if (this.tick % TICK_RATE == 0 && this.players.size > 1) this.broadcast('m', [...this.players.values()].map(p => [p.look.id, p.look.name!, Math.round(p.body.x), Math.round(p.body.z)]) satisfies Roster);
-    measure('Send to phones', () => { for (const [key, p] of this.players) {
+    measure('Send to phones', () => { this.stage(); for (const [key, p] of this.players) {
       p.client.send('s', this.snapshot(p));
       const g = this.tick % 4 == 0 || p.again ? this.circle.news(key, p.again) : null;
       if (g) p.client.send('g', g);
@@ -241,21 +252,33 @@ export class CampusRoom extends Room {
     if (p.body.still) p.body.sp = 0;
   }
 
+  /** Everybody who can be seen, worked out once for all phones. */
+  private stage() {
+    const seen = (look: Look, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, everyTick: boolean, act?: number, see = SEE): Seen =>
+      ({ look, x: b.x, z: b.z, see: see * see, unsee: (see + UNSEE - SEE) ** 2, now: everyTick || (this.tick + look.id) % 2 == 0, pose: pose(look.id, b, act) });
+    this.actors = [...this.players.values()].map(o => seen(o.look, o.body, true, o.f.down ? ACT.down : MOVES[o.f.move]?.act));
+    this.extras = [
+      ...this.crowd.map(c => seen(c.look, c.body, false)),
+      ...this.circle.people.map(c => seen(c.look, c.body, false, c.act)),
+      ...this.fleet.riders.map(c => seen(this.lookOf(c), c.body, true, c.act)),
+      ...this.rescue.cars.map(c => seen(this.helper(c.id, 'ambulance'), c, true, c.act, HEAR_SIREN)),
+      ...this.rescue.medics.map(m => seen(this.helper(m.id, 'medic'), m.body, true, m.act)),
+    ];
+  }
+
   private snapshot(p: Player): Snapshot {
-    const add: Look[] = [], del: number[] = [], poses: Pose[] = [], there = new Set<number>();
-    const visit = (look: Look, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, everyTick: boolean, act?: number, see = SEE) => {
-      const known = p.sees.has(look.id), d = Math.hypot(b.x - p.body.x, b.z - p.body.z);
-      if (d > (known ? see + UNSEE - SEE : see)) return;
-      there.add(look.id);
-      if (!known) { add.push(look); p.sees.add(look.id); }
-      if (!known || everyTick || (this.tick + look.id) % 2 == 0) poses.push(pose(look.id, b, act));
+    const add: Look[] = [], del: number[] = [], poses: Pose[] = [], there = new Set<number>(), { x, z } = p.body;
+    const inSight = (o: Seen) => { const d = (o.x - x) ** 2 + (o.z - z) ** 2, known = p.sees.has(o.look.id); return d > (known ? o.unsee : o.see) ? -1 : known ? d * STAY : d; };
+    const show = (o: Seen) => {
+      const known = p.sees.has(o.look.id);
+      there.add(o.look.id);
+      if (!known) { add.push(o.look); p.sees.add(o.look.id); }
+      if (!known || o.now) poses.push(o.pose);
     };
-    for (const o of this.players.values()) if (o != p) visit(o.look, o.body, true, o.f.down ? ACT.down : MOVES[o.f.move]?.act);
-    for (const c of this.crowd) visit(c.look, c.body, false);
-    for (const c of this.circle.people) visit(c.look, c.body, false, c.act);
-    for (const c of this.fleet.riders) visit(this.lookOf(c), c.body, true, c.act);
-    for (const c of this.rescue.cars) visit(this.helper(c.id, 'ambulance'), c, true, c.act, HEAR_SIREN);
-    for (const m of this.rescue.medics) visit(this.helper(m.id, 'medic'), m.body, true, m.act);
+    let near = this.actors.filter(o => o.look != p.look && inSight(o) >= 0);
+    if (near.length > p.most) near = near.map(o => [inSight(o), o] as const).sort((a, b) => a[0] - b[0]).slice(0, p.most).map(([, o]) => o);
+    near.forEach(show);
+    for (const o of this.extras) if (inSight(o) >= 0) show(o);
     for (const id of p.sees) if (!there.has(id)) { p.sees.delete(id); del.push(id); }
     const b = p.body, r = p.order?.rider.body;
     const help = p.f.down ? this.rescue.distance(b) : -1;

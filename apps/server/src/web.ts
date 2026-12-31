@@ -4,6 +4,7 @@ import express, { type Application, type Request, type RequestHandler } from 'ex
 import { feedbackRoutes } from './feedback/web.ts';
 import type { Store } from './feedback/store.ts';
 import { relayed } from './secure.ts';
+import { MAX_PLAYERS } from './limits.ts';
 import { report, type PlayerRow } from './systems/meter.ts';
 import type { Report } from './systems/voice.ts';
 import { adminDoor } from './admin.ts';
@@ -24,7 +25,7 @@ export function web(app: Application, players: () => PlayerRow[], reports: () =>
   adminDoor(app, isLocal, here('./login.html'));
   startHistory(players);
   app.get('/inspector', (_q, s) => s.sendFile(here('./inspector.html')));
-  app.get('/inspector/data', (q, s) => { s.json({ ...report(players()), reports: reports(), local: isLocal(q), history: history(Number(q.query.after) || 0) }); });
+  app.get('/inspector/data', (q, s) => { s.json({ ...report(players()), reports: reports(), local: isLocal(q), most: MAX_PLAYERS, history: history(Number(q.query.after) || 0) }); });
   const kept = new Map<string, { at: number; d: Digest | null }>(); // reading a whole day takes a moment: at most every 20 s
   app.get('/inspector/logs', async (q, s) => {
     const day = typeof q.query.day == 'string' && DAY.test(q.query.day) ? q.query.day : undefined, k = day ?? '', old = kept.get(k);

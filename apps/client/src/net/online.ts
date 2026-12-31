@@ -176,7 +176,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     voice, muted,
     friends,
     /** Players in sight, the nearest first. */
-    near() { return [...others].filter(([, o]) => o.look.kind == 'player').map(([id, o]) => ({ id, name: o.look.name!, distance: Math.hypot(o.c.x - h.me.x, o.c.z - h.me.z) * 2 })).sort((a, b) => a.distance - b.distance); },
+    near,
     report(kind: 'p' | 'l', m: PerfReport | LoadReport) { if (!down && !gone) room.send(kind, m); },
     /** Tap: one of the quick moves, never the same twice. Hold: the big one. */
     press(b: HitButton) { clearTimeout(holding); pressed = b; holding = setTimeout(() => { pressed = null; kick(BUTTONS[b].hold); }, HOLD_FOR_BIG * 1000); },
@@ -198,6 +198,8 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     room,
   };
 
+  function near() { return [...others].filter(([, o]) => o.look.kind == 'player').map(([id, o]) => ({ id, name: o.look.name!, distance: Math.hypot(o.c.x - h.me.x, o.c.z - h.me.z) * 2 })).sort((a, b) => a.distance - b.distance); }
+
   /** Every other player on the campus, the nearest first. Those in sight are where you see them. */
   function friends() {
     if (online < 2) return [];
@@ -208,7 +210,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
   }
 
   function names() {
-    const n = [...others.values()].filter(o => o.look.kind == 'player').map(o => `${o.look.name} (${Math.round(Math.hypot(o.c.x - cur.x, o.c.z - cur.z) * 2)} m)`);
-    return n.length ? `Near you: ${n.join(', ')}` : online > 1 ? (friends()[0] ? `${friends()[0].name} is ${friends()[0].distance} m away. Tap the map to meet.` : 'Nobody near you.') : 'Open this address on another phone.';
+    const n = near(), first = n.slice(0, 3).map(o => `${o.name} (${Math.round(o.distance)} m)`).join(', ');
+    return n.length ? `Near you: ${first}${n.length > 3 ? ` and ${n.length - 3} more` : ''}` : online > 1 ? (friends()[0] ? `${friends()[0].name} is ${friends()[0].distance} m away. Tap the map to meet.` : 'Nobody near you.') : 'Open this address on another phone.';
   }
 }
