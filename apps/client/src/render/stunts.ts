@@ -1,8 +1,9 @@
 import { ACT, BAT, MOVES } from '@pole/shared';
+import { BACK, HIPS, LYING } from './down.ts';
 
 /** Acrobatics, drawn on top of the ordinary animation. The body turns around the hips, not the feet. */
-interface Body { move?: { act: number; t: number; time: number; hit: number } | null; fly?: { t: number; time: number; high: number; turns: number; twist: number } | null; win?: number; bd: any; act?: number } // any: a Three.js group
-const HIPS = 1.75, TAU = Math.PI * 2;
+interface Body { move?: { act: number; t: number; time: number; hit: number } | null; fly?: { t: number; time: number; high: number; turns: number; twist: number; out?: boolean } | null; win?: number; bd: any; act?: number; landed?: boolean } // any: a Three.js group
+const TAU = Math.PI * 2;
 const ease = (k: number) => (k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k)), arc = (k: number) => Math.max(0, Math.sin(Math.PI * Math.min(1, k)));
 
 export function startKick(c: Body, act: number) { const m = [...MOVES, BAT].find(m => m.act == act); if (m) c.move = { act, t: 0, time: m.time, hit: m.hit }; }
@@ -10,7 +11,7 @@ export function startKick(c: Body, act: number) { const m = [...MOVES, BAT].find
 export function startFlight(c: Body, move: number, out: boolean) {
   const act = MOVES[move]?.act, big = MOVES[move]?.damage == 2;
   c.move = null;
-  c.fly = out ? { t: 0, time: 1.15, high: 4.2, turns: 3, twist: 1 } : big ? { t: 0, time: 0.9, high: 2.4, turns: 2, twist: 0 } : act == ACT.upper ? { t: 0, time: 0.8, high: 2.8, turns: 1, twist: 0 } // straight up
+  c.fly = out ? { t: 0, time: 1.15, high: 4.2, turns: 2, twist: 1, out: true } : big ? { t: 0, time: 0.9, high: 2.4, turns: 2, twist: 0 } : act == ACT.upper ? { t: 0, time: 0.8, high: 2.8, turns: 1, twist: 0 } // straight up
     : act == ACT.mill ? { t: 0, time: 0.8, high: 0.5, turns: 0, twist: 3 } // like a spinning top
     : act == ACT.drop ? { t: 0, time: 0.75, high: 1.3, turns: 1, twist: 0 }
     : { t: 0, time: 0.55, high: 0.7, turns: 0, twist: act == ACT.flurry ? 2 : 1 };
@@ -22,12 +23,13 @@ export function stunt(c: Body, p: Float32Array, dt: number): boolean {
   const f = c.fly, m = c.move;
   if (f) {
     f.t += dt;
-    if (f.t >= f.time) { c.fly = null; return false; }
+    if (f.t >= f.time) { c.fly = null; c.landed = f.out; return false; }
     // arms and legs in all directions
     const w = f.t * 26;
     p.fill(0);
     p[0] = -1.6 + Math.sin(w); p[2] = -1.6 + Math.sin(w + 2); p[1] = p[3] = -0.4; p[13] = 1.1;
     p[4] = -0.5 + Math.sin(w + 1) * 0.7; p[6] = -0.5 + Math.sin(w + 4) * 0.7; p[5] = p[7] = 0.7; p[10] = Math.sin(w) * 0.5;
+    if (f.out) { p[12] = BACK; p[11] = LYING - HIPS; } // lands on the back, see whirl()
     return true;
   }
   if (m) {
@@ -55,7 +57,7 @@ export function stunt(c: Body, p: Float32Array, dt: number): boolean {
 export function whirl(c: Body) {
   const f = c.fly, m = c.move, b = c.bd;
   let x = 0, y = 0, z = 0, up = 0, roll = 0;
-  if (f) { const k = f.t / f.time; up = arc(k) * f.high; x = -f.turns * TAU * ease(k); y = f.twist * TAU * ease(k); }
+  if (f) { const k = f.t / f.time; up = arc(k) * f.high; x = -f.turns * TAU * ease(k); if (f.out) { x += BACK * ease(k); up += (LYING - HIPS) * ease(k); } y = f.twist * TAU * ease(k); }
   else if (m) {
     const k = m.t / m.time, a = ease(m.t / m.hit), end = 1 - ease((m.t - m.hit) / (m.time - m.hit));
     up = arc(k);

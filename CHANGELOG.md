@@ -9,11 +9,14 @@
 - Two dogs live on the campus: a light shepherd between the residences and the ring road, and a small nervous one on the square. Mostly they are friendly: they follow you, bow, run circles around you. Now and then one growls, barks and runs after you: walk away in time, or it bites. Then it goes to do something else. Alone and online.
 
 ### Changed
+- The two medics are a man and a woman in white tunics with a green cross; one carries a first aid case. They kneel at the chest and the head, and stay a moment while the person sits up, a hand on the head, and stands.
+- Whoever is knocked out lands on their back with a thud, breathes, and moves under the hands of the medic.
 - Only real players have a name above their head. The students moved by the computer have none; in the Loup-Garou circle they get a number while you play.
 - Fewer students moved by the computer: 14 instead of 30 on the campus, 6 instead of 8 in the circle.
 - Sonex riders come by now and then instead of all the time, and never two together. Two people who order side by side get two riders who keep their distance.
 
 ### Fixed
+- Whoever is knocked out lies on the ground, along its slope, and no longer half under it.
 - Joining again with the same ticket no longer protects a player or gives them another meal.
 - Campus bikes come back to their stands on a full campus too, after 5 minutes. Whoever only sits on one for a minute and a half gets off.
 - A group cannot close a narrow passage, and nobody hangs in the air when their phone goes quiet. Whoever is knocked out on a wall falls to the ground.
