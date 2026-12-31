@@ -10,7 +10,7 @@ def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i,flush=True);ok or bad.append(n)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT/'apps'/'client'/'dist'));threading.Thread(target=srv.serve_forever,daemon=True).start()
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=(os.environ.get('CLIENT_DIR') or str(ROOT/'apps'/'client'/'dist'))));threading.Thread(target=srv.serve_forever,daemon=True).start()
 # counts the noises that start, and every graphics program that did not link: the game itself does not look, to start faster
 SPY="""(()=>{window.noises=0;const b=BaseAudioContext.prototype,f=b.createBufferSource;b.createBufferSource=function(){noises++;return f.call(this)};
 window.broken=[];for(const C of[WebGLRenderingContext,WebGL2RenderingContext]){const l=C.prototype.linkProgram;C.prototype.linkProgram=function(p){l.call(this,p);if(!this.getProgramParameter(p,this.LINK_STATUS)){broken.push(this.getProgramInfoLog(p)+this.getAttachedShaders(p).map(s=>this.getShaderInfoLog(s)).join(' '))}}}})()"""

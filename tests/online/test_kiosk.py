@@ -6,6 +6,7 @@ GPU=1 uses the real graphics chip on Windows and Macs, much faster.
 import os,sys,pathlib,shutil,subprocess,tempfile,time,urllib.request
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[2];PORT=2613;URL=f'http://localhost:{PORT}/?q=low';OUT=(sys.argv[1:] or [None])[0];DATA=tempfile.mkdtemp(prefix='pole-kiosk-');bad=[]
+sys.stdout.reconfigure(encoding='utf-8') # Windows: the food is an emoji
 def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i,flush=True);ok or bad.append(n)
 # the first player starts 3.2 to the west of this place, at the counter, the second one on it, too far to buy

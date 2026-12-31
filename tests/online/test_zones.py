@@ -10,7 +10,7 @@ def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i,flush=True);ok or bad.append(n)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT/'apps'/'client'/'dist'));threading.Thread(target=srv.serve_forever,daemon=True).start()
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=(os.environ.get('CLIENT_DIR') or str(ROOT/'apps'/'client'/'dist'))));threading.Thread(target=srv.serve_forever,daemon=True).start()
 # a pretend building in the middle of the square: a model with a picture, and five copies of it
 ADD="""()=>{window.loads=0;game.zones.add({name:'test',x:-20,z:-60,load:async()=>{loads++;return({T,group,part,merge,bx,tex})=>{
 const m=new T.MeshLambertMaterial({vertexColors:true,map:tex(256,256,g=>{g.fillStyle='#fff';g.fillRect(0,0,256,256)})});group.add(new T.Mesh(merge([part(bx(2,3,2),'#ff0000',0,1.5,0)]),m));
