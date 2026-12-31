@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- The campus can be heard: steps that sound different on stone, grass, road and floors, wind, birds by day and crickets at night. Made by the page, nothing more to download. It can be switched off in the pause menu.
+- Trees, palms, grass and flags move in the wind, unless the phone asks for less movement.
 - Light that changes with the hour: warm mornings, orange evenings with long shadows, blue nights. Bright walls and paving keep their detail instead of turning plain white.
 - The kiosk next to the Library is open, alone and online. Senkouchi stands behind the counter and sells garantita and pizza carré. Eating gives energy back, and everybody sees what you eat.
 - Six wooden benches with metal frames on the central square: three on each side of the palm trees, facing each other. Three people fit on each. Stand next to one and press Sit, alone and online.

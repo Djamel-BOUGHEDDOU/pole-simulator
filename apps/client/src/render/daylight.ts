@@ -25,8 +25,8 @@ type Hour = [number, number, number, number, number, number];
 const HOURS: Hour[] = [
   [0, 0x8fa8ff, 0.3, 0x6276b2, 0x343850, 0.42],
   [350, 0x8fa8ff, 0.3, 0x6276b2, 0x343850, 0.42],
-  [430, 0xffae7a, 0.9, 0xc3b8cf, 0x8f7e6e, 0.6],
-  [540, 0xffe6c2, 1.4, 0xc9dcf5, 0xc4b59c, 0.6],
+  [420, 0xffb98c, 0.9, 0xc3bcd2, 0x94867a, 0.58],
+  [490, 0xffe2c0, 1.3, 0xc9dcf5, 0xc4b59c, 0.6],
   [780, 0xfff1da, 1.5, 0xcfe1f7, 0xc9bda8, 0.61],
   [1010, 0xffdfb4, 1.4, 0xcbd8ee, 0xc4b196, 0.6],
   [1115, 0xffae78, 1.15, 0xc4b8cc, 0x94806f, 0.62],
