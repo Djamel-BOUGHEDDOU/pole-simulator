@@ -106,6 +106,7 @@ python tests/online/test_feedback.py          # ideas and bugs, from the game to
 python tests/online/test_bike.py              # campus bikes of two players, needs pnpm build
 python tests/online/test_benches.py            # sitting on the benches, online and alone, needs pnpm build
 python tests/online/test_kiosk.py              # buying food at the kiosk, online and alone, needs pnpm build
+python tests/online/test_walls.py              # low walls and people in the way, online and alone, needs pnpm build
 python tests/online/test_friends.py           # friends on the map, needs pnpm build
 python tests/online/test_admin.py             # admin panel: password, charts, logs, needs pnpm build
 python tests/online/test_update.py            # a new version while people play, and a crash, needs pnpm build

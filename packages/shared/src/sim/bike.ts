@@ -1,3 +1,4 @@
+import type { Standing } from './crowding.ts';
 import type { Door } from './rooms.ts';
 import { BODY, GRAVITY, STEP, turn, walk, type Intent, type Walker } from './walk.ts';
 import type { World } from './world.ts';
@@ -63,7 +64,7 @@ function pedal(w: World, c: Rider, i: Intent): void {
 }
 
 /** One step of a player, on foot or on a bike. Server and phones both use exactly this. */
-export const travel = (w: World, c: Rider, i: Intent): void => c.bike < 0 ? walk(w, c, i) : pedal(w, c, i);
+export const travel = (w: World, c: Rider, i: Intent, others?: Iterable<Standing>): void => c.bike < 0 ? walk(w, c, i, others) : pedal(w, c, i);
 
 /** The campus bikes. Lives on the server. */
 export function createBikes(w: World, stands: readonly Stand[]) {

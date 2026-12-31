@@ -68,6 +68,8 @@ export class CampusRoom extends Room {
   private tick = 0;
   private clockMin = START_CLOCK;
   private rand = seeded(20261230);
+  /** Players on their feet, who others walk around. */
+  private standing: Rider[] = [];
   private actors: Seen[] = [];
   private extras: Seen[] = [];
   private quiet = 0;
@@ -266,6 +268,7 @@ export class CampusRoom extends Room {
     this.clockMin = (this.clockMin + STEP * MINUTES_PER_SECOND) % 1440;
     if (this.tick % SAVE_EVERY == 0) this.save();
     if (!this.players.size) return; // nobody to show the world to
+    this.standing = [...this.players].filter(([key, p]) => !p.f.down && p.bench < 0 && p.body.bike < 0 && !this.circle.has(key)).map(([, p]) => p.body);
     measure('Players walk', () => { for (const [key, p] of this.players) {
       if (this.circle.has(key) || p.f.down || p.bench >= 0 || leaping(p.f)) this.sit(p); else this.move(p);
       recover(world, p);
@@ -349,7 +352,7 @@ export class CampusRoom extends Room {
     // one input per tick; when some are waiting after a hiccup, use the saved credit to catch up
     for (let n = p.queue.length > 2 ? 2 : 1; n > 0 && p.credit >= 1 && p.queue.length; n--) {
       const [seq, a, l, j] = p.queue.shift()!;
-      travel(world, p.body, { a: a / 1000, l: l / 100, j: j == 1 });
+      travel(world, p.body, { a: a / 1000, l: l / 100, j: j == 1 }, this.standing);
       p.ack = seq;
       p.credit--;
       p.idle = 0;

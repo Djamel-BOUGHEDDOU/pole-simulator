@@ -12,6 +12,8 @@
 - Laptops: the mouse looks around without holding a button, left click punches, right click kicks. Every key can be changed, French keyboards show ZQSD, and the first screen shows the keys.
 
 ### Changed
+- Online, players no longer walk through each other: you step around whoever stands in the way. Nobody can be pushed, and nobody can block a door.
+- The low walls between the schools can be jumped over online too, and you can stand on them.
 - Each building has its own folder in `places/`, so many people can build at the same time. Licence, contributor guide and agent rules.
 - "Play online" is a real button now. The ambulance is less than half as loud. Both asked by players.
 
@@ -82,9 +84,9 @@ First version online for everybody, at polesimulator.online.
 - A muted player can still hear you.
 - Usernames are not checked for insults.
 - Loup-Garou: the animator's voice depends on the French voice installed on the phone, and has not been heard on a real phone yet.
-- No fights in the Loup-Garou circle, and students and guards cannot be kicked online. The ambulance drives through people and does not follow traffic rules.
+- No fights in the Loup-Garou circle, and students and guards cannot be kicked online, and you still walk through them. The ambulance drives through people and does not follow traffic rules.
 - Somebody knocked out in a place without a way in is helped anyway after 25 s.
-- Online has no missions, skateboard, bike or residence rules yet, and people walk through each other.
+- Online has no missions, skateboard, bike or residence rules yet.
 - Online was tested with two browsers on one computer, also through the public address, not yet with two phones on mobile data.
 - The server is in Finland: from Algiers the ping was about 120 to 180 ms.
 - Not yet confirmed on a real phone.

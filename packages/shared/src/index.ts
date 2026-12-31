@@ -2,6 +2,7 @@ export * from './sim/geom.ts';
 export * from './sim/rng.ts';
 export * from './sim/world.ts';
 export * from './sim/rooms.ts';
+export * from './sim/crowding.ts';
 export * from './sim/walk.ts';
 export * from './sim/bike.ts';
 export * from './sim/benches.ts';

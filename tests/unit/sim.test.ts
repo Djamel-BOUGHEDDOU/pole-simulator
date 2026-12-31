@@ -20,11 +20,11 @@ test('nobody runs through the wall of a residence', () => {
   for (const f of campus.f.filter((f: number[]) => f[0] == 1)) {
     const [, ax, az, bx, bz] = f, L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L, mx = (ax + bx) / 2, mz = (az + bz) / 2;
     if (L < 1.5) continue;
-    for (const e of [-1, 1]) {
+    for (const e of [-1, 1]) for (const jump of [0, 3, 6]) {
       const c = at(mx + nx * e, mz + nz * e);
       w.bump(c, 0.6);
       const s0 = Math.sign((c.x - mx) * nx + (c.z - mz) * nz);
-      for (let i = 0; i < 12; i++) walk(w, c, { a: Math.atan2(-nx * e, -nz * e), l: 1, j: i == 3 });
+      for (let i = 0; i < 12; i++) walk(w, c, { a: Math.atan2(-nx * e, -nz * e), l: 1, j: i == jump });
       const along = Math.abs((c.x - mx) * nz - (c.z - mz) * nx), s1 = Math.sign((c.x - mx) * nx + (c.z - mz) * nz);
       if (along < L / 2) { runs++; expect(s1, `wall ${f}`).toBe(s0); }
     }
