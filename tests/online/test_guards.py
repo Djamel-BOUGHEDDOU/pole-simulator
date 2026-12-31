@@ -6,7 +6,7 @@ GPU=1 uses the real graphics chip on Windows and Mac, much faster.
 """
 import json,os,sys,pathlib,shutil,subprocess,tempfile,time,urllib.request
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[2];ARGS=sys.argv[1:];PARTS=[a for a in ARGS if a in('online','alone')] or ['online','alone'];PORT=2614+('online' not in PARTS);URL=f'http://localhost:{PORT}/?q=low';OUT=([a for a in ARGS if a not in PARTS] or [None])[0];DATA=tempfile.mkdtemp(prefix='pole-guards-');bad=[]
+ROOT=pathlib.Path(__file__).resolve().parents[2];ARGS=sys.argv[1:];PARTS=[a for a in ARGS if a in('online','alone')] or ['online','alone'];PORT=2640+('online' not in PARTS);URL=f'http://localhost:{PORT}/?q=low';OUT=([a for a in ARGS if a not in PARTS] or [None])[0];DATA=tempfile.mkdtemp(prefix='pole-guards-');bad=[]
 def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i,flush=True);ok or bad.append(n)
 # in front of the gate of Mahelma 4, for girls. The gate is at -76.6,152.7 and looks east
