@@ -6,6 +6,7 @@
 - A green light, a hopping arrow and a sign in front of every main door: this building can be entered, and it waits for somebody to build the inside. Red on the grounds of a residence where you do not live. The Enter button glows when the door opens for you.
 
 - Loup-Garou with more cards: Voyante, Sorcière, Cupidon and Ancien join the Loups, the Chasseur, the Salvateur and the villagers. The first player who sits down chooses how many people play, from 5 to 12, how many wolves, and which cards. The circle grows and shrinks, and grows by itself when more friends sit down.
+- Four tables with stools near the Loup-Garou circle, to play games together. Whoever sits down first chooses the game and how many people play, the computer takes the free seats, and a friend who loses the connection finds their seat again. The first game is Domino, for 2 to 4 people, first to 50 points.
 
 ### Changed
 - Only real players have a name above their head. The students moved by the computer have none; in the Loup-Garou circle they get a number while you play.

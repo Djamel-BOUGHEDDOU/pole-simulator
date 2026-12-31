@@ -18,3 +18,4 @@ Things the game shows, or leaves out, without proof.
 - **Insides of all buildings.** Nothing is known about them. Every door leads to the same made-up hall, and the banner in it says so.
 - **Benches on the central square.** Made up for the game. The shape follows a picture of a park bench chosen by a contributor, not a photo of the campus.
 - **Kiosk and its seller.** Made up for the game. The food is drawn by hand after a picture, the picture itself is not in the game.
+- **Tables with stools near the Loup-Garou circle.** Made up for the game, four of them, on flat free ground. There is no photo and nobody said that they exist.
