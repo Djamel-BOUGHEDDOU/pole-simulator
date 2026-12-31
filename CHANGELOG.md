@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.6.0, 31 December 2026
+
+The first version with work from the community: bikes, benches, kiosk, guards, light and sound are by mohammed-el-amine-kichah.
+
 ### Added
 - Contributors: the owner can give somebody an account that reads what players ask for, and nothing else of the admin panel. They get a temporary password and choose their own.
 - The campus can be heard: steps that sound different on stone, grass, road and floors, wind, birds by day and crickets at night. Made by the page, nothing more to download. It can be switched off in the pause menu.
