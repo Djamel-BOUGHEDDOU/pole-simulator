@@ -1,7 +1,7 @@
 import { createVoice } from './voice.ts';
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
-import HOUSES from '@pole/map/doors.json';
+import { HOUSES } from '../places.ts';
 import { worldData } from '@pole/map';
 import { onMap, inRoom, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
@@ -61,7 +61,7 @@ export function seatKept(): Who | null {
 
 export async function netPlay(who: Who, h: Hooks) {
   const [{ Client }, { default: solids }] = await Promise.all([import('@colyseus/sdk'), import('@pole/map/solids.json')]);
-  const w = createWorld(worldData(CAMPUS, TOWN.h, solids));
+  const w = createWorld(worldData(CAMPUS, TOWN.h, solids), HOUSES);
   const client = new Client(`${location.protocol == 'https:' ? 'wss' : 'ws'}://${import.meta.env.DEV ? location.hostname + ':' + PORT : location.host}`);
   const join: JoinOptions = { v: PROTOCOL_VERSION, name: who.name, g: who.g, sch: who.sch, hj: who.hj ? 1 : 0, av: who.av };
   let room!: Awaited<ReturnType<typeof enter>>, welcome!: Welcome;

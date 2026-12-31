@@ -1,4 +1,4 @@
-import { inRoom, keepInRoom } from './rooms.ts';
+import { inRoom, keepInRoom, type Door } from './rooms.ts';
 import { clamp, crosses, edge, inP, type Pt, type Seg } from './geom.ts';
 
 /** Height grid: v holds centimetres (already scaled to game units x 100). */
@@ -52,7 +52,7 @@ export interface World {
   residenceAt(x: number, z: number): Residence | undefined;
 }
 
-export function createWorld(m: { ground: Grid; around: Grid; graph: GraphNode[]; residences: Residence[]; solids: Solid[] }): World {
+export function createWorld(m: { ground: Grid; around: Grid; graph: GraphNode[]; residences: Residence[]; solids: Solid[] }, doors: readonly Door[] = []): World {
   const { ground: g, around, graph } = m, X1 = g.x + (g.nx - 1) * g.c, Z1 = g.z + (g.nz - 1) * g.c;
   const cells = new Map<string, Solid[]>();
   for (const o of m.solids)
@@ -65,7 +65,7 @@ export function createWorld(m: { ground: Grid; around: Grid; graph: GraphNode[];
   return {
     graph, near,
     height: (x, z) => inRoom(z) ? 0 : sampleHeight(x > g.x && x < X1 && z > g.z && z < Z1 ? g : around, x, z),
-    bump: (c, r) => inRoom(c.z) ? keepInRoom(c, r) : pushOut(c, r, near(c.x, c.z)),
+    bump: (c, r) => inRoom(c.z) ? keepInRoom(c, r, doors) : pushOut(c, r, near(c.x, c.z)),
     blocked: (x0, z0, x1, z1) => near(x0, z0).some(o => o.seg && crosses(o.seg, x0, z0, x1, z1)),
     nearest(x, z) {
       let b = 0, bd = 1e9;

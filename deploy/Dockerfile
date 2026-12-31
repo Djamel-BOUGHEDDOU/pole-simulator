@@ -5,6 +5,7 @@ RUN npm install -g pnpm@12.31.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 COPY packages packages
 COPY apps apps
+COPY places places
 
 FROM base AS client
 COPY assets assets

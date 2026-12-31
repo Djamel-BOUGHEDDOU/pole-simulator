@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
-import HOUSES from '@pole/map/doors.json';
+import { DOOR_OF, HOUSES, INSIDES, OUTSIDES } from './places.ts';
 import { createRooms } from './render/room.ts';
 import { decodeGrid } from '@pole/map';
 import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, WOLF_BOTS, HIT_WORDS, OUT_WORDS } from '@pole/content';
-import { ACT, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight, INDOOR, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
+import { ACT, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
 import { netPlay, seatKept } from './net/online.ts';
 import { LOGO, createPhone } from './ui/phone.ts';
 import { createPerf } from './ui/perf.ts';
@@ -231,57 +231,17 @@ const bake=g=>{g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrix
 const phong=(c,s=60,p=0x59636b)=>new T.MeshPhongMaterial({color:c,shininess:s,specular:p,side:T.DoubleSide});
 const curtain=(w,h,nx,ny,dk='#1c2a3a')=>{const m=new T.MeshPhongMaterial({shininess:95,specular:0x8fa6b8,side:T.DoubleSide,map:tex(256,256,g=>{const q=g.createLinearGradient(0,0,60,256);q.addColorStop(0,'#5f97d6');q.addColorStop(.45,'#a9c8e4');q.addColorStop(.62,'#6f93b8');q.addColorStop(1,'#33506e');g.fillStyle=q;g.fillRect(0,0,256,256);g.fillStyle='#ffffff26';for(let i=0;i<7;i++){g.beginPath();g.ellipse(R()*256,R()*150,30+R()*50,9+R()*12,0,0,7);g.fill()}g.fillStyle=dk;for(let i=0;i<=nx;i++)g.fillRect(i*256/nx-2,0,4,256);for(let i=0;i<=ny;i++)g.fillRect(0,i*256/ny-2,256,4)})});return m};
 const sign=(ar,en,w,h)=>new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({emissive:0x554a2c,emissiveIntensity:.5,map:tex(1024,Math.round(1024*h/w),(g,W,Q)=>{g.fillStyle='#151b33';g.fillRect(0,0,W,Q);g.fillStyle='#e6d6a2';g.textAlign='center';g.textBaseline='middle';g.font=`900 ${Q*.36}px Nunito,Arial`;g.fillText(ar,W/2,Q*.32,W*.93);g.font=`900 ${Q*.27}px Nunito,Arial`;g.fillText(en,W/2,Q*.73,W*.93)})}));
-const SCHOOLN={ai:['المدرسة الوطنية العليا للذكاء الاصطناعي','National Higher School of Artificial Intelligence'],math:['المدرسة الوطنية العليا للرياضيات','National Higher School of Mathematics'],cyber:['المدرسة الوطنية العليا للأمن السيبراني','National School of Cybersecurity'],nano:['المدرسة الوطنية العليا لعلم النانو وتكنولوجيا النانو','National Higher School of Nanoscience and Nanotechnology'],auto:['المدرسة الوطنية العليا لتكنولوجيا الأنظمة المستقلة','National Higher School of Autonomous Systems Technology']};
+
 const TAN='#d0994f',CREAM='#ddd4c6',GREY='#8d909c',NAVY='#565e78';
 const flagM=new T.MeshLambertMaterial({side:T.DoubleSide,map:tex(192,128,g=>{g.fillStyle='#1b6b3a';g.fillRect(0,0,96,128);g.fillStyle='#f6f6f2';g.fillRect(96,0,96,128);g.fillStyle='#c8202f';g.beginPath();g.arc(96,64,32,0,7);g.fill();g.save();g.beginPath();g.arc(104,64,26,0,7);g.clip();g.fillStyle='#1b6b3a';g.fillRect(0,0,96,128);g.fillStyle='#f6f6f2';g.fillRect(96,0,96,128);g.restore();g.fillStyle='#c8202f';g.beginPath();for(let i=0;i<10;i++){const a=Math.PI+i*Math.PI/5,q=i%2?5.5:14;g.lineTo(110+Math.cos(a)*q,64+Math.sin(a)*q)}g.fill()})});
-// entrances. g: local group, +z points outside
-function portal(d,g,b){const h=b.h;
- if(SCHOOLN[d.id]){ // glass hall, grey frame, navy sign with gold letters
-  for(const e of[-1,1]){box(1,h+.4,1.3,CREAM,e*6.6,h/2,.5,g);box(.25,h+.2,.3,'#f1eee8',e*5.95,h/2,1.05,g,0)}box(14.2,1.9,1.5,TAN,0,h+.2,.5,g);
-  const c=new T.Mesh(new T.PlaneGeometry(11.8,h-1.2),curtain(1,1,9,6));c.position.set(0,(h-1.2)/2,.75);g.add(c);
-  for(const e of[-1,1])box(1.5,h*.66,.7,GREY,e*4.1,h*.33,1,g);box(9.7,1.5,.7,GREY,0,h*.66,1,g);
-  const i=new T.Mesh(new T.PlaneGeometry(6.8,h*.6),curtain(1,1,6,4));i.position.set(0,h*.3,.95);g.add(i);box(2.6,2.5,.25,'#1a2230',0,1.25,1.05,g);for(const e of[-.62,.62])box(1.1,2.2,.1,'#5b7f9e',e,1.2,1.2,g,0);
-  const n=sign(...SCHOOLN[d.id],10.6,1.75);n.position.set(0,h+.2,1.32);g.add(n);box(11,2.05,.3,'#151b33',0,h+.2,1.12,g,0);for(const e of[-1,1]){const o=new T.Mesh(sph(.2),mat('#fbfaf4'));o.position.set(e*4.1,2.7,1.6);g.add(o)}box(13,.3,3,'#cfc6b6',0,-.02,2,g);if(d.id=='auto'||d.id=='cyber'){box(.12,5.4,.12,'#dfe2e6',0,h+3.6,-.2,g);const f=new T.Mesh(new T.PlaneGeometry(2.7,1.8),flagM);f.position.set(1.4,h+5.3,-.2);g.add(f)}return 3.6}
- if(d.id=='dorm'){const k=b.p.length<9&&0||1; // triple portal, steps, two striped towers
-  for(const e of[-1,1]){const x=e*9.4;box(6.4,18,5,'#e6dfd0',x,8,-1.2,g);for(let i=0;i<6;i++)box(6.7,1.35,5.3,NAVY,x,2.6+i*2.75,-1.2,g);box(6.7,1.7,5.3,NAVY,x,17.2,-1.2,g);for(let i=0;i<5;i++)for(const q of[-1.6,1.6])box(.7,.75,.1,'#1d2430',x+q,4.1+i*2.75,1.42,g,0)}
-  for(const x of[-6,-2.3,2.3,6])box(x==6||x==-6?1.4:1.1,7.4,2.6,NAVY,x,3.5,.2,g);box(13.4,1.9,2.9,NAVY,0,7.9,.2,g);box(13.8,.3,3.2,'#6b738c',0,8.95,.2,g);for(let i=0;i<11;i++)box(.42,.42,.1,'#d8a22e',-5.6+i*1.12,8,1.68,g,0);
-  for(const x of[-4.1,0,4.1]){box(x?2.5:3.6,6.4,.2,'#e9e0c8',x,3.7,-1,g,0);box(x?.7:.9,6.4,.12,'#c98f2a',x,3.7,-.86,g,0);for(let i=0;i<3;i++)for(const q of[-.8,.8])box(.55,.9,.1,'#27313f',x+q*(x?1:1.4),2+i*2,-.84,g,0)}
-  for(let i=0;i<6;i++)box(4,.2,.42,i%2?'#d9b49a':'#cda58a',0,.95-i*.18,1.7+i*.42,g);for(const e of[-1,1])box(.5,1.5,2.9,NAVY,e*2.3,.45,2.9,g);
-  const l=label('معالمة '+d.n.slice(8)+' · '+d.n,'#565e78',7,1.1);l.position.set(0,6.4,1.6);g.add(l);return 5.6}
- if(d.id=='lib'){for(const e of[-1,1])box(1.1,4.6,2.2,'#e3d3a0',e*2.7,2.2,1,g);box(6.5,.4,2.3,'#e3d3a0',0,4.7,1,g);const c=new T.Mesh(new T.PlaneGeometry(4.4,3.4),curtain(1,1,4,3));c.position.set(0,1.7,.8);g.add(c);const n=sign('المكتبة الرئيسية','Main Library',5.6,1.05);n.position.set(0,4,1.75);g.add(n);return 4}
- if(d.id=='aud'){box(5.4,3.6,3,'#c99a72',0,1.7,.4,g);box(4,2.6,.2,'#1f2a38',0,1.3,1.95,g);const n=sign('قاعة المحاضرات','Auditorium',4.8,.8);n.position.set(0,3.05,1.96);g.add(n);return 4}
- const c=d.id=='resto'?'#b8683f':'#6b7286';box(4.8,3.3,.5,'#e6dfd0',0,1.6,.15,g);const w=new T.Mesh(new T.PlaneGeometry(3.6,2.6),curtain(1,1,4,2));w.position.set(0,1.3,.45);g.add(w);box(5.6,.28,1.5,c,0,3.4,.7,g);const l=label(d.n,c,5.4,1);l.position.set(0,4.3,.42);g.add(l);return 2.2}
-// Library: metal shell, glass wall inside the crescent, roof climbing to the north horn
-{const b=CAMPUS.b.find(b=>b.k=='lib'),p=b.p,tip=[(-57.1-54.5)/2,(-80.4-59.2)/2],ax=(()=>{const x=-(80.4-59.2),z=-(57.1-54.5),l=Math.hypot(x,z);return[x/l,z/l]})(),far=Math.max(...p.map(a=>(a[0]-tip[0])*ax[0]+(a[1]-tip[1])*ax[1])),top=(x,z)=>b.y+3.4+13.6*clamp(((x-tip[0])*ax[0]+(z-tip[1])*ax[1])/far,0,1),P=[],U=[],Q=[],V=[],O=[],E=[],n=p.length,in0=b.n0;let u=0,s=0;p.forEach((a,i)=>{const c=p[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]),gl=i>=in0,ya=top(a[0],a[1]),yc=top(c[0],c[1]),y0=b.y-1,A=gl?P:Q,B=gl?U:V,o=gl?u:s,w=o+L/(gl?7:14);A.push(a[0],y0,a[1],c[0],y0,c[1],c[0],yc,c[1],a[0],y0,a[1],c[0],yc,c[1],a[0],ya,a[1]);const v=y=>(y-y0)/(gl?9:14);B.push(o,0,w,0,w,v(yc),o,0,w,v(yc),o,v(ya));if(gl)u=w;else s=w;E.push([a[0],ya,a[1],c[0],yc,c[1]])});
- for(const t of T.ShapeUtils.triangulateShape(p.map(a=>new T.Vector2(a[0],a[1])),[]))for(const i of t)O.push(p[i][0],top(p[i][0],p[i][1])+.05,p[i][1]);
- const g=curtain(1,1,8,8,'#141d29');g.map.wrapS=g.map.wrapT=T.RepeatWrapping;build(g,P,U,1);const m=phong('#ffffff',40);m.map=tex(512,512,g=>{for(let j=0;j<16;j++)for(let i=0;i<16;i++){g.fillStyle=pick(['#8f939a','#898d94','#94989f','#8c9097']);g.fillRect(i*32,j*32,32,32);g.fillStyle='#6f737b';g.fillRect(i*32,j*32,32,1.5);g.fillRect(i*32,j*32,1.5,32)}for(let i=0;i<46;i++){const x=(R()*16|0)*32,y=(R()*16|0)*32;g.fillStyle=pick(['#4c5058','#565a62','#43474f']);g.fillRect(x+1,y+1,31,31)}for(const[j,o]of[[2,1],[6,3],[10,0],[13,2]])for(let i=o;i<16;i+=4){if(R()<.2)continue;g.fillStyle='#3a3e46';g.fillRect(i*32,j*32,46,48);g.fillStyle='#161b23';g.fillRect(i*32+6,j*32+7,34,36);g.fillStyle='#5c7690';g.fillRect(i*32+8,j*32+9,14,14)}});m.map.wrapS=m.map.wrapT=T.RepeatWrapping;build(m,Q,V,1);build(grain(phong('#6a7073',14,0x22262a),.3,.1,.1),O,0,1);
- {const L=[];for(let i=0;i<400&&L.length<14;i++){const x=tip[0]+R()*far*ax[0]*1.05,z=tip[1]+(R()-.5)*30;if(inP(p,x,z)&&edge(p,x,z).d>1)L.push([x,top(x,z)+.2,z,1,.35,1,0,0])}inst(L,'#dfe3e2',{far:260,sh:0})}
- const q=new T.InstancedMesh(bx(1,1,1),mat('#5d636d'),E.length),o=new T.Object3D(),A=new T.Vector3,B=new T.Vector3;E.forEach((e,i)=>{A.set(e[0],e[1],e[2]);B.set(e[3],e[4],e[5]);o.position.copy(A).add(B).multiplyScalar(.5);o.scale.set(.5,.5,A.distanceTo(B)+.3);o.lookAt(B);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.frustumCulled=false;q.castShadow=true;sc.add(q);b.h=12}
-// Auditorium: sloping grey skirt with skylights, cream drum with slits, green-gold dome
-{const X=27.3,Z=-74.6,y=PT,add=(ge,m,h,x=X,z=Z)=>{const q=new T.Mesh(ge,m);q.position.set(x,y+h,z);q.castShadow=q.receiveShadow=true;sc.add(q);return q};
- const sk=phong('#ffffff',30);sk.map=tex(1024,128,g=>{g.fillStyle='#8f97a6';g.fillRect(0,0,1024,128);g.strokeStyle='#7d8594';for(let i=0;i<48;i++){g.beginPath();g.moveTo(i*21.33,0);g.lineTo(i*21.33,128);g.stroke()}for(let i=0;i<12;i++)for(let a=0;a<3;a++)for(let c=0;c<3;c++){g.fillStyle='#dfe5ea';g.fillRect(i*85+14+a*15+c*4,34+c*22,9,9);g.fillStyle='#2b3440';g.fillRect(i*85+16+a*15+c*4,36+c*22,5,5)}});add(new T.CylinderGeometry(16.6,22.6,3.7,64,1,true),sk,1.85);
- const gm=curtain(1,1,1,1);gm.map=tex(1024,64,g=>{g.fillStyle='#7fa9ad';g.fillRect(0,0,1024,64);g.fillStyle='#4f7478';for(let i=0;i<64;i++)g.fillRect(i*16,0,2,64)});add(new T.CylinderGeometry(13.9,16.7,1.5,64,1,true),gm,4.4);
- const dr=new T.MeshLambertMaterial({map:tex(1024,128,g=>{g.fillStyle='#ece3bd';g.fillRect(0,0,1024,128);for(let i=0;i<32;i++){g.fillStyle='#4d5560';g.fillRect(i*32+10,30,7,68);g.fillStyle='#fff8dd';g.fillRect(i*32+7,26,3,76)}g.fillStyle='#d9cfa6';g.fillRect(0,112,1024,16)}),side:T.DoubleSide});const dx=31.8,dz=-72.6;add(new T.CylinderGeometry(14,12.9,4.2,56,1,true),dr,6.4,dx,dz);add(new T.CylinderGeometry(15,14.6,.55,56),mat('#f3f0e4'),8.6,dx,dz);
- const dm=phong('#ffffff',12,0x20241c);dm.map=tex(512,256,g=>{const q=g.createLinearGradient(0,0,0,256);q.addColorStop(0,'#7f8f6c');q.addColorStop(1,'#64785a');g.fillStyle=q;g.fillRect(0,0,512,256);g.strokeStyle='#6d7a4566';for(let i=0;i<64;i++){g.beginPath();g.moveTo(i*8,0);g.lineTo(i*8,256);g.stroke()}});const d=add(new T.SphereGeometry(14.9,48,14,0,6.2832,0,1.5708),dm,8.85,dx,dz);d.scale.y=.3;CAMPUS.b.find(b=>b.k=='aud').h=3.6}
-// The rectorate tower: tall cream slab with a deep yellow slot
-{const b=CAMPUS.b.find(b=>b.e=='527117'),p=b.p,h=39,P=[],U=[],O=[];p.forEach((a,i)=>{const c=p[(i+1)%3],L=Math.hypot(c[0]-a[0],c[1]-a[1]),y=b.y-2,t=b.y+h;P.push(a[0],y,a[1],c[0],y,c[1],c[0],t,c[1],a[0],y,a[1],c[0],t,c[1],a[0],t,a[1]);const w=Math.max(2,Math.round(L/3.6))/2;U.push(0,0,w,0,w,6.5,0,0,w,6.5,0,6.5)});for(const i of[0,1,2])O.push(p[i][0],b.y+h,p[i][1]);
- const m=new T.MeshLambertMaterial({side:T.DoubleSide,map:tex(256,256,g=>{g.fillStyle='#9d9a9f';g.fillRect(0,0,256,256);g.strokeStyle='#8a878d';g.lineWidth=2;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(0,i*64);g.lineTo(256,i*64);g.stroke();g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,256);g.stroke()}g.fillStyle='#39424d';for(const x of[36,164])for(const y of[44,172])g.fillRect(x,y,54,34)})});m.map.wrapS=m.map.wrapT=T.RepeatWrapping;build(m,P,U,1);build(two('#8f8c90'),O,0,1);
- // slot on the side that faces the Auditorium
- const a=p[0],c=p[1],L=Math.hypot(c[0]-a[0],c[1]-a[1]),g=new T.Group();g.position.set((a[0]+c[0])/2,b.y,(a[1]+c[1])/2);let nx=-(c[1]-a[1])/L,nz=(c[0]-a[0])/L;const cx=(p[0][0]+p[1][0]+p[2][0])/3-g.position.x,cz=(p[0][1]+p[1][1]+p[2][1])/3-g.position.z;if(nx*cx+nz*cz>0){nx=-nx;nz=-nz}g.rotation.y=Math.atan2(nx,nz);sc.add(g);
- for(const e of[-1,1])box(5.2,h+1.2,1.6,'#9d9a9f',e*5.4,h/2,.6,g);for(const y of[h-3.2,h-2.4])box(16.1,.3,1.7,'#e6e3dc',0,y,.62,g,0);box(16,5,1.6,'#9d9a9f',0,h-1.9,.6,g);box(5.8,h-4,.2,'#dcb352',0,(h-4)/2,.12,g,0);{const c0=new T.CylinderGeometry(1.7,1.7,1.5,by3(10,14,18)),c1=new T.CylinderGeometry(1.6,1.6,1.3,by3(10,14,18));for(let i=0;i<12;i++)for(const[c,m,y]of[[c0,'#e4e2da',2.2],[c1,'#46586a',3.6]]){const q=new T.Mesh(c,mat(m));q.position.set(-1,y+i*2.8,.1);q.receiveShadow=true;g.add(q)}}for(let i=0;i<11;i++)for(const e of[-1,1])box(.6,.8,.1,'#39424d',e*6.2,4+i*2.9,1.42,g,0);bake(g)}
-// office towers at the end of each school block on the promenade: ochre frame around ribbon windows, dark slab beside it
-const OCH='#cf9140',SLATE='#64636d',towerG=new T.PlaneGeometry(5,1.35),towerM=curtain(1,1,7,1,'#151d28');
-for(const[x,z,a]of[[-184,-36,.62],[-64,20,.24],[59,18,-.13]]){const X=x/2,Z=z/2,y=H(X,Z),g=new T.Group();g.position.set(X,y,Z);g.rotation.y=-a;sc.add(g);box(6.6,26,7.6,OCH,-1.2,12,0,g);box(4.6,23.5,7.2,SLATE,3.6,10.8,-.2,g);box(.3,22.5,3.4,CREAM,5.9,10.6,-.2,g,0);
- for(const e of[-1,1]){box(5,22.6,.12,CREAM,-1.2,12.2,e*3.82,g,0);for(let i=0;i<8;i++){const q=new T.Mesh(towerG,towerM);q.position.set(-1.2,2.6+i*2.75,e*3.92);if(e<0)q.rotation.y=Math.PI;g.add(q)}for(let i=0;i<7;i++)box(.7,.8,.1,'#1f252e',3.7,3.2+i*2.9,e*3.6-.2,g,0)}for(let i=0;i<8;i++)box(.1,1.2,3,'#33485e',6.06,2.6+i*2.6,-.2,g,0);bake(g);const w=5,p=[[-w,-4],[w+1,-4],[w+1,4],[-w,4]].map(([u,v])=>[X+u*Math.cos(-a)+v*Math.sin(-a),Z-u*Math.sin(-a)+v*Math.cos(-a)]),xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);addSolid({p,h:25,y,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)})}
-
-// white sports hall roof behind every restaurant
-for(let i=0;i<6;i++){const x=(205+[-566,-425,-285,-142,0,146][i])/2,z=(228+[54,41,26,12,0,-16][i])/2,o=CAMPUS.b.filter(b=>b.k=='dir').reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a),m=box(15.5,2.4,10,'#fbfbf8',x,o.y+9.1,z);m.rotation.y=.1}
-
+/** What a building may use to draw itself: see places/README.md */
+const KIT={T,R,pick,clamp,dist,inP,edge,H,EL,PT,Q,by3,sc,CAMPUS,solid,addSolid,lowBox,mat,box,bx,cyl,sph,seg,tex,noiseT,grain,two,part,merge,build,bake,chunk,inst,label,phong,curtain,sign,flagM,TAN,CREAM,GREY,NAVY,glow};
+for(const f of OUTSIDES)f(KIT);
 // doors and signs sit on the wall nearest to the given point
 for(const d of DOORS){const X=d.at[0]/2,Z=d.at[1]/2;let e={d:1e9},o;for(const q of solid)if(q.b&&q.b.k==d.id){const f=edge(q.p,X,Z);if(f.d<e.d){e=f;o=q}}
  {const f=e.L>16?8:2.5;if(e.L>5){const t=clamp(Math.hypot(e.x-e.a[0],e.z-e.a[1])/e.L,Math.min(.5,f/e.L),Math.max(.5,1-f/e.L));e.x=e.a[0]+(e.b[0]-e.a[0])*t;e.z=e.a[1]+(e.b[1]-e.a[1])*t}}
  let nx=-(e.b[1]-e.a[1])/e.L,nz=(e.b[0]-e.a[0])/e.L;if(inP(o.p,e.x+nx*.3,e.z+nz*.3)){nx=-nx;nz=-nz}
- const c=COL[d.id],g=new T.Group();g.position.set(e.x,Math.max(o.b.y,H(e.x+nx*1.5,e.z+nz*1.5)-.1),e.z);g.rotation.y=Math.atan2(nx,nz);sc.add(g);const far=portal(d,g,o.b);bake(g);
+ const c=COL[d.id],g=new T.Group();g.position.set(e.x,Math.max(o.b.y,H(e.x+nx*1.5,e.z+nz*1.5)-.1),e.z);g.rotation.y=Math.atan2(nx,nz);sc.add(g);const far=DOOR_OF[d.key||d.id](KIT,d,g,o.b);bake(g);
  D[d.key||d.id]={x:e.x+nx*far,z:e.z+nz*far,nx,nz,n:d.n,c}}
 // ---------- PLANTS AND CARS ----------
 const leafCv=(n,cols,sz,round)=>tex(256,256,g=>{for(let i=0;i<n;i++){const a=R()*6.28,r=Math.sqrt(R())*(round?118:125),x=128+Math.cos(a)*r,y=128+Math.sin(a)*r;g.save();g.translate(x,y);g.rotate(R()*6.28);g.fillStyle=cols[i*cols.length/n|0];g.beginPath();g.ellipse(0,0,sz*(.7+R()*.6),sz*.42,0,0,7);g.fill();g.restore()}});
@@ -478,7 +438,7 @@ const packG=merge([part(bx(.62,.46,.44),'#e9edf5'),part(bx(.64,.09,.46),'#1f56b5
 const RIDER={top:'#1f56b5',leg:'#1b2233',helmet:'#2a63c4',box:1,fem:0};
 const newRider=()=>{const c=person('friend',0,0,RIDER);c.st='courier';for(const[x,z,r]of[[0,-1.06,Math.PI],[-.51,-.66,-Math.PI/2],[.51,-.66,Math.PI/2]]){const m=new T.Mesh(sonexG,sonexM);m.position.set(x,.72,z);m.rotation.y=r;if(x)m.scale.x=.8;c.tor.add(m)}c.bike=rideG.clone();c.bike.scale.setScalar(1.25);c.g.add(c.bike);return c};
 const MEDIC={top:'#e4552b',leg:'#1c2a44',fem:0};
-const rooms=createRooms({T,scene:sc,part,merge,box:bx,tex,doors:HOUSES,colour:k=>COL[k]||COL[/^r/.test(k)?'resto':/^d\d/.test(k)?'dorm':'dir']});
+const rooms=createRooms({T,scene:sc,part,merge,box:bx,tex,doors:HOUSES,insides:INSIDES,colour:k=>COL[k]||COL[/^r/.test(k)?'resto':/^d\d/.test(k)?'dorm':'dir']});
 const vans=createVans({T,scene:sc,part,merge,box:bx,cyl,tex,height:H,ear:()=>me,audio:()=>ac,far:by3(60,80,105)});
 // somebody moved by the server starts to punch, or gets up
 function acts(c){if(c.act!==c.was){if(c.was==ACT.down)c.hp=c.max;c.was=c.act;if(c!=me)startKick(c,c.act)}
@@ -723,7 +683,7 @@ function buttons(){const p=mode=='play',a=p&&action(),free=!me.hide&&!me.held&&!
  const so=lock&&n<9&&free&&!me.grab&&lock.st!='fight';btn('bg','hi',lock&&lock.kind=='guard'&&tr?'Sorry':'Greet',so);btn('bt','bad','Taunt',so)}
 
 /* ---------- SIMULATION ---------- */
-const bump=(c,r)=>inRoom(c.z)?keepInRoom(c,r):pushOut(c,r,cellOf(c.x,c.z));
+const bump=(c,r)=>inRoom(c.z)?keepInRoom(c,r,HOUSES):pushOut(c,r,cellOf(c.x,c.z));
 const wallAt=(x,y,z)=>y<H(x,z)+.5||!inRoom(z)&&cellOf(x,z).some(o=>!o.low&&!o.thin&&y<o.y+o.h+.9&&x>o.x0-.3&&x<o.x1+.3&&z>o.z0-.3&&z<o.z1+.3&&(inP(o.p,x,z)||edge(o.p,x,z).d<.35));
 const turn=(c,a,s)=>{let d=(a-c.ry)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;c.ry+=d*Math.min(1,s)};
 function go(c,x,z,sp,dt){let a=Math.atan2(x-c.x,z-c.z);if(c.side>0){c.side-=dt;a+=c.sd*1.5}turn(c,a,dt*9);const ox=c.x,oz=c.z;c.x+=Math.sin(a)*sp*dt;c.z+=Math.cos(a)*sp*dt;bump(c,.6);if(Math.hypot(c.x-ox,c.z-oz)<sp*dt*.45){c.stuck+=dt;if(c.stuck>.25){c.stuck=0;c.side=.7+R()*1.2;c.sd=R()<.5?-1:1}}else c.stuck=0;c.sp=sp}
@@ -871,7 +831,7 @@ function hud(){phone.update();$('phoneb').hidden=phone.isOpen;if(net){net.hud();
  buttons();drawMap()}
 const TOPC=new T.Color(.36,.6,.86),C1=new T.Color,SKY=[[0,0x18244a],[360,0x26386b],[440,0xffb98a],[520,0xb4d3e6],[1020,0xb4d3e6],[1130,0xff9d6b],[1230,0x26346b],[1440,0x18244a]].map(a=>[a[0],new T.Color(a[1])]);
 const DARK=new T.Color('#1a2130');
-function light(){const t=mode=='title'||trying?640:rooms.shown>=0?720:S.t;let i=0;while(i<SKY.length-2&&SKY[i+1][0]<t)i++;const a=SKY[i],b=SKY[i+1];C1.copy(a[1]).lerp(b[1],clamp((t-a[0])/(b[0]-a[0]),0,1));sc.background=rooms.shown>=0?DARK:C1;sc.fog.color.copy(C1);
+function light(){const t=mode=='title'||trying?640:rooms.shown>=0?720:S.t;let i=0;while(i<SKY.length-2&&SKY[i+1][0]<t)i++;const a=SKY[i],b=SKY[i+1];C1.copy(a[1]).lerp(b[1],clamp((t-a[0])/(b[0]-a[0]),0,1));sc.background=rooms.shown>=0?DARK:C1;sc.fog.color.copy(sc.background);
  const n=clamp((t-1080)/130,0,1);hemi.intensity=.9-n*.54;sun.intensity=.46-n*.38;skyU.hor.value.copy(C1);skyU.top.value.copy(C1).multiply(TOPC);skyU.day.value=1-n;skyU.t.value+=.016;for(const m of glow)m.emissiveIntensity=n*.95;const h=(t-780)/420;sun.position.set(me.x-h*45-22,me.y+48,me.z+36);sun.target.position.set(me.x,me.y,me.z);skyU.sun.value.copy(sun.position).sub(sun.target.position)}
 let cd=8.5,tilt=.36,camY=0;const cp=new T.Vector3;
 /* ---------- WARDROBE: the player's own body, seen from the front, above the choices ---------- */

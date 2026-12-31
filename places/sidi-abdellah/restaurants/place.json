@@ -1,0 +1,12 @@
+{
+  "name": "Restaurants",
+  "doors": [
+    "resto",
+    "r0",
+    "r1",
+    "r2",
+    "r3",
+    "r4"
+  ],
+  "builders": []
+}

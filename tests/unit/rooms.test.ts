@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import doors from '../../packages/map/data/doors.json';
-import { BODY, INDOOR, onMap, roomAt, roomCentre, throughDoor, walk } from '../../packages/shared/src/index.ts';
+import { BODY, EMPTY as INDOOR, furnish, onMap, roomAt, roomCentre, throughDoor, walk } from '../../packages/shared/src/index.ts';
 import { world } from '../../apps/server/src/world.ts';
 
 describe('rooms behind the doors', () => {
@@ -20,6 +20,14 @@ describe('rooms behind the doors', () => {
     const m = roomCentre(3);
     expect(throughDoor(doors, m.x, m.z)).toBeNull();
     expect(throughDoor(doors, roomCentre(90).x, m.z + INDOOR.d / 2)).toBeNull();
+  });
+  it('a place with its own room: its size and furniture count, mistakes are said', () => {
+    const room = { w: 10, d: 30, h: 5, solids: [[0, 0, 4, 1, 1]] as [number, number, number, number, number][] }, own = furnish(doors, [{ name: 'Test', doors: ['cyber'], builders: [], room }]);
+    const i = own.findIndex(d => d.key == 'cyber'), to = throughDoor(own, own[i].x, own[i].z)!;
+    expect(to.z).toBeCloseTo(roomCentre(i).z + 15 - 2.6);
+    expect(() => furnish(doors, [{ name: 'Test', doors: ['moon'], builders: [] }])).toThrow(/no door/);
+    expect(() => furnish(doors, [{ name: 'Test', doors: ['cyber'], builders: [], room: { ...room, w: 500 } }])).toThrow(/wide/);
+    expect(() => furnish(doors, [{ name: 'Test', doors: ['cyber'], builders: [], room: { ...room, solids: [[0, 13, 2, 1, 1]] } }])).toThrow(/front of the door/);
   });
   it('nobody walks out through a wall or into the desk', () => {
     const m = roomCentre(5), c = { x: m.x, z: m.z + 6, ry: 0, sp: 0, jh: 0, vy: 0 };

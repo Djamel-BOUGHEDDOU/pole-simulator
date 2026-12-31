@@ -1,0 +1,12 @@
+{
+  "name": "Dorm offices",
+  "doors": [
+    "dir",
+    "o2",
+    "o3",
+    "o4",
+    "o5",
+    "o6"
+  ],
+  "builders": []
+}
