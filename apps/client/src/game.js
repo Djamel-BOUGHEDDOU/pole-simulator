@@ -5,7 +5,7 @@ import { DOOR_OF, HOUSES, INSIDES, OUTSIDES } from './places.ts';
 import { createRooms } from './render/room.ts';
 import { decodeGrid } from '@pole/map';
 import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, KIOSK, SNACKS, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE } from '@pole/content';
-import { ACT, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, BENCH_SPOTS, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
+import { ACT, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, ACROSS, CURVES, GARDENS, onCurve, BENCH_SPOTS, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
 import { netPlay, seatKept } from './net/online.ts';
 import { LOGO, createPhone } from './ui/phone.ts';
 import { createPerf } from './ui/perf.ts';
@@ -150,7 +150,7 @@ let isGreen=()=>false;
  // zebra crossings where the big stairs meet the ring road
  const Z=[];for(const[x,z]of[[9,-39],[-97,-47],[104,-79],[-176,-85],[139,-150]]){const X=x/2,Y=z/2,a=Math.atan2(X+14,Y+72.5),c=Math.cos(a),q=Math.sin(a);for(let k=-2;k<=2;k++)Z.push([[[X+c*k*1.1-q*1.7,Y-q*k*1.1-c*1.7],[X+c*k*1.1+q*1.7,Y-q*k*1.1+c*1.7]],.55])}lay(Z,'#ffffff',.22)}
 // ---------- ESPLANADE between the Library and the Auditorium ----------
-{const BE=[[-115,-193,.55],[-75,-208,-1.25],[-37,-222,.95],[8,-220,-.6],[-104,-78,-.6],[-64,-72,1.05],[-25,-66,-1.1],[18,-75,.5]]; // the eight oval gardens: x, z, turn
+{const BE=GARDENS; // the eight oval gardens: x, z, turn
  const EX=80.5*.945,EZ=55.5*.945,K=by3(6,8,11),cv=document.createElement('canvas');cv.width=EX*2*K;cv.height=EZ*2*K;const g=cv.getContext('2d');g.scale(K/2,K/2);g.translate(28+EX*2,145+EZ*2); // from here: real metres
  const el=(x,z,a,b,r=0)=>{g.beginPath();g.ellipse(x,z,a,b,r,0,7)};
  el(-28,-145,EX*2,EZ*2);g.save();g.clip();g.fillStyle='#cbbfad';g.fillRect(-220,-270,400,260);g.strokeStyle='#b5a996';g.lineWidth=.35;for(let i=-220;i<180;i+=5){g.beginPath();g.moveTo(i,-270);g.lineTo(i,-10);g.stroke()}for(let i=-270;i<0;i+=5){g.beginPath();g.moveTo(-220,i);g.lineTo(180,i);g.stroke()}
@@ -169,10 +169,10 @@ let isGreen=()=>false;
  // openings for the stairs
  g.globalCompositeOperation='destination-out';for(const i of CAMPUS.es){const f=CAMPUS.s[i];g.lineWidth=(f[6]+.7)*2;g.lineCap='butt';g.beginPath();const l=Math.hypot(f[3]-f[0],f[4]-f[1]),ux=(f[3]-f[0])/l,uz=(f[4]-f[1])/l;g.moveTo((f[0]-ux*8)*2,(f[1]-uz*8)*2);g.lineTo(f[3]*2,f[4]*2);g.stroke()}
  const t=new T.CanvasTexture(cv);t.anisotropy=8;once(t);const m=new T.Mesh(new T.PlaneGeometry(EX*2,EZ*2),grain(new T.MeshLambertMaterial({map:t,alphaTest:.5}),.7,.24,.22));m.rotation.x=-Math.PI/2;m.position.set(-14,PT+.06,-72.5);m.receiveShadow=true;sc.add(m);
- // each oval garden has two curved benches, one blue-grey and one ochre
- for(const[c0,c1,oy]of[['#8490a0',[3.85,5.6],5],['#cba069',[.7,2.45],-5]]){const P=[],n=by3(8,12,14);for(const[x,z,a]of BE){const at=(k,w)=>{const t=c1[0]+(c1[1]-c1[0])*k/n,u=Math.cos(t)*(18+w),v=oy+Math.sin(t)*(13+w);return[(x+u*Math.cos(a)-v*Math.sin(a))/2,(z+u*Math.sin(a)+v*Math.cos(a))/2]};
-  for(const[w0,w1,h]of[[-1.5,.1,.42],[.1,.8,.95]]){const y0=PT-.1,y1=PT+h,Qd=(A,B,ya,C,D,yb)=>P.push(A[0],ya,A[1],B[0],ya,B[1],C[0],yb,C[1],A[0],ya,A[1],C[0],yb,C[1],D[0],yb,D[1]);for(let k=0;k<n;k++){const A=at(k,w0),B=at(k+1,w0),C=at(k+1,w1),D=at(k,w1);Qd(A,B,y1,C,D,y1);Qd(A,B,y0,B,A,y1);Qd(D,C,y0,C,D,y1)}for(const k of[0,n]){const A=at(k,w0),D=at(k,w1);Qd(A,D,y0,D,A,y1)}}
-  for(let k=0;k<n;k+=2){const p=[at(k,-1.5),at(k+2,-1.5),at(k+2,.8),at(k,.8)],xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);addSolid({p,thin:1,h:.9,y:PT,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)})}}build(two(c0),P,0,1)}
+ // each oval garden has two curved benches, one blue-grey and one ochre. The seat is as high as the knees of a sitting person
+ for(const[c0,cu]of[['#8490a0',CURVES[0]],['#cba069',CURVES[1]]]){const P=[],n=by3(8,12,14);for(const q of BE){const at=(k,w)=>onCurve(q,cu,cu.from+(cu.to-cu.from)*k/n,w),{front,back,out}=ACROSS;
+  for(const[w0,w1,h]of[[front,back,.57],[back,out,.95]]){const y0=PT-.1,y1=PT+h,Qd=(A,B,ya,C,D,yb)=>P.push(A[0],ya,A[1],B[0],ya,B[1],C[0],yb,C[1],A[0],ya,A[1],C[0],yb,C[1],D[0],yb,D[1]);for(let k=0;k<n;k++){const A=at(k,w0),B=at(k+1,w0),C=at(k+1,w1),D=at(k,w1);Qd(A,B,y1,C,D,y1);Qd(A,B,y0,B,A,y1);Qd(D,C,y0,C,D,y1)}for(const k of[0,n]){const A=at(k,w0),D=at(k,w1);Qd(A,D,y0,D,A,y1)}}
+  for(let k=0;k<n;k+=2){const p=[at(k,front),at(k+2,front),at(k+2,out),at(k,out)],xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);addSolid({p,thin:1,h:.9,y:PT,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)})}}build(two(c0),P,0,1)}
  // stone retaining wall with a low parapet
  const P=[],C=[];const gap=(x,z)=>CAMPUS.es.some(i=>{const f=CAMPUS.s[i],l=Math.hypot(f[3]-f[0],f[4]-f[1]),ux=(f[3]-f[0])/l,uz=(f[4]-f[1])/l,a=(x-f[0])*ux+(z-f[1])*uz,b=Math.abs((x-f[0])*uz-(z-f[1])*ux);return b<f[6]/2+.5&&a>-7&&a<l+2})||CAMPUS.r.some(q=>q.t==0&&q.p.some((a,j)=>j&&edge([q.p[j-1],a],x,z).d<q.w/2+.6));
  for(let i=0;i<240;i++){const q=k=>{const a=k/240*6.28319;return[-14+Math.sin(a)*EX,-72.5+Math.cos(a)*EZ]},[x,z]=q(i),[X,Z]=q(i+1);if(gap(x,z)||gap(X,Z))continue;const y0=Math.min(H(-14+(x+14)*1.03,-72.5+(z+72.5)*1.03),PT)-1.5,y1=PT+.75,nx=(x+14)*.006,nz=(z+72.5)*.006;
