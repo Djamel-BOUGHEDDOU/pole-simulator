@@ -49,10 +49,10 @@ door() { curl -fsS -m 5 -o /dev/null http://127.0.0.1:2570/health; }
 healthy() { for _ in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' "$1" 2>/dev/null)" = healthy ] && return 0; sleep 1; done; return 1; }
 # tells the old version to send its players over, and says how many are still there
 hand_over() { docker exec "$1" node -e "fetch('http://localhost:8080/handover',{method:'POST',headers:{'x-inspector':'1'}}).then(r=>r.json()).then(r=>console.log(r.left),()=>console.log(0))" 2>/dev/null || echo 0; }
-# Only our own images. The build cache is shared, but holds nothing that runs: at most 1.5 GB of it stays, the most recent.
+# Only our own images. The build cache is shared, but holds nothing that runs: at most 800 MB of it stays, not counting what our images use, the most recent.
 clean() {
   docker image prune -f --filter label=app=pole-life >/dev/null || true
-  docker builder prune -af --max-used-space 1500MB 2>/dev/null | tail -1 || true
+  docker builder prune -af --max-used-space 800MB 2>/dev/null | tail -1 || true
   df -h / | tail -1 | awk '{print "Disk: " $4 " free of " $2}'
 }
 main "$@"; exit

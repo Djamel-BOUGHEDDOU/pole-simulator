@@ -14,7 +14,7 @@ Nobody is disconnected:
 1. The new version is built with low priority and starts next to the old one. If it does not answer, it is removed and nothing changed.
 2. The front door sends new connections to it.
 3. The old version writes down where everybody is, each under a secret ticket that only that phone has, and tells the phones to move. They are back at the same place in a fraction of a second. A page too old for the new version reloads by itself.
-4. The old version is removed. Old images go, and at most 1.5 GB of build cache stays. That cache is shared with the other projects, and only makes their next build slower.
+4. The old version is removed. Old images go, and at most 800 MB of build cache stays. That cache is shared with the other projects, and only makes their next build slower.
 
 Only a round of Loup-Garou in progress is lost. The update refuses when memory or disk is short. Other commands, there:
 
