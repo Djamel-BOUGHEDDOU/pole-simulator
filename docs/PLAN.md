@@ -56,7 +56,10 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 - **Together**: open a group; others near see "Join Ali's run" and start with the same button. The finished activities are linked: "with Omar and Sara".
 - **Feed**: the newest activities: who, when, title, distance, time, pace, the way as a small drawing. **Bravo** (like), comments. Tap for details and time for each kilometre. My own list and my totals: this week, all time, longest, best kilometre.
 - Stored in `data/pole.db` with plain SQL like the feedback. An author is a random key kept on the phone, only its hash is stored. Route: at most 300 points. Kept: the newest 2000 activities.
-- Limits: at least 100 m and 30 s to upload; 20 uploads, 60 comments a day for one author. Speeds that legs or bikes in the game cannot reach are cut out.
+- Built like this: splits are 500 m, because the campus is about 1 km wide; a long way gets splits of 1 km, 2 km. The clock starts with the first step and stops half a second after the last one, so taking the phone out costs nothing. Only somebody who is in the game can write in the feed, under the name they carry there.
+- For task 5: `activities.fromRace({ author, name, title, result, race: { course, place, of }, party })` from `apps/server/src/jerya/index.ts`. `author` is `player.run.athlete` in the room, '' while the phone has not said its key (`['hello', key]` on `y`). `result` comes from `trackResult()` of a `newTrack()` fed with `trackStep()`. It returns `{ id }` or `{ wrong }`.
+- Sport time (the owner, 31 December 2026): movement stays fast, but the app counts 6 seconds for one second of play (`SPORT_TIME` in `packages/shared/src/sport.ts`), so a sprint is about 3:50 per km, walking 7:08, a bike 22 km/h. Distances are true. Everything measured, limited, stored or given to `fromRace` is in seconds of play; only `packages/shared/src/jerya/show.ts` turns it into sport time.
+- Limits: at least 100 m and 10 s of play (1:00 on the clock) to upload; 20 uploads, 60 comments a day for one author. Speeds that legs or bikes in the game cannot reach are cut out.
 
 ## Races
 
@@ -75,7 +78,7 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 | 1 | Table system: server, alone, screen, tables on the campus, and **Domino**, whole | `feat/tables` | |
 | 2 | Rules and boards of **Last Card, Ludo, Four in a row** | `feat/table-games-1` | |
 | 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | |
-| 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | |
+| 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | done, waits for task 6 |
 | 5 | **Races** on foot and by bike | `feat/races` | done, waits for task 6. `onResult` in `apps/server/src/rooms/campus.ts` is where Jerya connects |
 | 6 | Bring 1 to 5 together, one protocol number, whole test list, screenshots, changelog, inspector pages to remove comments | `feat/games-and-runs` | |
 | 7 | Live update, with a copy of the database first | owner says yes | |
