@@ -1,8 +1,8 @@
 import { newAvatar, packAvatar, parseAvatar, type AvatarCode } from '../avatar.ts';
-import type { WolfView } from '../sim/wolf.ts';
+import { SPECIALS, goodSetup, type Special, type WolfSetup, type WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 export const ROOM = 'campus';
 export const PORT = 2567;
 /** The same game over https, which phones ask for before they give the microphone. */
@@ -53,7 +53,7 @@ export type Roster = [id: number, name: string, x: number, z: number][];
 export interface Welcome { ticket: string; id: number; seed: number; spawn: [x: number, z: number, ry: number] }
 
 /** 'g' from the phone, about the Loup-Garou circle. */
-export type WolfMsg = ['join'] | ['leave'] | ['start'] | ['pick', number];
+export type WolfMsg = ['join'] | ['leave'] | ['start'] | ['pick', number] | ['setup', WolfSetup];
 /** 'g' to the phone, when something changed. ids: who sits on each seat. left: seconds until the next step. */
 export interface WolfState { view: WolfView; left: number; ids: number[]; animator: number }
 
@@ -68,7 +68,11 @@ export function parseInput(m: unknown): InputMsg | null {
 export function parseWolf(m: unknown): WolfMsg | null {
   if (!Array.isArray(m)) return null;
   if (m.length == 1 && (m[0] == 'join' || m[0] == 'leave' || m[0] == 'start')) return [m[0]];
-  return m.length == 2 && m[0] == 'pick' && isInt(m[1], 0, 63) ? ['pick', m[1]] : null;
+  if (m.length == 2 && m[0] == 'pick' && isInt(m[1], -1, 63)) return ['pick', m[1]];
+  const s = m.length == 2 && m[0] == 'setup' && typeof m[1] == 'object' && m[1];
+  if (!s || !isInt(s.size, 0, 99) || !isInt(s.wolves, 0, 99) || !Array.isArray(s.roles) || s.roles.length > SPECIALS.length || !s.roles.every((r: unknown) => SPECIALS.includes(r as Special))) return null;
+  const setup: WolfSetup = { size: s.size, wolves: s.wolves, roles: [...s.roles] };
+  return goodSetup(setup) ? ['setup', setup] : null;
 }
 
 /** Letters, digits, spaces and - ' _ only, 14 at most. Anything else becomes "Student". */

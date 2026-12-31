@@ -411,8 +411,10 @@ function person(kind,x,z,o={}){BN=[];SEG=kind=='me'?1:SEG0; // the player is alw
  skin(g);g.scale.setScalar(k*.8);g.position.set(x,H(x,z),z);sc.add(g);
  const c={y:H(x,z),kind,sch,fem,g,bd,tor,head,J:[la,lf,ra,rf,ll,ls,rl,rs],pz:new Float32Array(14),x,z,ry:R()*6,sp:0,ph:R()*6,hp:o.hp||4,max:o.hp||4,atk:0,mv:0,cd:1,hurt:0,down:0,stun:0,blk:0,kx:0,kz:0,home:{x,z},tx:x,tz:z,wait:R()*3,side:0,stuck:0,size:k,name:o.name,dmg:o.dmg||6,st:o.st||'wander',tag:o.tag,jh:0};
  if(kind!='me'){const b=new T.Mesh(new T.PlaneGeometry(1.5,.17),new T.MeshBasicMaterial({color:0xff3d4d}));b.position.y=3.75;b.visible=false;g.add(b);c.bar=b}
- if(o.name){const s=new T.Sprite(new T.SpriteMaterial({map:tex(256,64,q=>{q.font='900 40px Nunito,Arial';q.textAlign='center';q.lineWidth=9;q.strokeStyle='#14213a';q.strokeText(o.name,128,46);q.fillStyle='#fff';q.fillText(o.name,128,46)})}));s.scale.set(2.8,.7,1);s.position.y=4.15;g.add(s)}
+ if(kind=='player')nameOver(c,o.name);
  SEG=SEG0;people.push(c);return c}
+// a name above a head means a real player. In the Loup-Garou circle the others get a number
+function nameOver(c,t){if((c.over||'')==(t||''))return;c.over=t;if(c.plate){c.g.remove(c.plate);c.plate.material.map.dispose();c.plate.material.dispose();c.plate=null}if(!t)return;const s=c.plate=new T.Sprite(new T.SpriteMaterial({map:tex(256,64,q=>{q.font='900 40px Nunito,Arial';q.textAlign='center';q.lineWidth=9;q.strokeStyle='#14213a';q.strokeText(t,128,46);q.fillStyle='#fff';q.fillText(t,128,46)})}));s.scale.set(2.8,.7,1);s.position.y=4.15;c.g.add(s)}
 // speech bubbles
 // a green sign over the head of whoever is speaking
 let talkTex;function talks(c,on){if(!c||!on&&!c.talk)return;if(!c.talk){talkTex=talkTex||tex(64,64,q=>{q.fillStyle='#19a866';q.beginPath();q.arc(32,32,29,0,7);q.fill();q.strokeStyle='#fff';q.lineWidth=5;q.stroke();q.fillStyle='#fff';for(const[x,h]of[[18,16],[29,32],[40,22]])q.fillRect(x,32-h/2,6,h)});c.talk=new T.Sprite(new T.SpriteMaterial({map:talkTex}));c.talk.scale.set(.8,.8,1);c.talk.position.y=4.85;c.g.add(c.talk)}c.talk.visible=on}
@@ -433,7 +435,7 @@ for(const d of DM){post(d,2.2,1.4);if(RES[d.n].s.length)post(d,-2.2,-1.6)}
 const ND=G.map(g=>{const d=dormAt(g[0],g[1]);return d?RES[d.n].g||0:0}),mayGo=(c,i)=>c.kind!='student'||!ND[i]||ND[i]==(c.fem?'f':'m');
 const CORE=G.map((g,i)=>i).filter(i=>Math.hypot((G[i][0]-10)/190,(G[i][1]-20)/170)<1);
 // students come one per frame on the title screen, so that the first picture does not wait for them. Online they come from the server
-let unborn=30;const birth=()=>{const i=--unborn,n=pick(CORE);person('student',G[n][0]+R()*2,G[n][1]+R()*2,{sch:['ai','math','cyber','nano','auto'][i%5],bag:R()<.6?pick(['#14213a','#7a2230','#2c4a6e','#4b5a3a']):0}).node=n}
+let unborn=14;const birth=()=>{const i=--unborn,n=pick(CORE);person('student',G[n][0]+R()*2,G[n][1]+R()*2,{sch:['ai','math','cyber','nano','auto'][i%5],bag:R()<.6?pick(['#14213a','#7a2230','#2c4a6e','#4b5a3a']):0}).node=n}
 for(const c of people)if(c.kind=='student'&&!mayGo(c,c.node)){const n=c.node=pick(CORE.filter(i=>!ND[i]));c.x=G[n][0];c.z=G[n][1];c.home={x:c.x,z:c.z}}
 const crew=(x,z,o={})=>person('bully',x,z,Object.assign({top:'#c21d30',leg:'#1d1d24',angry:1,hp:6,cap:R()<.5?'#1d1d24':0},o));
 for(const[x,z]of[[186,42],[190,46],[-196,28],[128,-166]])crew(x,z);
@@ -483,7 +485,7 @@ function gear(c,dt){const bite=stall.snack(c.act);if(bite&&!c.food){c.food=new T
  if(c.pack){if(has&&!c.pack.visible){c.pack.visible=true;c.pack.position.set(0,.62,c.act==ACT.hold?2.1:.5)}if(!has)c.pack.visible=false;else{const z=c.act==ACT.give?1:.62;c.pack.position.z+=(z-c.pack.position.z)*Math.min(1,dt*7)}}}
 // single player: the riders live here. Online they live on the server
 const FW={graph:G,height:H,near:cellOf,bump:(c,r)=>bump(c,r),blocked:(a,b,x,z)=>cellOf(a,b).some(o=>o.seg&&crosses(o.seg,a,b,x,z)),nearest,residenceAt:dormAt};let fleet=null,bodies=new Map(),order=null;
-function deliver(dt){if(!fleet){let n=0;fleet=createFleet(FW,R,()=>++n,3)}
+function deliver(dt){if(!fleet){let n=0;fleet=createFleet(FW,R,()=>++n,1)}
  const who=people.filter(c=>c.kind=='student'&&c.st=='wander'&&!c.inside&&!c.err&&!c.down&&!c.held);for(const c of who)c.npc=true;me.still=me.sp<.1&&!me.ride&&!me.sit;
  for(const{rider,to}of fleet.step(dt,who,[me]))if(to==me&&order&&order.rider==rider){const i=order.item;order=null;hp=Math.min(100,hp+i.health);handed(i,bodies.get(rider.id))}else if(to!=me&&dist(to,me)<30)say(to,pick(['Thank you!','That was fast!','Finally, food!']));
  if(order&&!fleet.riders.includes(order.rider))order=null;
@@ -829,11 +831,13 @@ $('phoneb').onclick=()=>{if(mode=='play'||mode=='online')phone.toggle()};
 let ring8=null,cast=new Map(),ringT=0;
 const wolfUi=createWolfUi({send:m=>net?net.wolf(m):ring8&&ring8.message('me',{id:0,name:'You',body:me},m),actor:id=>net?net.actor(id):id==0?me:cast.get(id),
  near:()=>Math.hypot(me.x-CIRCLE.x,me.z-CIRCLE.z)<CIRCLE.join&&(mode=='wolf'||mode=='online'&&!me.ride&&!me.sit||mode=='play'&&!me.sit&&!me.ride&&!me.held&&!me.hide&&!me.climb&&!me.grab&&tr<40),
- seated(i){phone.close();if(i==null){if(mode=='wolf')mode=net?'online':'play';me.act=0;return}mode='wolf';lock=null;jx=jy=0;const s=seatAt(i);yaw=s.ry+Math.PI;pit=.42;if(!net){me.sp=me.jh=0;me.kx=me.kz=0}},
- say:(c,t)=>say(c,t,3),beep:up=>beep(up?560:220,.09,'triangle',.08)});
-function circleStep(dt){if(!net&&mode!='title'){if(!ring8){let n=100;ring8=createCircle(R,()=>++n,{players:WOLF_BOTS,animator:ANIMATOR});for(const p of ring8.people){const c=person('friend',p.body.x,p.body.z,{name:p.look.name,fem:p.look.g=='f'?1:0,scarf:p.look.name=='Meriem'?'#8a5560':0,top:p.look.name==ANIMATOR?'#4a2f7d':pick(['#2f7de1','#14a88f','#e0a010','#7a4fd6','#c9603a','#55637d'])});c.st='wolf';cast.set(p.look.id,c)}}
+ seated(i,n){phone.close();if(i==null){if(mode=='wolf')mode=net?'online':'play';me.act=0;return}mode='wolf';lock=null;jx=jy=0;const s=seatAt(i,n);yaw=s.ry+Math.PI;pit=.42;if(!net){me.sp=me.jh=0;me.kx=me.kz=0}},
+ say:(c,t)=>say(c,t,3),label:nameOver,beep:up=>beep(up?560:220,.09,'triangle',.08)});
+function circleStep(dt){if(!net&&mode!='title'){if(!ring8){let n=100;ring8=createCircle(R,()=>++n,{players:WOLF_BOTS,animator:ANIMATOR})}
   if(mode=='play'||mode=='wolf')for(ringT=Math.min(.25,ringT+dt);ringT>=STEP;ringT-=STEP)ring8.step();
-  for(const p of ring8.people){const c=cast.get(p.look.id);c.x=p.body.x;c.z=p.body.z;c.ry=p.body.ry;c.sp=p.body.sp;c.act=p.act}
+  // the circle grows and shrinks: somebody new sits down, or a seat goes away
+  const now=ring8.people;for(const[id,c]of cast)if(!now.some(p=>p.look.id==id)){drop(c);cast.delete(id)}
+  for(const p of now){let c=cast.get(p.look.id);if(!c){c=person('friend',p.body.x,p.body.z,{fem:p.look.g=='f'?1:0,scarf:p.look.g=='f'&&p.look.seed%2?'#8a5560':0,top:p.look.name==ANIMATOR?'#4a2f7d':pick(['#2f7de1','#14a88f','#e0a010','#7a4fd6','#c9603a','#55637d'])});c.st='wolf';cast.set(p.look.id,c)}c.x=p.body.x;c.z=p.body.z;c.ry=p.body.ry;c.sp=p.body.sp;c.act=p.act}
   const n=ring8.news('me');if(n)wolfUi.update(n)}
  wolfUi.frame(dt,mode!='play'&&mode!='online'||phone.isOpen)}
 /* ---------- DRAW ---------- */

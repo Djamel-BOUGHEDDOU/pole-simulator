@@ -5,6 +5,13 @@
 ### Added
 - A green light, a hopping arrow and a sign in front of every main door: this building can be entered, and it waits for somebody to build the inside. Red on the grounds of a residence where you do not live. The Enter button glows when the door opens for you.
 
+- Loup-Garou with more cards: Voyante, Sorcière, Cupidon and Ancien join the Loups, the Chasseur, the Salvateur and the villagers. The first player who sits down chooses how many people play, from 5 to 12, how many wolves, and which cards. The circle grows and shrinks, and grows by itself when more friends sit down.
+
+### Changed
+- Only real players have a name above their head. The students moved by the computer have none; in the Loup-Garou circle they get a number while you play.
+- Fewer students moved by the computer: 14 instead of 30 on the campus, 6 instead of 8 in the circle.
+- Sonex riders come by now and then instead of all the time, and never two together. Two people who order side by side get two riders who keep their distance.
+
 ### Fixed
 - Joining again with the same ticket no longer protects a player or gives them another meal.
 - Campus bikes come back to their stands on a full campus too, after 5 minutes. Whoever only sits on one for a minute and a half gets off.

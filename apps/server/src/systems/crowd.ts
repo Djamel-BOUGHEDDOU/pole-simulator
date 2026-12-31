@@ -2,7 +2,8 @@ import { RESIDENCES } from '@pole/content';
 import type { Places } from '@pole/map';
 import { SCHOOLS, STEP, guard, stroll, stroller, turn, type Guard, type Look, type Rand, type Stroller, type World } from '@pole/shared';
 
-const STUDENTS = 30;
+/** Enough that the campus is not empty, few enough that whoever you meet may be a player. */
+const STUDENTS = 14;
 export interface Npc { look: Look; body: Stroller; home: { x: number; z: number }; face?: number; walks: boolean; /** Guards a residence. */ keeps?: Guard; mayGo(n: number): boolean; tooFar(x: number, z: number): boolean }
 
 const always = () => true;
