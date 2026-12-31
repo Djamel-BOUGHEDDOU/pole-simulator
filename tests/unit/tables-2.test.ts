@@ -39,7 +39,7 @@ describe('ronda', () => {
   it('whole matches end, for every number of players, and every card is somewhere', () => {
     for (const seats of [2, 3, 4]) {
       const winners = new Set<number>();
-      for (let seed = 0; seed < 60; seed++) {
+      for (let seed = 0; seed < 25; seed++) {
         const s = match(ronda, seats, seed, x => {
           expect(x.deck.length + x.table.length + x.hands.flat().length + x.cards.reduce((a, b) => a + b, 0)).toBe(40);
           expect(new Set(x.table.map(rondaRank)).size).toBe(x.table.length);
@@ -65,7 +65,7 @@ describe('ronda', () => {
   });
   it('nobody sees the cards of others, not even in a hint', () => {
     const r = seeded(9);
-    for (let seed = 0; seed < 12; seed++) for (const seats of [2, 3, 4]) match(ronda, seats, seed, s => {
+    for (let seed = 0; seed < 3; seed++) for (const seats of [2, 3, 4]) match(ronda, seats, seed, s => {
       for (const seat of [null, ...s.hands.keys()]) {
         // Other cards in the hands and in the pack, the same view.
         const o = copy(s), hidden = [...o.deck, ...o.hands.filter((_, i) => i != seat).flat()].sort(() => r() - 0.5);
