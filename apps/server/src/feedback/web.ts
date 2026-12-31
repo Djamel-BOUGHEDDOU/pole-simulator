@@ -1,7 +1,7 @@
 import express, { type Application, type ErrorRequestHandler, type Request, type RequestHandler } from 'express';
 import { parseFeedback, parseProblem } from '@pole/shared';
 import { log } from '../systems/log.ts';
-import type { Store } from './store.ts';
+import { requests, type Store } from './store.ts';
 
 const WINDOW = 10 * 6e4, PER_PHONE = 10, PER_SERVER = 100;
 
@@ -30,11 +30,12 @@ export function feedbackRoutes(app: Application, store: Store, owner: RequestHan
     s.status(201).json({ id: store.add(m) });
   });
   app.get('/inspector/wishes', (_q, s) => { s.json(store.list()); });
+  app.get('/inspector/requests', (_q, s) => { s.json(requests(store)); });
   app.post('/inspector/wishes/:id', owner, express.json({ limit: '8kb' }), (q, s) => {
     const { status, priority, plan } = q.body ?? {}, wrong = store.change(Number(q.params.id), { status, priority, plan }, 'owner');
     s.status(wrong ? 400 : 200).json({ error: wrong });
   });
   // broken or too large: a short answer, nothing about the server
   const refuse: ErrorRequestHandler = (e, _q, s, next) => { if (s.headersSent || !(e.status >= 400 && e.status < 500)) next(e); else s.status(e.status).json({ error: 'This message could not be read.' }); };
-  app.use(['/feedback', '/problem', '/inspector/login', '/inspector/wishes'], refuse);
+  app.use(['/feedback', '/problem', '/inspector/login', '/inspector/password', '/inspector/accounts', '/inspector/wishes'], refuse);
 }

@@ -77,4 +77,11 @@ export function openStore(folder = DATA) {
     close() { db.close(); },
   };
 }
+/** What a contributor sees: what the owner has read and kept. Never who wrote it. The phone and the place only for a bug, because they help to repair it. */
+export function requests(store: Store) {
+  return store.list().filter(e => ['discussing', 'approved', 'building', 'done'].includes(e.status)).map(e => ({
+    id: e.id, kind: e.kind, text: e.text, status: e.status, priority: e.priority, feasible: e.feasible, plan: e.plan, asked: e.same + 1, day: e.created_at.slice(0, 10),
+    ...(e.kind == 'bug' ? { bug: { device: e.context.device, level: e.context.level, x: e.context.x, z: e.context.z } } : {}),
+  }));
+}
 export type Store = ReturnType<typeof openStore>;

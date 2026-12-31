@@ -2,14 +2,15 @@ import { existsSync } from 'node:fs';
 import { handOver, ready } from './rooms/campus.ts';
 import { keepAssets } from './systems/assets.ts';
 import { fileURLToPath } from 'node:url';
-import express, { type Application, type Request, type RequestHandler } from 'express';
+import express, { type Application, type Request } from 'express';
 import { feedbackRoutes } from './feedback/web.ts';
 import type { Store } from './feedback/store.ts';
 import { relayed } from './secure.ts';
 import { MAX_PLAYERS } from './limits.ts';
 import { report, type PlayerRow } from './systems/meter.ts';
 import type { Report } from './systems/voice.ts';
-import { adminDoor } from './admin.ts';
+import { openAccounts } from './accounts.ts';
+import { adminDoor, owner } from './admin.ts';
 import { DAY, digest, type Digest } from './systems/digest.ts';
 import { history, startHistory } from './systems/history.ts';
 import { LOGS } from './systems/log.ts';
@@ -24,7 +25,7 @@ function isLocal(q: Request) {
 }
 
 export function web(app: Application, players: () => PlayerRow[], reports: () => Report[], ban: (id: number) => void, store: Store) {
-  adminDoor(app, isLocal, here('./login.html'));
+  adminDoor(app, isLocal, openAccounts(), { login: here('./login.html'), password: here('./password.html'), contributor: here('./contributor.html') });
   startHistory(players);
   app.get('/health', (_q, s) => { s.status(ready() ? 200 : 503).json({ ok: ready() }); });
   app.get('/inspector', (_q, s) => s.sendFile(here('./inspector.html')));
@@ -38,8 +39,6 @@ export function web(app: Application, players: () => PlayerRow[], reports: () =>
     s.json(kept.get(k)!.d);
   });
   app.get('/inspector/logs/:day', (q, s) => { const day = String(q.params.day); if (DAY.test(day)) s.download(`${LOGS}/${day}.jsonl`, `pole-simulator-${day}.jsonl`, e => { if (e && !s.headersSent) s.status(404).end(); }); else s.status(404).end(); });
-  // another website open on this computer cannot send this header, so it cannot press the buttons
-  const owner: RequestHandler = (q, s, next) => { if (q.headers['x-inspector'] == '1') next(); else s.status(403).end(); };
   feedbackRoutes(app, store, owner);
   app.post('/inspector/remove/:id', owner, (q, s) => { ban(Number(q.params.id)); s.json({}); });
 
