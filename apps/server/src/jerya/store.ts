@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { FEED_PAGE, SMALL_WAY, SPORTS, TITLE_MAX, cleanLine, cleanName, thinWay, tooLittle, topSpeed, type Activity, type ActivityMore, type RaceNote, type RunComment, type RunResult, type RunTotals } from '@pole/shared';
+import { FEED_PAGE, SMALL_WAY, SPORTS, TITLE_MAX, cleanLine, cleanName, farText, paceUnit, sportClock, sportPace, thinWay, tooLittle, topSpeed, type Activity, type ActivityMore, type RaceNote, type RunComment, type RunResult, type RunTotals } from '@pole/shared';
 import { DATA } from '../feedback/store.ts';
 
 /** Kept in all. Of the older ones only the sums of their author stay. */
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS activities (
   name TEXT NOT NULL,
   title TEXT NOT NULL,
   sport TEXT NOT NULL CHECK (sport IN ('run','ride')),
-  seconds REAL NOT NULL, metres INTEGER NOT NULL, climb INTEGER NOT NULL,
+  seconds REAL NOT NULL, metres INTEGER NOT NULL, climb INTEGER NOT NULL, -- seconds of play, everywhere in here
   splits TEXT NOT NULL, step INTEGER NOT NULL, half REAL, km REAL,
   way TEXT NOT NULL, small TEXT NOT NULL,     -- JSON: lines of x, z
   party TEXT,                                 -- the same for everybody who ran together
@@ -58,7 +58,7 @@ export type What = 'activity' | 'comment';
 export interface Upload { author: string; name: string; title: string; result: RunResult; /** the same text for everybody who ran together */ party?: string | null; race?: RaceNote | null }
 export type Saved = { id: number } | { wrong: string };
 /** For the owner. reports: how many people, never who. */
-export interface Row { what: What; id: number; at: number; by: string; text: string; reports: number; activity: number }
+export interface Row { what: What; id: number; at: number; by: string; text: string; /** of an activity, as the players see them */ numbers: string; reports: number; activity: number }
 
 type Raw = any; // a row of the database
 
@@ -172,9 +172,9 @@ export function openActivities(folder = DATA, now: () => number = Date.now, kept
     },
     /** For the owner: what was reported first, then the newest. */
     review(): Row[] {
-      const all = `SELECT 'activity' AS what, a.id, a.at, a.name AS by, a.title AS text, a.id AS activity, (SELECT COUNT(*) FROM jerya_reports r WHERE r.what = 'activity' AND r.target = a.id) AS reports FROM activities a
-        UNION ALL SELECT 'comment', c.id, c.at, c.name, c.text, c.activity, (SELECT COUNT(*) FROM jerya_reports r WHERE r.what = 'comment' AND r.target = c.id) FROM comments c`;
-      return (db.prepare(`SELECT * FROM (${all}) ORDER BY reports DESC, at DESC LIMIT 200`).all() as Raw[]).map(r => ({ ...r }));
+      const all = `SELECT 'activity' AS what, a.id, a.at, a.name AS by, a.title AS text, a.id AS activity, a.sport, a.metres, a.seconds, (SELECT COUNT(*) FROM jerya_reports r WHERE r.what = 'activity' AND r.target = a.id) AS reports FROM activities a
+        UNION ALL SELECT 'comment', c.id, c.at, c.name, c.text, c.activity, NULL, NULL, NULL, (SELECT COUNT(*) FROM jerya_reports r WHERE r.what = 'comment' AND r.target = c.id) FROM comments c`;
+      return (db.prepare(`SELECT * FROM (${all}) ORDER BY reports DESC, at DESC LIMIT 200`).all() as Raw[]).map(({ sport, metres, seconds, ...r }) => ({ ...r, numbers: sport ? `${farText(metres)}, ${sportClock(seconds)}, ${sportPace(sport, metres, seconds)} ${paceUnit(sport)}` : '' }) as Row);
     },
     /** By the owner. keep: it is fine, forget the reports. */
     judge(what: What, id: number, keep: boolean): boolean {

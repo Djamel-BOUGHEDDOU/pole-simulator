@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createRuns, nameOf, type Body } from '../../apps/server/src/jerya/runs.ts';
 import { authorOf, openActivities, UPLOADS_A_DAY, COMMENTS_A_DAY, type Upload } from '../../apps/server/src/jerya/store.ts';
-import { MAX_SPLITS, RUN_REST, SPRINT, STEP, WAY_POINTS, cleanLine, newTrack, parseRun, thinWay, trackPause, trackResult, trackStep, tooLittle, type RunNews, type RunResult, type RunSpot, type RunTrack } from '../../packages/shared/src/index.ts';
+import { BIKE_SPEED, WALK, sportClock, sportPace, MAX_SPLITS, RUN_REST, SPRINT, STEP, WAY_POINTS, cleanLine, newTrack, parseRun, thinWay, trackPause, trackResult, trackStep, tooLittle, type RunNews, type RunResult, type RunSpot, type RunTrack } from '../../packages/shared/src/index.ts';
 
 const spot = (x: number, o: Partial<RunSpot> = {}): RunSpot => ({ x, z: 0, h: 0, bike: false, ...o });
 /** Runs along x at full speed. Returns where it ended. */
@@ -94,10 +94,26 @@ describe('measuring', () => {
     expect(thinWay(many, 60).length).toBeLessThanOrEqual(30);
     expect(thinWay([[0, 0, 1, 1, 2, 2, 3, 3]], 3)).toEqual([[0, 0, 2, 2, 3, 3]]);
   });
-  it('asks for 100 m and 30 s', () => {
+  it('asks for 100 m and 10 s of play', () => {
     expect(tooLittle({ m: 99, s: 60 })).toMatch(/100 m/);
-    expect(tooLittle({ m: 400, s: 15 })).toMatch(/30/);
-    expect(tooLittle({ m: 400, s: 15 }, true)).toBeNull();
+    expect(tooLittle({ m: 400, s: 9 })).toMatch(/1:00/);
+    expect(tooLittle({ m: 400, s: 9 }, true)).toBeNull();
+  });
+});
+
+describe('sport time', () => {
+  it('gives real paces, and time, distance and pace agree', () => {
+    expect(sportPace('run', SPRINT * 2 * 60, 60)).toBe('3:50');
+    expect(sportPace('run', WALK * 2 * 60, 60)).toBe('7:08');
+    expect(sportPace('ride', BIKE_SPEED * 2 * 60, 60)).toBe('21.6');
+    expect(sportClock(38.5)).toBe('3:51');
+    expect(sportPace('run', 1000, 38.5)).toBe('3:51');
+    expect(sportClock(600.5)).toBe('1:00:03');
+    const t = newTrack('run');
+    go(t, 100);
+    const r = trackResult(t), all = r.splits.reduce((a, b) => a + b, 0);
+    expect(all / (r.splits.length * r.step)).toBeCloseTo(r.s / r.m, 4);
+    expect(r.s).toBeCloseTo(100, 1); // measured and stored in seconds of play
   });
 });
 
@@ -134,7 +150,7 @@ describe('the feed', () => {
   });
   it('refuses what is too short or impossible', () => {
     expect(up('A', { result: ran(80) })).toHaveProperty('wrong');
-    expect(up('A', { result: ran(1200, 20) })).toHaveProperty('wrong');
+    expect(up('A', { result: ran(120, 9) })).toHaveProperty('wrong');
     expect(up('A', { result: ran(9000, 60) })).toHaveProperty('wrong');
     expect(up('A', { result: ran(NaN, 60) })).toHaveProperty('wrong');
   });
@@ -170,7 +186,8 @@ describe('the feed', () => {
     expect(db.report('comment', c.id, 'A')).toBe(false);
     expect(db.comments(id, 'SECRETB')).toEqual([]);
     expect(db.comments(id, 'C').length).toBe(1);
-    expect(db.review()[0]).toMatchObject({ what: 'comment', id: c.id, reports: 1, text: 'rude' });
+    expect(db.review()[0]).toMatchObject({ what: 'comment', id: c.id, reports: 1, text: 'rude', numbers: '' });
+    expect(db.review().find(r => r.what == 'activity' && r.id == id)!.numbers).toBe('1.20 km, 6:00, 5:00 min/km');
     expect(JSON.stringify(db.review())).not.toContain('SECRETB');
     expect(db.judge('comment', c.id, true)).toBe(true);
     expect(db.review().every(r => !r.reports)).toBe(true);

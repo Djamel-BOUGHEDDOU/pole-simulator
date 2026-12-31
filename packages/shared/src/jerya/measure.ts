@@ -1,5 +1,6 @@
 import { BIKE_SPEED } from '../sim/bike.ts';
 import { SPRINT } from '../sim/walk.ts';
+import { sportClock } from './show.ts';
 
 /** Jerya measures runs and rides. Online this runs on the server, alone in the page. Everything here is plain JSON, so that a run survives an update of the server. */
 export const SPORTS = ['run', 'ride'] as const;
@@ -14,7 +15,7 @@ export const SPLIT_M = 500;
 export const MAX_SPLITS = 24;
 export const WAY_POINTS = 300;
 /** s. Whoever stands still for longer stops the clock, until they move again. */
-export const RUN_REST = 2;
+export const RUN_REST = 0.5;
 /** s. Then it ends by itself. */
 export const RUN_LONGEST = 4 * 3600;
 /** m. Smaller ups and downs are not climbing. */
@@ -32,7 +33,7 @@ export interface RunTrack {
   /** ready: waits for the first step. */
   phase: 'ready' | 'on' | 'paused' | 'done';
   wait: RunWait | null;
-  /** Seconds on the move, metres, metres up. */
+  /** Seconds of play on the move (show.ts makes sport time of them), metres, metres up. */
   s: number; m: number; up: number;
   /** Seconds for each full split of `step` metres. */
   splits: number[]; step: number;
@@ -47,6 +48,8 @@ export interface RunTrack {
 export const newTrack = (sport: Sport): RunTrack => ({ sport, phase: 'ready', wait: null, s: 0, m: 0, up: 0, splits: [], step: SPLIT_M, half: null, km: null, lines: [], at: null, low: 0, still: RUN_REST + 1, gap: 1.5, next: SPLIT_M, mark: 0, last: null, part: 0 });
 
 const tenth = (v: number) => Math.round(v * 10) / 10;
+/** For times: a tenth would already be half a second of sport time. */
+const fine = (v: number) => Math.round(v * 100) / 100;
 const count = (l: number[][]) => l.reduce((n, p) => n + p.length / 2, 0);
 
 /** Every second point of each line goes, never its ends. */
@@ -80,12 +83,12 @@ function split(t: RunTrack, at: number): void {
   t.last = d;
   t.part += d;
   if ((t.next - SPLIT_M) % t.step) return;
-  t.splits.push(tenth(t.part));
+  t.splits.push(fine(t.part));
   t.part = 0;
   if (t.splits.length <= MAX_SPLITS) return;
   // an odd one at the end waits for its second half
   const s = t.splits, rest = s.length % 2 ? s.pop()! : 0;
-  t.splits = s.filter((_, i) => i % 2 == 0).map((v, i) => tenth(v + s[2 * i + 1]));
+  t.splits = s.filter((_, i) => i % 2 == 0).map((v, i) => fine(v + s[2 * i + 1]));
   t.part = rest;
   t.step *= 2;
 }
@@ -120,15 +123,15 @@ export function trackPause(t: RunTrack, on: boolean): void {
 /** What is kept of an activity. */
 export interface RunResult { sport: Sport; s: number; m: number; up: number; splits: number[]; step: number; half: number | null; km: number | null; lines: number[][] }
 export function trackResult(t: RunTrack): RunResult {
-  const lines = t.lines.map(l => [...l]), end = lines.at(-1), n = (v: number | null) => v == null ? null : tenth(v);
+  const lines = t.lines.map(l => [...l]), end = lines.at(-1), n = (v: number | null) => v == null ? null : fine(v);
   if (end && t.at && (end.at(-2) != tenth(t.at[0]) || end.at(-1) != tenth(t.at[1]))) end.push(tenth(t.at[0]), tenth(t.at[1]));
-  return { sport: t.sport, s: tenth(t.s), m: Math.floor(t.m), up: Math.round(t.up), splits: [...t.splits], step: t.step, half: n(t.half), km: n(t.km), lines: thinWay(lines.filter(l => l.length > 2), WAY_POINTS) };
+  return { sport: t.sport, s: fine(t.s), m: Math.floor(t.m), up: Math.round(t.up), splits: [...t.splits], step: t.step, half: n(t.half), km: n(t.km), lines: thinWay(lines.filter(l => l.length > 2), WAY_POINTS) };
 }
 
 /** Metres a second that nobody in the game can beat. */
-export const topSpeed = (s: Sport) => TOP[s] * METRES * 1.05;
-export const LEAST_M = 100, LEAST_S = 30;
-/** Why it cannot be uploaded, or null. quick: a race over a short course may last less than half a minute. */
+export const topSpeed = (s: Sport) => TOP[s] * METRES * 1.2; // on a bad line the clock rests a little before the steps arrive
+export const LEAST_M = 100, LEAST_S = 10;
+/** Why it cannot be uploaded, or null. quick: a race over a short course may last less. */
 export function tooLittle(r: Pick<RunResult, 'm' | 's'>, quick = false): string | null {
-  return r.m < LEAST_M ? `Go at least ${LEAST_M} m to upload it.` : r.s < (quick ? 3 : LEAST_S) ? `Go for at least ${LEAST_S} seconds to upload it.` : null;
+  return r.m < LEAST_M ? `Go at least ${LEAST_M} m to upload it.` : r.s < (quick ? 3 : LEAST_S) ? `Go on until the clock shows ${sportClock(LEAST_S)} to upload it.` : null;
 }

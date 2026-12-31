@@ -1,6 +1,6 @@
-import { COMMENT_MAX, TITLE_MAX, isKey, tooLittle, type Activity, type ActivityMore, type OpenRun, type RunComment, type RunLive, type RunMsg, type RunNews, type RunResult, type RunSpot, type RunTotals, type RunWait, type Sport } from '@pole/shared';
+import { COMMENT_MAX, TITLE_MAX, farText as far, isKey, paceUnit, sportClock as time, sportPace as pace, tooLittle, SPORT_TIME, type Activity, type ActivityMore, type OpenRun, type RunComment, type RunLive, type RunMsg, type RunNews, type RunResult, type RunSpot, type RunTotals, type RunWait, type Sport } from '@pole/shared';
 import { bests, createAlone, keepBest } from './alone.ts';
-import { ICON, JERYA, ago, drawWay, far, nth, pace, paceUnit, time, type Plan } from './draw.ts';
+import { ICON, JERYA, ago, drawWay, nth, type Plan } from './draw.ts';
 import './jerya.css';
 
 interface Setup {
@@ -73,6 +73,14 @@ export function createJerya(h: Setup) {
   let me: RunLive | null = null, near: OpenRun[] = [], got: RunResult | null = null, way: number[][] = [], records: string[] = [];
   let sport: Sport = 'run', group = false, title: string | null = null, sending = false, nextLook = 0;
   const offered = new Map<number, number>();
+  /** News comes about once a second. Until the next one the numbers on screen glide to it together, so clock, distance and pace always agree. */
+  let since = { s: 0, m: 0 }, seen = { s: 0, m: 0 }, came = 0, every = 1000, drawn = 0;
+  function glide() {
+    if (!me) return;
+    const k = me.phase == 'on' ? Math.min(1, (performance.now() - came) / every) : 1;
+    seen = { s: since.s + (me.s - since.s) * k, m: since.m + (me.m - since.m) * k };
+  }
+  let numbers = () => {};
   /** The live page writes only what changed. */
   let paint = () => {};
 
@@ -96,7 +104,7 @@ export function createJerya(h: Setup) {
   function show() {
     if (!shown) return;
     token++;
-    paint = () => {};
+    paint = numbers = () => {};
     root.dataset.page = page;
     body.replaceChildren();
     body.scrollTop = 0;
@@ -245,19 +253,24 @@ export function createJerya(h: Setup) {
   /* ---------- while it runs ---------- */
   function livePage() {
     if (!me) return go('start');
-    const map = el('canvas', 'map tall'), note = el('p', 'state'), clock = el('div', 'clock'), nums = el('div', 'stats'), splits = el('div', 'lap'), pals = el('div', 'pals'), keys = el('div', 'keys');
+    const map = el('canvas', 'map tall'), note = el('p', 'state'), clock = el('div', 'clock'), fast = el('p', 'note', `The clock runs ${SPORT_TIME} times faster than yours.`), nums = el('div', 'stats'), splits = el('div', 'lap'), pals = el('div', 'pals'), keys = el('div', 'keys');
     let was = '';
-    body.append(note, clock, nums, keys, map, splits, pals);
+    body.append(note, clock, fast, nums, keys, map, splits, pals);
     note.setAttribute('role', 'status');
     nextLook = 0;
+    numbers = () => {
+      if (!me) return;
+      const t = time(seen.s);
+      if (clock.textContent != t) clock.textContent = t;
+      nums.replaceChildren(stat(...split(far(seen.m))), stat(pace(me.sport, seen.m, seen.s), me.sport == 'run' ? 'Pace' : 'Speed', paceUnit(me.sport)), stat(`${me.up}`, 'Climbed', 'm'));
+    };
     paint = () => {
       if (!me) return go('start');
       if (me.phase == 'done') return go('done');
       root.dataset.sport = me.sport;
       note.className = 'state' + (me.wait || me.phase == 'paused' ? ' stop' : '');
       note.textContent = me.wait && me.phase != 'paused' ? WAIT[me.wait] : me.phase == 'ready' ? 'Ready. The clock starts with your first step.' : me.phase == 'paused' ? 'Paused' : `${me.sport == 'run' ? 'Running' : 'Riding'}${me.group ? ' together' : ''}`;
-      clock.textContent = time(me.s);
-      nums.replaceChildren(stat(...split(far(me.m))), stat(pace(me.sport, me.m, me.s), me.sport == 'run' ? 'Pace' : 'Speed', paceUnit(me.sport)), stat(`${me.up}`, 'Climbed', 'm'));
+      numbers();
       const l = me.splits.at(-1);
       splits.textContent = l ? `Last ${far(me.step)}: ${time(l)}, ${pace(me.sport, me.step, l)} ${paceUnit(me.sport)}` : `${far(Math.max(0, me.step - me.part))} to the first split`;
       pals.replaceChildren(...me.with.map(([n, m]) => el('div', '', el('b', '', n), el('span', '', far(m)))), ...(me.group && !me.with.length ? [el('p', 'note', 'Nobody has joined yet. Stand near your friends.')] : []));
@@ -323,8 +336,13 @@ export function createJerya(h: Setup) {
     if (m.result) { got = m.result; if (!online()) records = keepBest(got); }
     if (m.no) { sending = false; h.toast(m.no); if (page == 'done') { show(); const w = body.querySelector('.wrong'); if (w) w.textContent = m.no; } }
     if (m.me !== undefined) {
-      const was = me;
+      const was = me, now = performance.now();
+      glide();
       me = m.me;
+      since = was && me && me.s >= seen.s ? seen : { s: me?.s ?? 0, m: me?.m ?? 0 };
+      every = Math.max(200, Math.min(1100, now - came));
+      came = now;
+      glide();
       if (m.sent) { sending = false; got = null; h.toast('Uploaded!'); void (shown ? (from = 'feed', page = 'feed', more(m.sent)) : 0); }
       else if (!was && me && shown) go(me.phase == 'done' ? 'done' : 'live');
       else if (!was && me && page == 'live') { /* joined from the pill */ h.toast(me.sport == 'run' ? 'Run! The clock starts with your first step.' : 'Get on a bike and ride!'); }
@@ -338,7 +356,7 @@ export function createJerya(h: Setup) {
     const set = (i: string, a: string, b: string) => { if (icon.getAttribute('data-i') != i) { icon.setAttribute('data-i', i); icon.innerHTML = ICON[i as Sport]; } if (words.textContent != a) words.textContent = a; if (more.textContent != b) more.textContent = b; };
     delete pill.dataset.join;
     if (me) {
-      set(me.sport, me.phase == 'done' ? 'Finished' : me.phase == 'ready' ? (me.wait == 'foot' ? 'Get on a bike' : 'Ready, go!') : time(me.s), me.phase == 'done' ? 'Tap to save it' : me.phase == 'paused' ? 'Paused' : me.phase == 'ready' ? '' : me.wait ? 'Waiting' : far(me.m));
+      set(me.sport, me.phase == 'done' ? 'Finished' : me.phase == 'ready' ? (me.wait == 'foot' ? 'Get on a bike' : 'Ready, go!') : time(seen.s), me.phase == 'done' ? 'Tap to save it' : me.phase == 'paused' ? 'Paused' : me.phase == 'ready' ? '' : me.wait ? 'Waiting' : far(seen.m));
       pill.className = `${me.sport}${me.phase == 'paused' || me.wait ? ' stop' : ''}`;
       pill.hidden = shown;
       return;
@@ -369,7 +387,14 @@ export function createJerya(h: Setup) {
     /** Before something is uploaded from elsewhere, a race for example: the server must know whose it is. */
     hello() { say(['hello', key(true)]); },
     /** Once per frame. Measures when somebody plays alone. */
-    step(dt: number) { if (!online()) alone.step(dt); },
+    step(dt: number) {
+      if (!online()) alone.step(dt);
+      if (me?.phase != 'on' || performance.now() - drawn < 80) return;
+      drawn = performance.now();
+      glide();
+      numbers();
+      pillNow();
+    },
     /** Once per HUD refresh. */
     update() { if (!me && !pill.hidden) pillNow(); },
     get now() { return me; }, get page() { return page; }, get result() { return got; },

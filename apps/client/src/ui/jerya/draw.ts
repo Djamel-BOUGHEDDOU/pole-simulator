@@ -14,11 +14,6 @@ export const ICON = {
 };
 export const COLOUR: Record<Sport, string> = { run: '#0b8f6a', ride: '#6b46d9' };
 
-export const time = (s: number) => { const n = Math.round(s), m = Math.floor(n / 60) % 60, z = String(n % 60).padStart(2, '0'); return n >= 3600 ? `${Math.floor(n / 3600)}:${String(m).padStart(2, '0')}:${z}` : `${m}:${z}`; };
-export const far = (m: number) => m < 1000 ? `${Math.floor(m)} m` : `${(Math.floor(m / 10) / 100).toFixed(2)} km`;
-/** Runners think in minutes for a kilometre, riders in kilometres an hour. */
-export const pace = (sport: Sport, m: number, s: number) => m < 20 || !s ? '–' : sport == 'run' ? time(s / m * 1000) : (m / s * 3.6).toFixed(1);
-export const paceUnit = (sport: Sport) => sport == 'run' ? 'min/km' : 'km/h';
 export const ago = (s: number) => s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : s < 172800 ? 'yesterday' : `${Math.floor(s / 86400)} days ago`;
 export const nth = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 

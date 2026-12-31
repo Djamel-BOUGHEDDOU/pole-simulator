@@ -61,13 +61,15 @@ try:
             a.evaluate("()=>{let x=game.me.x,z=game.me.z;window.way=0;setInterval(()=>{window.way+=2*Math.hypot(game.me.x-x,game.me.z-z);x=game.me.x;z=game.me.z},200)}")
             for g in(a,o):g.evaluate(DRIVE)
             a.wait_for_timeout(9000);shot(a,'j07_pill');check('it goes on with the phone put away',a.is_visible('#jyrun') and a.evaluate(M)>100,a.inner_text('#jyrun'))
-            a.click('#jyrun');a.wait_for_selector('.jy .clock');a.wait_for_timeout(2600);shot(a,'j08_live');check('the page shows the way so far, and the friend','Omar' in a.inner_text('.jy .pals'))
+            a.click('#jyrun');a.wait_for_selector('.jy .clock');
+            T=a.evaluate("()=>new Promise(ok=>{const l=[],s=()=>document.querySelector('.jy .clock').textContent.split(':').reduce((a,b)=>a*60+ +b),t=setInterval(()=>{l.push(s());if(l.length>39){clearInterval(t);ok(l)}},100)})");step=[y-x for x,y in zip(T,T[1:])];check('the clock runs in sport time, smoothly',18<=T[-1]-T[0]<=29 and 0<=min(step) and max(step)<=3,(T[0],T[-1],max(step)))
+            a.wait_for_timeout(2600);shot(a,'j08_live');check('the page shows the way so far, and the friend','Omar' in a.inner_text('.jy .pals'))
             a.click('.put')
             # cheating: numbers from a phone are not listened to
             a.evaluate("()=>{const r=game.net.room;for(const m of[['m',99999],['finish',99999],['start','run',0],['upload','early'],['join',2],{m:9},'finish',['hello','x']])r.send('y',m)}")
             a.wait_for_function('game.jerya.now.s>31',timeout=45000);a.evaluate(STOP);a.wait_for_timeout(1500);m,w=a.evaluate(M),a.evaluate('window.way');check('the distance is the way I went, 1 unit = 2 m',abs(m-w)<w*.04,(m,round(w)))
             s=a.evaluate('game.jerya.now.s');a.wait_for_timeout(3000);s2=a.evaluate('game.jerya.now.s');a.wait_for_timeout(1500);check('standing still stops the clock',a.evaluate('game.jerya.now.s')==s2,(s,s2))
-            a.click('#jyrun');a.click('.jy .keys .stop');a.wait_for_selector('.jy .sheet');shot(a,'j09_sheet');a.fill('.jy .name input','Tour of the ring road <img src=x onerror=alert(1)>'[:40]);check('letters do not move the player',a.is_visible('.jy .sheet'));a.click('.jy .main');a.wait_for_selector('.jy h2:has-text("Tour")');shot(a,'j10_mine')
+            a.click('#jyrun');a.click('.jy .keys .stop');a.wait_for_selector('.jy .sheet');shot(a,'j09_sheet');t=a.inner_text('.jy .sheet');check('the pace looks like that of a runner',re.search(r'\b(3:[45]\d|4:[0-2]\d) min/km',t) is not None,t.replace('\n',' '));a.fill('.jy .name input','Tour of the ring road <img src=x onerror=alert(1)>'[:40]);check('letters do not move the player',a.is_visible('.jy .sheet'));a.click('.jy .main');a.wait_for_selector('.jy h2:has-text("Tour")');shot(a,'j10_mine')
             check('text from players stays text',a.locator('.jy img').count()==0)
             o.wait_for_function('game.jerya.now.s>31',timeout=30000);o.evaluate(STOP);tab(o,'Now');o.click('.jy .keys .stop');o.wait_for_selector('.jy .sheet');o.click('.jy .main');o.wait_for_selector('.jy h2');check('they are linked','Together with Ali' in o.inner_text('.jy .body'));tab(o,'Campus');o.wait_for_selector('.jy article >> nth=1')
             t=o.inner_text('.jy .body');check('the other one sees it in the feed','Tour of the ring road' in t and 'with Omar' in t,t[:200]);shot(o,'j11_feed')
@@ -88,7 +90,7 @@ try:
             check('a name comes from the game, not from the message',call('jerya/a/2/comments')[1][0]['by']=='Ali')
             # the owner
             check('the owner page is closed from outside',[call('inspector/jerya',X_Forwarded_For='1.2.3.4')[0],call('inspector/jerya',X_Forwarded_For='1.2.3.4',X_Forwarded_Proto='https')[0]]==[404,404])
-            l=call('inspector/jerya')[1];check('the owner sees the report first, without who',l[0]['reports']==1 and 'khoya' in l[0]['text'] and set(l[0])=={'what','id','at','by','text','activity','reports'},l[0])
+            l=call('inspector/jerya')[1];check('the owner sees the report first, without who',l[0]['reports']==1 and 'khoya' in l[0]['text'] and set(l[0])=={'what','id','at','by','text','activity','reports','numbers'},l[0])
             check('another website cannot remove',call('inspector/jerya',{'what':'activity','id':1,'keep':False})[0]==403 and call('inspector/jerya',{'what':'activity','id':1,'keep':False},X_Inspector='1',Origin='https://evil.example')[0]==403)
             i=b.new_context(viewport={'width':1280,'height':800}).new_page();i.on('pageerror',lambda e:errs.append(str(e)[:300]));i.on('dialog',lambda d:d.accept());i.goto(URL+'inspector');i.wait_for_selector('#jerya [data-judge]');i.locator('#jerya-h').scroll_into_view_if_needed();shot(i,'j15_inspector');i.click('#jerya [data-judge]');i.wait_for_function("document.querySelector('#jnote').textContent=='Removed.'");i.context.close()
             check('removed by the owner, gone for everybody',call('jerya/a/1/comments')[1]==[])
@@ -105,7 +107,11 @@ try:
             # delete my own
             tab(a,'Me');a.wait_for_selector('.jy article');a.click('.jy article .ttl');a.wait_for_selector('.jy .body>.quiet');a.click('.jy .body>.quiet');a.click('.jy .body>.quiet');a.wait_for_function("!document.querySelector('.jy article')");check('I delete my own activity, for everybody',call('jerya/a/1')[0]==404)
             # a ride, from the bike
-            tab(o,'Start');o.click('.jy .seg button:has-text("Ride")');shot(o,'j18_ride');o.click('.jy .main');o.wait_for_function('!!game.jerya.now');o.click('.put');o.evaluate(DRIVE);o.wait_for_timeout(2000);check('a ride does not count on foot',o.evaluate(M)==0 and o.evaluate('game.jerya.now.wait')=='foot');o.evaluate(STOP)
+            tab(o,'Start');o.click('.jy .seg button:has-text("Ride")');shot(o,'j18_ride');o.click('.jy .main');o.wait_for_function('!!game.jerya.now');o.click('.put');o.evaluate(DRIVE);o.wait_for_timeout(2000);check('a ride does not count on foot',o.evaluate(M)==0 and o.evaluate('game.jerya.now.wait')=='foot')
+            B="game.USE.filter(u=>u.t=='bike').map(u=>[u.g.position.x,u.g.position.z]).sort((p,q)=>Math.hypot(p[0]-game.me.x,p[1]-game.me.z)-Math.hypot(q[0]-game.me.x,q[1]-game.me.z))[0]"
+            o.wait_for_function(f"(b=>Math.hypot(b[0]-game.me.x,b[1]-game.me.z)<9)({B})",timeout=30000);o.evaluate(GO,o.evaluate(B));o.wait_for_timeout(500);o.evaluate('game.net.bike()');o.wait_for_function('game.me.ride');o.evaluate(DRIVE);o.wait_for_function('game.jerya.now.s>12',timeout=30000);shot(o,'j19_riding');o.evaluate(STOP);tab(o,'Now');o.click('.jy .keys .stop');o.wait_for_selector('.jy .sheet');shot(o,'j19_ride_sheet');o.fill('.jy .name input','Around on two wheels');o.click('.jy .main');o.wait_for_selector('.jy h2:has-text("two wheels")');shot(o,'j19_ride_more')
+            r=call('jerya/feed')[1][0];check('a ride is uploaded, in km/h',r['sport']=='ride' and r['m']>100 and r['s']>=10 and 'km/h' in o.inner_text('.jy .stats') and 10<r['m']/r['s']*.6<26,(r['m'],r['s'],round(r['m']/r['s']*.6,1)))
+            n=next(x['numbers'] for x in call('inspector/jerya')[1] if x['what']=='activity' and x['id']==r['id']);t=o.inner_text('.jy .stats');check('the owner sees the same numbers',all(w in t.replace('\n',' ') for w in n.replace(',','').split()),(n,t.replace('\n',' ')))
             logs=''.join(f.read_text('utf-8') for f in pathlib.Path(DATA,'logs').glob('*'));check('no key in the logs',K not in logs and KO not in logs)
             a.context.close();o.context.close()
         if 'alone' in PARTS:

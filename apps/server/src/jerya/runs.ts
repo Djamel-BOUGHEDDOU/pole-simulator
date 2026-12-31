@@ -26,7 +26,7 @@ export function createRuns(activities: Activities) {
 
   const live = (r: Runner): RunLive | null => {
     const t = r.track;
-    return t && { sport: t.sport, phase: t.phase, wait: t.wait, s: Math.round(t.s * 10) / 10, m: Math.floor(t.m), up: Math.round(t.up), splits: t.splits, step: t.step, part: Math.floor(t.m - t.splits.length * t.step), group: r.party ? 1 : 0, with: r.party ? party(r.party).filter(o => o != r).slice(0, GROUP_MAX).map(o => [o.body.name(), Math.floor(o.track!.m)]) : [] };
+    return t && { sport: t.sport, phase: t.phase, wait: t.wait, s: Math.round(t.s * 100) / 100, m: Math.floor(t.m), up: Math.round(t.up), splits: t.splits, step: t.step, part: Math.floor(t.m - t.splits.length * t.step), group: r.party ? 1 : 0, with: r.party ? party(r.party).filter(o => o != r).slice(0, GROUP_MAX).map(o => [o.body.name(), Math.floor(o.track!.m)]) : [] };
   };
   /** Groups with somebody near who has started. Known by the number of the player who is nearest. */
   function near(r: Runner): OpenRun[] {
