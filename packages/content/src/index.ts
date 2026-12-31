@@ -1,3 +1,6 @@
+/** The public address of the source code. The licence asks for a link in the game. Empty while the repository is private: then no link is shown. */
+export const SOURCE: string = '';
+
 /** Who lives where. 5 is for girls but nobody is sent there yet; 6 is for foreign students, anyone may enter. */
 export const RESIDENCES: Record<number, { g?: 'm' | 'f'; schools: string[] }> = {
   1: { g: 'm', schools: ['cyber', 'auto', 'nano'] },

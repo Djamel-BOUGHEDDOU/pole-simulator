@@ -1,0 +1,7 @@
+name: Idea
+description: Something new for the game
+labels: [idea]
+body:
+  - type: textarea
+    attributes: { label: The idea, description: "What would players do, and why is it fun or useful?" }
+    validations: { required: true }

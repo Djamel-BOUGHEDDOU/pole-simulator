@@ -6,28 +6,18 @@ The owner is an AI engineer who knows system design. Explain decisions at that l
 
 Read `docs/ARCHITECTURE.md` before any structural work. It holds the target layout, protocol, budgets and roadmap. If it conflicts with this file, this file wins. If the owner's request conflicts with either, say so, then follow the owner.
 
-## First session
-
-If the folder has no Git history, do only this, then stop and report:
-
-1. Run the prototype and `tests/prototype/test_prototype.py`. Both must work before you change anything.
-2. `git init -b main`, commit everything unchanged as `chore: import prototype`, tag `v0.1.0-prototype`.
-3. Check that no photo, `.fit`, `.gpx`, `.tif` or secret is in the commit.
-4. Propose a plan for milestone 1 and wait for approval.
-
-Do not create the GitHub repository or push until the owner asks. When asked, it is **private**.
-
 ## What exists
 
 | Path | Content |
 |---|---|
-| `web/index.html` | All game code, about 800 dense lines, Three.js r128 from a CDN |
-| `web/campus.js`, `web/town.js` | Generated map data. Never edit by hand |
-| `pipeline/` | Python that generates them. See its README |
-| `tests/prototype/` | Playtest: five missions, combat, hiding, climbing, roads |
+| `places/<campus>/<building>/` | One folder for each building, found automatically. Rules for contributors: `places/README.md`, `CONTRIBUTING.md`, `AGENTS.md` |
+| `apps/client/src/game.js` | The old heart of the game, being emptied step by step: move code out, do not add |
+| `apps/server`, `packages/shared`, `packages/content` | The server, the rules both sides run, names and texts |
+| `packages/map/data`, `web/campus.js`, `web/town.js` | Generated map data. Never edit by hand |
+| `web/index.html`, `tests/prototype/` | The first prototype and its playtest, kept as the reference |
 | `../campus-photos/` | Raw photos, outside the repo. Read only. May be empty |
 
-`index.html` is divided by comments: TUNING, STATE, SCENE, LOOK, GROUND, ROADS, STAIRS, LANDMARKS, PLANTS, WALKING NETWORK, PEOPLE, SOUND, UI, MISSIONS, ACTIONS, ERRANDS, INPUT, SIMULATION, DRAW. Tests drive the game through `window.game`.
+The repository is private until the owner makes it public. Then set `SOURCE` in `packages/content/src/index.ts`. Tests drive the game through `window.game`.
 
 ## Facts that are easy to get wrong
 

@@ -7,6 +7,7 @@
 - Laptops: the mouse looks around without holding a button, left click punches, right click kicks. Every key can be changed, French keyboards show ZQSD, and the first screen shows the keys.
 
 ### Changed
+- Each building has its own folder in `places/`, so many people can build at the same time. Licence, contributor guide and agent rules.
 - "Play online" is a real button now. The ambulance is less than half as loud. Both asked by players.
 
 ## v0.5.0, 31 December 2026

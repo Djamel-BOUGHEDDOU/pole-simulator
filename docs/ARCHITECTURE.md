@@ -460,8 +460,8 @@ Combat comes late because it is the hardest part to synchronise. Do not start a 
 
 **Decide**
 
-- [ ] AGPL or MIT for the code
-- [ ] Sign-off or contributor licence agreement
+- [x] AGPL or MIT for the code
+- [x] Sign-off or contributor licence agreement
 - [ ] Contact address for conduct and security
 
 **Permission**
@@ -471,10 +471,10 @@ Combat comes late because it is the hardest part to synchronise. Do not start a 
 
 **Files**
 
-- [ ] `README.md` with a screenshot and three commands to run the game
-- [ ] `LICENSE`, `LICENSES/`, `NOTICE.md`
-- [ ] `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`
-- [ ] `.github/CODEOWNERS`, issue and pull request templates
+- [x] `README.md` with a screenshot and three commands to run the game
+- [x] `LICENSE`, `LICENSES/`, `NOTICE.md`
+- [x] `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`
+- [x] `.github/CODEOWNERS`, issue and pull request templates
 
 **Safety**
 

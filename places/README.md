@@ -1,0 +1,87 @@
+# Places
+
+One folder for each building. The game and the server find the folders by themselves, so adding or changing one never touches a file that somebody else is working on.
+
+```
+places/
+  sidi-abdellah/             a campus
+    enscs/                   a building
+      place.json             its name, its doors, who built it, the size of its room
+      door.js                the front: what you see from outside
+      inside.js              the room behind the door, once somebody builds it
+      outside.js             for a building with its own shape, like the Library
+    _shared/                 fronts that several buildings use
+```
+
+Only `place.json` is required. Without an `inside.js`, the door leads to an empty hall with the banner "Waiting for the community".
+
+## Build the inside of a building
+
+You need photos and three measurements: the width of the hall, its depth and its height. See [From real to game](../docs/REAL_TO_GAME.md).
+
+**1. Say how large it is and what stands in it**, in `place.json`:
+
+```json
+{
+  "name": "ENSCS",
+  "doors": ["cyber"],
+  "builders": ["your-login"],
+  "room": { "w": 14, "d": 20, "h": 5, "solids": [[-3, -2, 4, 1.2, 1], [3, -2, 4, 1.2, 1]] }
+}
+```
+
+- `w`, `d`, `h`: width, depth and height. A person is about 2.2 high here, so **1.25 per real metre** looks right. A hall of 11 m by 16 m is 14 by 20. The most is 80.
+- `solids`: what nobody walks through, each `[x, z, width, depth, height]` from the centre of the room. `x` is right, `z` is towards the door. The server uses them too.
+- The door is in the middle of the wall at `z = d / 2`. Keep the 4 units in front of it free.
+
+**2. Draw it**, in `inside.js`. Floor, walls, ceiling and the way out are there already:
+
+```js
+/** The entrance hall of ENSCS, from photos of March 2027. */
+export default ({ T, group, part, merge, box, room, text, tex, flat }) => {
+  // the two counters, exactly where the server knows them
+  const L = room.solids.map(([x, z, w, d, h]) => part(box(w, h, d), '#7a4fd6', x, h / 2, z));
+  const counters = new T.Mesh(merge(L), new T.MeshLambertMaterial({ vertexColors: true }));
+  counters.castShadow = counters.receiveShadow = true;
+  // a sign on the far wall
+  const sign = tex(512, 128, g => {
+    g.fillStyle = '#151b33'; g.fillRect(0, 0, 512, 128);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    text(g, 'Welcome', 256, 64, 54, '#e6d6a2', 480);
+  }, 1);
+  group.add(counters, flat(8, 2, sign, 0, 3, -room.d / 2 + 0.06));
+};
+```
+
+| You get | It is |
+|---|---|
+| `T` | Three.js r128 |
+| `group` | Put everything in here. `0, 0, 0` is the middle of the floor |
+| `room`, `name`, `colour` | From `place.json` and the building |
+| `box(w, h, d)` | A box shape |
+| `part(shape, colour, x, y, z)`, `merge([...])` | Many coloured parts in one object. Fast on phones: use it for everything plain |
+| `tex(width, height, g => …, 1)` | A picture drawn with canvas |
+| `flat(w, h, picture, x, y, z, turn)` | A picture on a wall |
+| `text(g, words, x, y, size, colour, most)` | Text in the game's font, Arabic too |
+
+**3. Look at it.** `pnpm online`, walk to the door, press **Enter**. Mistakes in `place.json` stop the server with a clear message.
+
+**4. Limits, so that a cheap phone can follow:** 20 objects after merging, 30 000 triangles, 4 pictures of 1024 pixels at most.
+
+## Change how a building looks from outside
+
+`door.js` draws the front: `(kit, door, group, building) => distance`. `+z` points away from the wall, and the number is how far from the wall people stand. The five schools share one front in `_shared/`. To give yours its own, write it in your folder instead of calling the shared one.
+
+`outside.js` draws whatever else belongs to the building, once, when the game starts. The tools it can use are listed as `KIT` in `apps/client/src/game.js`.
+
+The footprint, the position and the number of floors come from the map, not from here: see [pipeline/](../pipeline/README.md).
+
+## Another campus
+
+This part is not finished, and we would love to do it with you. Today:
+
+- `places/<campus>/` already works as a folder.
+- The map, the heights and the doors exist for Sidi Abdellah only. `pipeline/` makes them from OpenStreetMap and Copernicus, which cover every campus in the world, but several values are still written for this one.
+- Still to design: how players travel from one campus to another.
+
+Open an issue with the name of your campus before you start.

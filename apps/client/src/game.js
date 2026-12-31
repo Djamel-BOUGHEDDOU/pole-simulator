@@ -4,7 +4,7 @@ import TOWN from '@pole/map/town.json';
 import { DOOR_OF, HOUSES, INSIDES, OUTSIDES } from './places.ts';
 import { createRooms } from './render/room.ts';
 import { decodeGrid } from '@pole/map';
-import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, WOLF_BOTS, HIT_WORDS, OUT_WORDS } from '@pole/content';
+import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE } from '@pole/content';
 import { ACT, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
 import { netPlay, seatKept } from './net/online.ts';
 import { LOGO, createPhone } from './ui/phone.ts';
@@ -663,6 +663,7 @@ const keyDown=a=>{if(MOVE[a]){K[MOVE[a]]=1;return}if(mode=='title'||mode=='look'
 const keyUp=a=>{if(MOVE[a])K[MOVE[a]]=0;if(a=='punch'||a=='kick')endP();if(a=='jump')endJ();if(a=='talk'&&voiceUi)voiceUi.press(false)};
 addEventListener('keydown',e=>{K.shift=e.shiftKey;if(e.key=='Escape'){phone.close();controls.close()}});addEventListener('keyup',e=>{K.shift=e.shiftKey});
 const controls=createControls({view:$('view'),touch,down:keyDown,up:keyUp,walking:()=>(mode=='play'||mode=='online')&&!phone.isOpen&&$('panel').hidden&&!(voiceUi&&voiceUi.isOpen),turn(dx,dy){yaw-=dx;pit=clamp(pit+dy*.75,.06,1.2);lookT=1.5}});
+if(SOURCE){$('source').hidden=false;$('source').firstChild.href=SOURCE}
 if(!touch){$('help').hidden=true;$('help').after(controls.guide)}
 const V=$('view'),sk=$('stick');
 V.addEventListener('pointerdown',e=>{if(mode=='title')return;try{V.setPointerCapture(e.pointerId)}catch(_){}if(e.pointerType!='mouse'&&jid===null&&e.clientX<innerWidth*.45&&e.clientY>innerHeight*.4){jid=e.pointerId;jo=[e.clientX,e.clientY];sk.style.left=e.clientX-60+'px';sk.style.top=e.clientY-60+'px';sk.style.bottom='auto'}else{lid=e.pointerId;lx=e.clientX;ly=e.clientY}});

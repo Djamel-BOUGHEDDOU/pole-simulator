@@ -1,0 +1,12 @@
+name: Build a place
+description: I want to build a building, its inside, or bring photos and measurements of it
+labels: [place]
+body:
+  - type: input
+    attributes: { label: Which building, placeholder: "ENSCS, entrance hall" }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: I can bring, multiple: true, options: [Photos, Measurements, Textures, A 3D model or drawing, Code] }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Anything else, description: "Do not attach photos with faces or licence plates." }
