@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Contributors: the owner can give somebody an account that reads what players ask for, and nothing else of the admin panel. They get a temporary password and choose their own.
 - The campus can be heard: steps that sound different on stone, grass, road and floors, wind, birds by day and crickets at night. Made by the page, nothing more to download. It can be switched off in the pause menu.
 - Trees, palms, grass and flags move in the wind, unless the phone asks for less movement.
 - Light that changes with the hour: warm mornings, orange evenings with long shadows, blue nights. Bright walls and paving keep their detail instead of turning plain white.

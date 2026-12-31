@@ -29,6 +29,8 @@ The admin panel is `https://admin.<domain>` and nowhere else (`ADMIN_HOST` in `c
 
     bash deploy/admin.sh
 
+Contributors log in at the same address and see only what players ask for, and only what the owner has moved out of "new", without names. The owner adds and removes them in the panel, under Contributors. The server allows them the few addresses in `CONTRIBUTOR` in `admin.ts` and refuses all others, so a new page of the panel is closed to them until it is added there.
+
 To close it again: `docker exec pole-life-blue rm /data/admin.json`.
 
  Logs and ideas of players are in the volume `pole-life_data`: never delete it.
