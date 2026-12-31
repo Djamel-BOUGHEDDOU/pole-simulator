@@ -17,7 +17,8 @@ export type School = (typeof SCHOOLS)[number];
 export type Gender = 'm' | 'f';
 
 /** What a phone says when it joins. */
-export interface JoinOptions { v: number; name: string; g: Gender; sch: School; hj: 0 | 1; av: AvatarCode }
+/** from: the ticket of an earlier visit, to get the same place back after an update or a crash of the server. */
+export interface JoinOptions { from?: string; v: number; name: string; g: Gender; sch: School; hj: 0 | 1; av: AvatarCode }
 /** One input: number, direction in thousandths of a radian, stick 0-100, jump 0/1. */
 export type InputMsg = [seq: number, a: number, l: number, j: 0 | 1];
 
@@ -41,7 +42,8 @@ export type DressMsg = [hj: 0 | 1, av: AvatarCode];
 export interface Delivered { item: string; rider: number }
 /** 'm' to every phone, once a second: where each player is, for the map. Whole units. */
 export type Roster = [id: number, name: string, x: number, z: number][];
-export interface Welcome { id: number; seed: number; spawn: [x: number, z: number, ry: number] }
+/** ticket: secret, only this phone knows it. 'u' to the phone: a new version is waiting, join it with your ticket. */
+export interface Welcome { ticket: string; id: number; seed: number; spawn: [x: number, z: number, ry: number] }
 
 /** 'g' from the phone, about the Loup-Garou circle. */
 export type WolfMsg = ['join'] | ['leave'] | ['start'] | ['pick', number];
@@ -80,5 +82,5 @@ export function parseDress(m: unknown): DressMsg | null {
 
 export function parseJoin(o: any): JoinOptions | null { // any: this is raw text from the network
   if (!o || typeof o != 'object' || !SCHOOLS.includes(o.sch) || (o.g != 'm' && o.g != 'f')) return null;
-  return { v: Number(o.v), name: cleanName(o.name), g: o.g, sch: o.sch, hj: o.g == 'f' && o.hj == 1 ? 1 : 0, av: parseAvatar(o.av) ? o.av : packAvatar(newAvatar(() => 0.4, o.g)) };
+  return { ...(typeof o.from == 'string' && /^[\w-]{24}$/.test(o.from) && { from: o.from }), v: Number(o.v), name: cleanName(o.name), g: o.g, sch: o.sch, hj: o.g == 'f' && o.hj == 1 ? 1 : 0, av: parseAvatar(o.av) ? o.av : packAvatar(newAvatar(() => 0.4, o.g)) };
 }

@@ -6,7 +6,7 @@ GPU=1 uses the real graphics chip, which is faster.
 """
 import json,os,re,sys,pathlib,socket,ssl,subprocess,time,urllib.error,urllib.request
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[2];OUT=(sys.argv[1:] or [None])[0];PORT=2594;DOOR=2595;URL=f'http://localhost:{PORT}/';bad=[]
+ROOT=pathlib.Path(__file__).resolve().parents[2];OUT=(sys.argv[1:] or [None])[0];PORT=2606;DOOR=2607;URL=f'http://localhost:{PORT}/';bad=[]
 def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i,flush=True);ok or bad.append(n)
 def shot(g,n):

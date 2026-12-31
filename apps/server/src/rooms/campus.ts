@@ -1,9 +1,11 @@
+import { randomBytes } from 'node:crypto';
 import { Room, ServerError, type Client } from '@colyseus/core';
 import { ANIMATOR, ITEMS, RESIDENCES, WOLF_BOTS } from '@pole/content';
 import { ACT, BODY, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, walk, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Walker, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
 import { log } from '../systems/log.ts';
+import { lastTime, saveSeats, takeSeat, type Seat } from '../systems/seats.ts';
 import { createVoice, type Report } from '../systems/voice.ts';
 import { MAX_PLAYERS, TOO_BUSY } from '../limits.ts';
 import { places, roads, world } from '../world.ts';
@@ -15,10 +17,12 @@ const BURST = 6;
 const MAX_CATCH_UP = 5;
 const RIDERS = 3;
 const LOG_EVERY = 60;
+/** Every so many steps the places are written down, so that a crash costs a few seconds at most. */
+const SAVE_EVERY = 5 * TICK_RATE;
 /** Only for tests: everybody starts at this place, "x,z". */
 const TEST_SPAWN = process.env.TEST_SPAWN?.split(',').map(Number);
 
-interface Player { f: Fighter; look: Look; dressed: number; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; /** players shown at once */ most: number; since: number; bytes: [number, number, number, number, number] }
+interface Player { ticket: string; f: Fighter; look: Look; dressed: number; body: Walker & Customer; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; /** players shown at once */ most: number; since: number; bytes: [number, number, number, number, number] }
 
 const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, act?: number): Pose =>
   [id, Math.round(b.x * 100), Math.round(b.z * 100), Math.round((b.ry % 6.2832) * 1000), Math.round(b.sp * 10), Math.round((b.jh ?? 0) * 100), act ?? (b.hold ? ACT.hold : ACT.none)];
@@ -33,6 +37,10 @@ const rooms = new Set<CampusRoom>();
 /** For the inspector. */
 export const playerRows = (): PlayerRow[] => [...rooms].flatMap(r => r.rows());
 export const voiceReports = (): Report[] => [...rooms].flatMap(r => r.voice.reports);
+/** A new version is ready: write everybody down, then send them over. From here on nothing moves in this one. */
+export const handOver = (tell = true) => [...rooms].reduce((n, r) => n + r.handOver(tell), 0);
+/** For the front door: is there a campus to walk in? */
+export const ready = () => rooms.size > 0;
 export const banVoice = (id: number) => { for (const r of rooms) r.voice.ban(id); };
 
 export class CampusRoom extends Room {
@@ -59,10 +67,13 @@ export class CampusRoom extends Room {
   private actors: Seen[] = [];
   private extras: Seen[] = [];
   private quiet = 0;
+  private over = false;
   private diary?: NodeJS.Timeout;
 
   onCreate() {
     rooms.add(this);
+    const before = lastTime();
+    if (before) { this.clockMin = before.clock; this.ids = before.ids; }
     this.onMessage('n', (client: Client, t: unknown) => { if (typeof t == 'number') client.send('n', t); });
     this.onMessage('p', (client: Client, m: unknown) => { const p = this.players.get(client.sessionId); if (p) p.perf = parsePerf(m); });
     this.onMessage('l', (client: Client, m: unknown) => {
@@ -122,6 +133,21 @@ export class CampusRoom extends Room {
     }, 10);
   }
 
+  save() {
+    if (this.over) return; // the new version has them now
+    saveSeats(this.clockMin, this.ids, Object.fromEntries([...this.players.values()].map(p => [p.ticket, { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }), ...(this.voice.state(p.look.id) == 'removed' && { silenced: true as const }) } satisfies Seat])));
+  }
+
+  /** Returns how many players are still here. tell false: the server stops, and the phones notice by themselves. */
+  handOver(tell: boolean) {
+    if (this.over) return this.players.size;
+    this.save();
+    this.over = true;
+    log('handover', { online: this.players.size });
+    if (tell) this.broadcast('u', 1);
+    return this.players.size;
+  }
+
   onDispose() { clearInterval(this.loop); clearInterval(this.diary); rooms.delete(this); }
 
   rows(): PlayerRow[] {
@@ -143,14 +169,32 @@ export class CampusRoom extends Room {
   }
 
   onJoin(client: Client, _o: unknown, j: JoinOptions) {
+    const ticket = randomBytes(18).toString('base64url'), twin = [...this.players].find(([, p]) => p.ticket == j.from);
+    let seat: Seat | null = null;
+    if (twin) { // the same phone, back before its old line was given up
+      const [key, p] = twin;
+      seat = { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }) };
+      this.gone(key);
+      p.client.leave(4001);
+    } else if (j.from) {
+      const s = takeSeat(j.from);
+      if (s) { seat = s.seat; if (this.players.size == 0) this.clockMin = s.clock; }
+    }
     const home = Object.keys(RESIDENCES).find(n => RESIDENCES[+n].g == j.g && RESIDENCES[+n].schools.includes(j.sch))!;
-    const [x, z, ry] = TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = ++this.ids, side = [0, 1.6, -1.6, 3.2, -3.2][id % 5];
+    const [x, z, ry] = seat ? seat.at : TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = seat?.look.id ?? ++this.ids, side = seat ? 0 : [0, 1.6, -1.6, 3.2, -3.2][id % 5];
     const body: Walker = { x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 };
     world.bump(body, BODY);
-    this.players.set(client.sessionId, { f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, most: MAX_SEEN, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
-    client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry] } satisfies Welcome);
+    this.players.set(client.sessionId, { ticket, f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(seat?.look.name ?? j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, most: MAX_SEEN, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
+    client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry], ticket } satisfies Welcome);
+    if (seat) {
+      const p = this.players.get(client.sessionId)!, rider = seat.item ? this.fleet.order(p.body) : null;
+      p.f.hp = seat.hp;
+      if (rider) p.order = { item: seat.item!, rider };
+      if (seat.down) { p.f.down = true; this.rescue.call(p.body); }
+      if (seat.silenced) this.voice.ban(id);
+    }
     console.log(`+ player ${id} (${this.players.size} online)`);
-    log('join', { id, name: this.players.get(client.sessionId)!.look.name, online: this.players.size });
+    log('join', { id, name: this.players.get(client.sessionId)!.look.name, online: this.players.size, ...(seat && { again: 1 }) });
   }
 
   async onDrop(client: Client) {
@@ -164,10 +208,12 @@ export class CampusRoom extends Room {
     if (p) { p.client = client; p.sees.clear(); p.again = true; this.voice.again(p.look.id); log('back', { id: p.look.id }); }
   }
 
-  onLeave(client: Client) {
-    const p = this.players.get(client.sessionId);
-    this.circle.forget(client.sessionId);
-    this.players.delete(client.sessionId);
+  onLeave(client: Client) { if (this.players.has(client.sessionId)) this.gone(client.sessionId); }
+
+  private gone(key: string) {
+    const p = this.players.get(key);
+    this.circle.forget(key);
+    this.players.delete(key);
     if (p) { this.voice.forget(p.look.id); this.rescue.forget(p.body); log('leave', { id: p.look.id, minutes: Math.round((performance.now() - p.since) / 6e4), online: this.players.size }); }
     if (p) console.log(`- player ${p.look.id} (${this.players.size} online)`);
   }
@@ -175,8 +221,10 @@ export class CampusRoom extends Room {
   onUncaughtException(e: Error, where: string) { console.error('room error in', where, e); log('error', { where, message: e?.message, stack: e?.stack?.split('\n').slice(0, 4).join(' | ') }); }
 
   private step() {
+    if (this.over) return;
     this.tick++;
     this.clockMin = (this.clockMin + STEP * MINUTES_PER_SECOND) % 1440;
+    if (this.tick % SAVE_EVERY == 0) this.save();
     if (!this.players.size) return; // nobody to show the world to
     measure('Players walk', () => { for (const [key, p] of this.players) {
       if (this.circle.has(key) || p.f.down || leaping(p.f)) this.sit(p); else this.move(p);

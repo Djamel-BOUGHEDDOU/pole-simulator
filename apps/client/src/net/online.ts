@@ -37,37 +37,95 @@ interface Other { look: Look; c: Actor; buf: Sample[]; delay: number }
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const mixAngle = (a: number, b: number, k: number) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return a + d * k; };
 
-export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: number; av: AvatarCode }, h: Hooks) { // any: checked by the server
+interface Who { name: string; g: 'm' | 'f'; sch: any; hj: number; av: AvatarCode; from?: string } // any: checked by the server
+const SEAT = 'polelife-seat', FRESH = 60000;
+/** This page is too old for the server: load the new one and walk on where we were. False when that was just tried. */
+function reloadWith(who: Who, from?: string) {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(SEAT + '-at')) < FRESH) return false;
+    sessionStorage.setItem(SEAT + '-at', String(Date.now()));
+    sessionStorage.setItem(SEAT, JSON.stringify({ ...who, ...(from && { from }) }));
+  } catch { return false; }
+  location.reload();
+  return true;
+}
+/** Who was playing before the page reloaded itself, once. */
+export function seatKept(): Who | null {
+  try {
+    const s = sessionStorage.getItem(SEAT);
+    sessionStorage.removeItem(SEAT);
+    return s && Date.now() - Number(sessionStorage.getItem(SEAT + '-at')) < FRESH ? JSON.parse(s) : null;
+  } catch { return null; }
+}
+
+export async function netPlay(who: Who, h: Hooks) {
   const [{ Client }, { default: solids }] = await Promise.all([import('@colyseus/sdk'), import('@pole/map/solids.json')]);
   const w = createWorld(worldData(CAMPUS, TOWN.h, solids));
   const client = new Client(`${location.protocol == 'https:' ? 'wss' : 'ws'}://${import.meta.env.DEV ? location.hostname + ':' + PORT : location.host}`);
   const join: JoinOptions = { v: PROTOCOL_VERSION, name: who.name, g: who.g, sch: who.sch, hj: who.hj ? 1 : 0, av: who.av };
-  const room = await client.join(ROOM, join).catch(e => { throw new Error(/no rooms|locked|seat/i.test(e?.message) ? 'The campus is full. Try again later.' : e?.code == 426 ? e.message : 'Could not reach the server. Is it running on the computer?'); });
-  room.reconnection.minUptime = 0;
-
+  let room!: Awaited<ReturnType<typeof enter>>, welcome!: Welcome;
   const inbox: { s: Snapshot; at: number }[] = [], others = new Map<number, Other>();
-  let welcome!: Welcome, down = false, fresh = true, gone = false;
-  let ping = -1;
-  const pinger = setInterval(() => { if (gone) clearInterval(pinger); else if (!down) room.send('n', performance.now()); }, 1000);
-  const ready = new Promise<void>((ok, no) => { room.onMessage('w', (m: Welcome) => { welcome = m; ok(); }); setTimeout(() => no(new Error('The server does not answer.')), 8000); });
-  room.onMessage('s', (s: Snapshot) => { inbox.push({ s, at: performance.now() }); if (inbox.length > 200) inbox.shift(); });
-  room.onMessage('d', (d: Delivered) => { h.me.hold = HOLD_TIME; h.delivered(d.item, others.get(d.rider)?.c); });
-  room.onMessage('f', ([by, to, hp, move]: HitNews) => { const at = (id: number) => id == welcome.id ? h.me : others.get(id)?.c; h.hit(at(by), at(to), hp, move); });
-  room.onMessage('n', (t: number) => { const p = performance.now() - t; ping = ping < 0 ? p : mix(ping, p, 0.3); });
-  let roster: Roster = [];
-  room.onMessage('m', (m: Roster) => { roster = m; });
+  let down = false, fresh = true, gone = false, moving = false;
+  let ping = -1, roster: Roster = [];
   const muted = new Set<number>();
   const voice = createVoice({
     id: () => welcome.id, me: h.me, at: id => others.get(id)?.c, muted: id => muted.has(id),
     send(m: VoiceMsg) { if (!down && !gone) room.send('v', m); },
     changed: h.voiceChanged, problem: h.toast,
   });
-  room.onMessage('v', (m: VoiceNews) => { void voice.news(m); });
-  room.onMessage('g', (s: WolfState) => h.circle(s));
-  room.onDrop(() => { down = true; h.toast('Connection lost. Trying again…'); });
-  room.onReconnect(() => { down = false; fresh = true; pending = []; voice.again(); h.toast('Back online'); });
-  room.onLeave(() => { gone = true; void voice.setMic('off'); h.panel('Disconnected', 'The connection to the campus was lost.', 'Reload', () => location.reload()); });
-  await ready;
+
+  const enter = (from?: string) => client.join(ROOM, { ...join, ...(from && { from }) });
+  /** Joins and listens. Returns once the server has said who we are. */
+  async function connect(from?: string) {
+    const r = await enter(from);
+    r.reconnection.minUptime = 0;
+    const hello = new Promise<Welcome>((ok, no) => { r.onMessage('w', ok); setTimeout(() => no(new Error('The server does not answer.')), 8000); });
+    r.onMessage('s', (s: Snapshot) => { if (r != room) return; inbox.push({ s, at: performance.now() }); if (inbox.length > 200) inbox.shift(); });
+    r.onMessage('d', (d: Delivered) => { h.me.hold = HOLD_TIME; h.delivered(d.item, others.get(d.rider)?.c); });
+    r.onMessage('f', ([by, to, hp, move]: HitNews) => { const at = (id: number) => id == welcome.id ? h.me : others.get(id)?.c; h.hit(at(by), at(to), hp, move); });
+    r.onMessage('n', (t: number) => { const p = performance.now() - t; ping = ping < 0 ? p : mix(ping, p, 0.3); });
+    r.onMessage('m', (m: Roster) => { roster = m; });
+    r.onMessage('v', (m: VoiceNews) => { void voice.news(m); });
+    r.onMessage('g', (s: WolfState) => h.circle(s));
+    r.onMessage('u', () => { if (r == room) void move(); });
+    r.onDrop(() => { if (r != room || moving) return; down = true; h.toast('Connection lost. Trying again…'); });
+    r.onReconnect(() => { if (r != room || moving) return; down = false; fresh = true; pending = []; voice.again(); h.toast('Back online'); });
+    r.onLeave(() => { if (r == room && !gone && !moving) void move(); });
+    try { welcome = await hello; } catch (e) { void r.leave(); throw e; }
+    room = r;
+  }
+
+  /** The server was updated, or is gone: take the same place in the one that answers now. */
+  async function move() {
+    moving = down = true;
+    const old = room;
+    old.reconnection.enabled = false;
+    for (let n = 0; n < 12; n++) {
+      try {
+        await connect(welcome.ticket);
+        void old.leave();
+        const [x, z, ry] = welcome.spawn;
+        cur = body(x, z, ry); prev = { ...cur }; pending = []; inbox.length = 0;
+        seq = acc = ex = ez = 0; offset = Infinity; order = null; fresh = true; moving = down = false;
+        voice.again();
+        return;
+      } catch (e: any) { // any: whatever the network throws
+        if (e?.code == 426 && reloadWith(who, welcome.ticket)) return;
+        await new Promise(r => setTimeout(r, Math.min(500 * (n + 1), 3000)));
+      }
+    }
+    moving = false; gone = true;
+    void voice.setMic('off');
+    h.panel('Disconnected', 'The connection to the campus was lost.', 'Reload', () => location.reload());
+  }
+
+  await connect(who.from).catch(async e => {
+    if (/no rooms|locked|seat/i.test(e?.message)) throw new Error('The campus is full. Try again later.');
+    if (e?.code == 426) { if (reloadWith(who)) return new Promise(() => {}); throw new Error(e.message); }
+    await new Promise(r => setTimeout(r, 700)); // perhaps in the middle of an update
+    await connect(who.from).catch(() => { throw new Error('Could not reach the server. Try again in a moment.'); });
+  });
+  const pinger = setInterval(() => { if (gone) clearInterval(pinger); else if (!down) room.send('n', performance.now()); }, 1000);
 
   const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Walker => ({ x, z, ry, sp: 0, jh: 0, vy: 0 });
   let cur = body(sx, sz, sry), prev = { ...cur }, pending: InputMsg[] = [], seq = 0, acc = 0, ex = 0, ez = 0, wantJump = false;
@@ -139,7 +197,7 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
   }
 
   return {
-    id: welcome.id, rand: () => seeded(welcome.seed), spawn: welcome.spawn,
+    get id() { return welcome.id; }, rand: () => seeded(welcome.seed), spawn: welcome.spawn,
     /** Once per frame. */
     step(dt: number) {
       if (gone) return;
@@ -191,11 +249,11 @@ export async function netPlay(who: { name: string; g: 'm' | 'f'; sch: any; hj: n
     get hurt() { return hurt; },
     jump() { if (!hurt?.[1] && !cur.jh && !wantJump) { wantJump = true; h.beep(); } },
     hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < 0 ? 'Waiting for an ambulance…' : hurt[2] < 8 ? 'The medics are here' : `Ambulance on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
-    dress(hj: number, av: AvatarCode) { if (!down) room.send('a', [hj ? 1 : 0, av]); },
+    dress(hj: number, av: AvatarCode) { join.hj = hj ? 1 : 0; join.av = av; if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
     /** For the tests. */
     get info() { return { online, tick, others: [...others.values()].map(o => ({ ...o.look, x: o.c.x, z: o.c.z, jh: o.c.jh })), pending: pending.length, biggestError: biggest, x: cur.x, z: cur.z }; },
-    room,
+    get room() { return room; },
   };
 
   function near() { return [...others].filter(([, o]) => o.look.kind == 'player').map(([id, o]) => ({ id, name: o.look.name!, distance: Math.hypot(o.c.x - h.me.x, o.c.z - h.me.z) * 2 })).sort((a, b) => a.distance - b.distance); }

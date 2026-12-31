@@ -3,7 +3,8 @@
 ## Unreleased
 
 ### Changed
-- Up to 100 players at once instead of 20. Each phone shows the 40 nearest, fewer on weak phones, and the map shows everybody. When the server is too busy, nobody new comes in.
+- Updates no longer disconnect anybody. The new version starts next to the old one, and every player keeps their place, name, health and voice. After a crash of the server, phones come back by themselves.
+- Up to 200 players at once instead of 20. Each phone shows the 40 nearest, fewer on weak phones, and the map shows everybody. When the server is too busy, nobody new comes in.
 - Voices carry about 100 m instead of 40 m. At most the 8 nearest are heard.
 
 ### Fixed

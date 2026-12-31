@@ -38,7 +38,8 @@ This file explains how the project is built, the rules every change must follow,
 | Game server | Colyseus on Node.js | Open source, with rooms and state sync built in. |
 | Voice | LiveKit | Open source and can be self-hosted. |
 | Database | PostgreSQL | Accounts, progress and moderation records. |
-| Limit | 100 players in one world, 40 shown at once on a phone | Measured with `tools/bots`: about 10 ms a step for 100, of 50 available. Processor and data are the limits, not memory. |
+| Limit | 200 players in one world, 40 shown at once on a phone | Measured with `tools/bots` on a laptop: 19 to 25 ms a step for 200, of 50 available; 300 in one square is the edge, 400 too many. When a step takes 30 ms, nobody new comes in. |
+| Updates | Blue and green next to each other, players move with a secret ticket | One shared world, so no canary: it would split friends. The Loup-Garou round in progress is lost. |
 
 To change one of these, open an issue first and record the result in `docs/decisions/`.
 

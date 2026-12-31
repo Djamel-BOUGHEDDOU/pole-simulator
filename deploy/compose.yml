@@ -1,23 +1,40 @@
 # Only this project. Everything it creates is called pole-life.
+# Two places for the game, blue and green: one plays, the other is empty until the next update. See update.sh
 name: pole-life
+x-game: &game
+  build: { context: .., dockerfile: deploy/Dockerfile }
+  init: true
+  restart: unless-stopped
+  volumes: ["data:/data"]
+  environment: { ADMIN_HOST: admin.polesimulator.online, MAX_PLAYERS: "200" }
+  mem_limit: 700m
+  memswap_limit: 700m
+  cpus: 1
+  pids_limit: 200
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
 services:
-  game:
-    build: { context: .., dockerfile: deploy/Dockerfile }
-    image: pole-life-game
-    container_name: pole-life-game
-    init: true
+  game-blue: { <<: *game, image: "pole-life-game:blue", container_name: pole-life-blue }
+  game-green: { <<: *game, image: "pole-life-game:green", container_name: pole-life-green }
+  gate:
+    image: nginx:1.29-alpine
+    container_name: pole-life-gate
     restart: unless-stopped
+    user: "101:101"
+    entrypoint: ["nginx", "-c", "/gate.conf", "-g", "daemon off;"]
     ports: ["127.0.0.1:2570:8080"] # not open to the internet: the web server with the certificate talks to it
-    volumes: ["data:/data"]
-    environment: { ADMIN_HOST: admin.polesimulator.online }
-    mem_limit: 700m
-    memswap_limit: 700m
-    cpus: 1
-    pids_limit: 200
+    volumes: ["./gate.conf:/gate.conf:ro", "../../state:/state:ro"]
+    mem_limit: 48m
+    memswap_limit: 48m
+    cpus: 0.5
+    pids_limit: 20
     read_only: true
-    tmpfs: ["/tmp"]
+    tmpfs: ["/tmp", "/var/cache/nginx"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+    logging: { driver: json-file, options: { max-size: 1m, max-file: "2" } }
 volumes:
   data:

@@ -3,7 +3,7 @@ import { networkInterfaces } from 'node:os';
 import { Server, matchMaker } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { PORT, ROOM, SECURE_PORT } from '@pole/shared';
-import { CampusRoom, banVoice, playerRows, voiceReports } from './rooms/campus.ts';
+import { CampusRoom, banVoice, handOver, playerRows, voiceReports } from './rooms/campus.ts';
 import { openStore } from './feedback/store.ts';
 import { openSecureDoor } from './secure.ts';
 import { CLIENT, web } from './web.ts';
@@ -15,6 +15,7 @@ const server = new Server({ greet: false, transport: new WebSocketTransport({ ma
 server.define(ROOM, CampusRoom);
 await server.listen(port);
 await matchMaker.createRoom(ROOM, {});
+process.prependListener('SIGTERM', () => { handOver(false); });
 
 const home = Object.entries(networkInterfaces()).flatMap(([name, list]) => (list ?? []).filter(a => a.family == 'IPv4' && !a.internal).map(a => ({ name, ip: a.address })));
 const secure = Number(process.env.SECURE_PORT) || (port == PORT ? SECURE_PORT : 0); // on another port, only when asked

@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { handOver, ready } from './rooms/campus.ts';
+import { keepAssets } from './systems/assets.ts';
 import { fileURLToPath } from 'node:url';
 import express, { type Application, type Request, type RequestHandler } from 'express';
 import { feedbackRoutes } from './feedback/web.ts';
@@ -24,8 +26,11 @@ function isLocal(q: Request) {
 export function web(app: Application, players: () => PlayerRow[], reports: () => Report[], ban: (id: number) => void, store: Store) {
   adminDoor(app, isLocal, here('./login.html'));
   startHistory(players);
+  app.get('/health', (_q, s) => { s.status(ready() ? 200 : 503).json({ ok: ready() }); });
   app.get('/inspector', (_q, s) => s.sendFile(here('./inspector.html')));
   app.get('/inspector/data', (q, s) => { s.json({ ...report(players()), reports: reports(), local: isLocal(q), most: MAX_PLAYERS, history: history(Number(q.query.after) || 0) }); });
+  // deploy/update.sh, from inside the container: the next version is running. Says how many players are still here
+  app.post('/handover', (q, s) => { if (isLocal(q) && q.headers['x-inspector'] == '1') s.json({ left: handOver() }); else s.status(404).end(); });
   const kept = new Map<string, { at: number; d: Digest | null }>(); // reading a whole day takes a moment: at most every 20 s
   app.get('/inspector/logs', async (q, s) => {
     const day = typeof q.query.day == 'string' && DAY.test(q.query.day) ? q.query.day : undefined, k = day ?? '', old = kept.get(k);
@@ -38,16 +43,19 @@ export function web(app: Application, players: () => PlayerRow[], reports: () =>
   feedbackRoutes(app, store, owner);
   app.post('/inspector/remove/:id', owner, (q, s) => { ban(Number(q.params.id)); s.json({}); });
 
+  const older = keepAssets(CLIENT);
   // the build leaves a compressed copy next to every big file: a quarter of the size to send
   app.get(/^\/assets\/[\w.-]+\.(js|css)$/, (q, s, next) => {
     s.setHeader('Vary', 'Accept-Encoding');
     s.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); // the name changes whenever the content does
-    for (const [name, end] of [['br', '.br'], ['gzip', '.gz']]) if (q.acceptsEncodings(name) && existsSync(CLIENT + q.path + end)) {
+    const from = existsSync(CLIENT + q.path) ? CLIENT : older;
+    for (const [name, end] of [['br', '.br'], ['gzip', '.gz']]) if (q.acceptsEncodings(name) && existsSync(from + q.path + end)) {
       s.setHeader('Content-Encoding', name);
       s.type(q.path.endsWith('.js') ? 'text/javascript' : 'text/css');
-      return s.sendFile(CLIENT + q.path + end);
+      return s.sendFile(from + q.path + end);
     }
     next();
   });
   app.use(express.static(CLIENT));
+  app.use('/assets', express.static(older + '/assets'));
 }

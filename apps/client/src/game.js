@@ -4,7 +4,7 @@ import TOWN from '@pole/map/town.json';
 import { decodeGrid } from '@pole/map';
 import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, WOLF_BOTS, HIT_WORDS, OUT_WORDS } from '@pole/content';
 import { ACT, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight } from '@pole/shared';
-import { netPlay } from './net/online.ts';
+import { netPlay, seatKept } from './net/online.ts';
 import { LOGO, createPhone } from './ui/phone.ts';
 import { createPerf } from './ui/perf.ts';
 import { createWardrobe } from './ui/avatar.ts';
@@ -904,7 +904,7 @@ $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();if(mode=='l
 /* ---------- START ---------- */
 function begin(d,p,on){trying=0;S=Object.assign(fresh(),p||{},d||{});if(!parseAvatar(S.av))S.av=myLook().av||packAvatar(newAvatar(Math.random,S.g));{dress();const d=home(),e=DM.find(e=>e.n==liveIn(S.g,S.sch));SPOT.ballAt.x=e.g[0]-e.o[0]*8;SPOT.ballAt.z=e.g[1]-e.o[1]*8;const[x,z,a]=openSpot({x:d.x+d.nx*4,z:d.z+d.nz*4},Math.atan2(.9948,-.1015));put({x,z});yaw=a;me.ry=yaw+Math.PI;pit=.22;tilt=.22;camY=H(me.x,me.z)}routeT=0;mode='play';stopMusic();$('title').hidden=true;$('hud').hidden=false;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}
  keepLook();if(on){unborn=0;return}while(unborn)birth();if(!d)talk('You',['First day on campus. My room is in '+home().n+', class is at 09:00 at '+SCHOOL[S.sch]+'.','Three absences and I am excluded. Follow the orange line on the map.']);save()}
-function boot(d){const sv=(d&&d.S)||load();const ok=sv&&(sv.m||sv.day||sv.t>470);$('play').disabled=false;$('play').textContent=ok?'Continue':'Play';$('fresh').hidden=!ok;$('play').onclick=()=>ok?(sv.g?begin(sv):who(sv)):who(null);$('fresh').onclick=()=>who(null);$('online').hidden=false;$('online').onclick=()=>who(null,1)}
+function boot(d){const sv=(d&&d.S)||load();const ok=sv&&(sv.m||sv.day||sv.t>470);$('play').disabled=false;$('play').textContent=ok?'Continue':'Play';$('fresh').hidden=!ok;$('play').onclick=()=>ok?(sv.g?begin(sv):who(sv)):who(null);$('fresh').onclick=()=>who(null);$('online').hidden=false;$('online').onclick=()=>who(null,1);const k=seatKept();if(k){who(null,1);$('nick').value=k.name;online(k)}}
 // who are you? decides the body, the school and the residence. An older save keeps its progress
 function who(sv,on){const p=myLook();p.av=p.av||packAvatar(newAvatar(Math.random,p.g));const draw=()=>{for(const b of $('who').querySelectorAll('[data-k]'))b.setAttribute('aria-pressed',String(p[b.dataset.k])==b.dataset.v);$('lives').textContent=`You will live in Mahelma ${liveIn(p.g,p.sch)}.`};
  $('slist').innerHTML=Object.keys(SCHOOL).map(k=>`<button data-k="sch" data-v="${k}"><b>${SCHOOL[k]}</b>${SUBJ[k]}</button>`).join('');$('tcard').hidden=true;$('who').hidden=false;
@@ -913,7 +913,7 @@ function who(sv,on){const p=myLook();p.av=p.av||packAvatar(newAvatar(Math.random
 /* ---------- ONLINE: the server moves everybody. This part only builds bodies, reads the stick and draws ---------- */
 let voiceUi=null,voiceT=0;
 async function online(p){const nm=$('nick').value.trim(),b=$('whogo');b.disabled=true;b.textContent='Connecting…';try{localStorage.setItem('polelife-name',nm)}catch(e){}
- try{const n=await netPlay({name:nm,...p},{
+ try{const n=await netPlay({...p,name:nm},{
   // same seed, same face and clothes on every phone
   add(l){if(l.kind=='ambulance')return vans.add();const x=0,z=0;rnd.f=l.rand;const c=l.kind=='courier'?newRider():l.kind=='medic'?person('friend',x,z,MEDIC):person(l.kind,x,z,l.kind=='guard'?cop:l.kind=='friend'?{...FRIEND[l.name],name:l.name}:l.kind=='player'?{...wear(l.av,l.sch,l.g,l.hj),name:l.name}:{sch:l.sch,name:l.name,fem:l.g=='f',bag:R()<.6?pick(['#14213a','#7a2230','#2c4a6e','#4b5a3a']):0});rnd.f=Math.random;c.st='net';c.angry=0;return c},
   remove:c=>c.van?vans.remove(c):drop(c),
