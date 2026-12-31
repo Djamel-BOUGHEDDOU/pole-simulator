@@ -1,6 +1,6 @@
 import { LUDO, ludo, ludoCorner, ludoSafe, ludoSquare, type LudoMove, type LudoView } from '../../../../../packages/shared/src/tables/ludo.ts';
 import type { Board } from './board.ts';
-import { SUITS, calm, el, suitVars, turnLine } from './parts.ts';
+import { SUITS, calm, el, suit, suitVars, turnLine } from './parts.ts';
 import './ludo.css';
 
 /** Places on the board, in squares: 15 x 15, the middle of a square ends in .5. For the corner at the bottom left, the others are turned. */
@@ -9,11 +9,10 @@ const QUARTER: Spot[] = [[6, 13], [6, 12], [6, 11], [6, 10], [6, 9], [5, 8], [4,
 const turned = ([x, y]: Spot, quarters: number): Spot => { for (let k = 0; k < ((quarters % 4) + 4) % 4; k++) [x, y] = [15 - y, x]; return [x, y]; };
 const ring = (square: number): Spot => { const [x, y] = QUARTER[square % LUDO.quarter]; return turned([x + 0.5, y + 0.5], (square / LUDO.quarter) | 0); };
 /** Where a piece stands, before the board is turned towards the player. */
-function spot(corner: number, piece: number, p: number): Spot {
+function spot(corner: number, p: number): Spot {
   const q = ludoSquare(corner, p);
   if (q >= 0) return ring(q);
-  if (p < 0) return turned([3 + (piece % 2 ? 1.15 : -1.15), 12 + (piece > 1 ? 1.15 : -1.15)], corner);
-  return turned([7.5, p == LUDO.home ? 8.45 : 13.5 - (p - LUDO.lane)], corner);
+  return p < 0 ? turned([3, 12], corner) : turned([7.5, p == LUDO.home ? 8.45 : 13.5 - (p - LUDO.lane)], corner);
 }
 const STEP = 115;
 const DOTS = ['', '4', '08', '048', '0268', '02468', '023568'];
@@ -32,7 +31,8 @@ function build(root: HTMLElement, h: { send(move: unknown): void; beep(up: boole
 
   const corner = (seat: number) => ludoCorner(seat, v!.at.length);
   /** My corner is always at the bottom left. */
-  const place = (seat: number, piece: number, p: number) => turned(spot(corner(seat), piece, p), -face);
+  const spotOf = (c: number, piece: number, p: number): Spot => { const [x, y] = turned(spot(c, p), -face); return p < 0 ? [x + (piece % 2 ? 1.15 : -1.15), y + (piece > 1 ? 1.15 : -1.15)] : [x, y]; };
+  const place = (seat: number, piece: number, p: number) => spotOf(corner(seat), piece, p);
   const pct = (n: number) => (n / 15) * 100 + '%';
 
   function ground() {
@@ -42,12 +42,12 @@ function build(root: HTMLElement, h: { send(move: unknown): void; beep(up: boole
     for (let c = 0; c < 4; c++) {
       const s = SUITS[c], [ax, ay] = turned([3, 12], c - face), used = v!.at.some((_, i) => corner(i) == c);
       g += `<rect x="${ax - 3}" y="${ay - 3}" width="6" height="6" fill="${s.bg}"${used ? '' : ' opacity=".45"'}/><rect x="${ax - 2.1}" y="${ay - 2.05}" width="4.2" height="4.1" rx="1" fill="#fffaf0"${used ? '' : ' opacity=".6"'}/>`;
-      if (used) for (let i = 0; i < 4; i++) { const [x, y] = turned(spot(c, i, -1), -face); g += `<circle cx="${x}" cy="${y}" r=".82" fill="${s.bg}" opacity=".28"/>`; }
+      if (used) for (let i = 0; i < 4; i++) { const [x, y] = spotOf(c, i, -1); g += `<circle cx="${x}" cy="${y}" r=".82" fill="${s.bg}" opacity=".28"/>`; }
       for (let k = 0; k < LUDO.quarter; k++) {
         const n = c * LUDO.quarter + k, at = turned(ring(n), -face);
         g += k == 0 ? cell(at, s.bg, sign(at, c, s.ink)) : cell(at, '#fffaf0', ludoSafe(n) ? `<path d="M${at[0]} ${at[1] - 0.4}L${at[0] + 0.36} ${at[1] - 0.22}V${at[1] + 0.05}Q${at[0] + 0.3} ${at[1] + 0.32} ${at[0]} ${at[1] + 0.42}Q${at[0] - 0.3} ${at[1] + 0.32} ${at[0] - 0.36} ${at[1] + 0.05}V${at[1] - 0.22}Z" fill="#8b94a8"/>` : '');
       }
-      for (let p = LUDO.lane; p < LUDO.home; p++) { const at = turned(spot(c, 0, p), -face); g += cell(at, s.bg, sign(at, c, s.ink, 0.5)); }
+      for (let p = LUDO.lane; p < LUDO.home; p++) { const at = spotOf(c, 0, p); g += cell(at, s.bg, sign(at, c, s.ink, 0.5)); }
       const [a, b] = [turned([6, 9], c - face), turned([9, 9], c - face)];
       g += `<path d="M${a}L${b}L7.5 7.5Z" fill="${s.bg}" stroke="#fffaf0" stroke-width=".06"/>`;
     }
@@ -59,7 +59,7 @@ function build(root: HTMLElement, h: { send(move: unknown): void; beep(up: boole
       return e;
     });
     pieces = v!.at.map((l, i) => l.map((_, k) => {
-      const b = el<HTMLButtonElement>(`<button class="piece" style="${suitVars(corner(i))}"><b>${k + 1}</b></button>`);
+      const b = el<HTMLButtonElement>(`<button class="piece" style="${suitVars(corner(i))}">${suit(corner(i))}<b>${k + 1}</b></button>`);
       b.onclick = () => { if (i == me && v!.turn == me && v!.can.includes(k)) send(k); };
       field.append(b);
       return b;
@@ -130,7 +130,7 @@ function build(root: HTMLElement, h: { send(move: unknown): void; beep(up: boole
       const moved = !fresh && l && was!.n != v.n && was!.at[l.seat][l.piece] == l.from && v.at[l.seat][l.piece] == l.to;
       const ms = moved ? walk() : 0;
       stand(ms);
-      line(v.done ? 'The match is over' : mine ? 'Your turn: choose a piece' : `${v.turn == me ? 'Your' : names[v.turn] + '’s'} turn`, mine, left);
+      line(v.done ? 'The match is over' : mine ? 'Your turn: choose a piece' : `${v.turn == me ? 'Your' : names[v.turn] + '’s'} turn`, mine, v.done ? 0 : left);
       if (moved && l!.hit.length) h.beep(!l!.hit.some(x => x[0] == me));
       else if (mine && !fresh && was!.n != v.n) h.beep(true);
       clearTimeout(later);

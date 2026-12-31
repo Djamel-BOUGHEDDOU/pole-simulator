@@ -23,7 +23,7 @@ for (const k in GAMES) document.getElementById('bar')!.append(Object.assign(docu
 
 let s = g.start(seats, rand), left = g.seconds, wait = 0, who = -1;
 const show = () => board.draw(JSON.parse(JSON.stringify(g.view(s, seat))), seat, names, g.turns(s), left);
-const plan = () => { const t = g.turns(s)[0] ?? -1; if (t != who) left = g.seconds; who = t; wait = g.pause?.(s) || (fast ? 0.05 : 0.9 + rand() * 1.2); };
+const plan = () => { const t = g.turns(s)[0] ?? -1; if (t != who) left = g.seconds; who = t; wait = fast ? 0.05 : g.pause?.(s) || 0.9 + rand() * 1.2; };
 function play(by: number, m: unknown) {
   const move = g.parse(JSON.parse(JSON.stringify(m))), ok = !!move && g.play(s, by, move, rand);
   dev.log.push([by, m, ok]);

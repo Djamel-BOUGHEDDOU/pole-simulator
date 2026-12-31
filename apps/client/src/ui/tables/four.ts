@@ -47,7 +47,7 @@ function build(root: HTMLElement, h: { send(move: unknown): void; beep(up: boole
       line(v.phase == 'done' ? 'The match is over' : over ? `Round ${v.round} is over` : mine ? 'Your turn: choose a column' : `${names[v.turn]} is thinking`, mine, over ? 0 : left);
       const match = v.phase == 'done' ? (v.wins[0] == v.wins[1] ? -1 : v.wins[0] > v.wins[1] ? 0 : 1) : -2;
       q('.event').textContent = match == -1 ? 'The match is a draw.' : match >= 0 ? `${who(match)} win${match == me ? '' : 's'} the match, ${Math.max(...v.wins)} to ${Math.min(...v.wins)}!`
-        : winner >= 0 ? `${who(winner)} win${winner == me ? '' : 's'} this round. The next one begins soon.` : over ? 'The board is full: a draw.' : `Round ${v.round} of ${FOUR.rounds}`;
+        : winner >= 0 ? `${who(winner)} win${winner == me ? '' : 's'} this round.` : over ? 'The board is full: a draw.' : `Round ${v.round} of ${FOUR.rounds}`;
       if (was && was.n != v.n && me != null) { if (winner >= 0) h.beep(winner == me); else if (mine) h.beep(true); }
     },
   };

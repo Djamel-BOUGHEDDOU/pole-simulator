@@ -8,8 +8,8 @@
 #table .ludo .piece{position:absolute;width:6.1%;aspect-ratio:1;padding:0;margin:-3.05% 0 0 -3.05%;border-radius:50%;background:var(--bg);color:var(--ink);border:2px solid #fff;box-shadow:0 0 0 1.5px #14213a,0 3px 3px 1px #0007;transition:left .3s,top .3s,width .2s,margin .2s;pointer-events:none}
 #table .ludo .piece b{position:absolute;inset:0;display:grid;place-items:center;font:900 13px/1 Nunito,sans-serif}
 #table .ludo .piece.yarded{width:9.4%;margin:-4.7% 0 0 -4.7%}#table .ludo .piece.yarded b{font-size:17px}
+#table .ludo .piece svg{position:absolute;inset:16%;width:68%;height:68%}#table .ludo .piece b{visibility:hidden}#table .ludo .piece.can b{visibility:visible}#table .ludo .piece.can svg{display:none}
 #table .ludo .piece.small{width:4.6%;margin:-2.3% 0 0 -2.3%}
-#table .ludo .piece.small b{font-size:0}
 #table .ludo .piece.can{pointer-events:auto;z-index:2;animation:ludo-can .5s infinite alternate}
 #table .ludo .piece.can::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%}
 @keyframes ludo-can{from{box-shadow:0 0 0 2px #14213a,0 0 0 4px #ffd23c}to{box-shadow:0 0 0 2px #14213a,0 0 0 7px #ffd23c;scale:1.12}}

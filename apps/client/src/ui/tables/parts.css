@@ -1,3 +1,5 @@
+/* inside the panel of the table, which already says whose turn it is and counts the seconds */
+#table .sheet .turnline{display:none}
 #table .turnline{position:relative;display:flex;align-items:center;justify-content:center;height:42px;padding:0 48px 4px;border-radius:14px;background:#0c1322;color:#fff;overflow:hidden}
 #table .turnline p{margin:0;font:400 19px/1.1 "Lilita One",Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #table .turnline b{position:absolute;right:12px;top:8px;font:900 18px/1.2 Nunito,sans-serif;font-variant-numeric:tabular-nums}

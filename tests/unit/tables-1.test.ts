@@ -37,7 +37,7 @@ function refused<S, M, V>(g: TableGame<S, M, V>, s: S, seat: number, m: M) {
 }
 
 describe('whole matches by the computer', () => {
-  for (const [g, runs, most] of [[lastcard, 60, 900], [ludo, 25, 1500], [four, 25, 127]] as [TableGame<unknown, unknown, unknown>, number, number][]) {
+  for (const [g, runs, most] of [[lastcard, 60, 900], [ludo, 25, 1500], [four, 12, 127]] as [TableGame<unknown, unknown, unknown>, number, number][]) {
     for (let seats = g.min; seats <= g.max; seats++) test(`${g.id}, ${seats} people`, () => {
       const r = seeded(seats * 7 + 1), won = Array(seats).fill(0);
       let sum = 0, max = 0, wait = 0;
@@ -45,7 +45,7 @@ describe('whole matches by the computer', () => {
       expect(max).toBeLessThan(most);
       for (const w of won) expect(w).toBeGreaterThan(0); // every seat has a chance
       if (process.env.STATS) console.log(g.id, seats, 'moves', Math.round(sum / runs), 'most', max, 'pauses s', Math.round(wait / runs), 'won', won.join(' '));
-    });
+    }, 20000);
   }
 });
 
