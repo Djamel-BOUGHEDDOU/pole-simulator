@@ -108,6 +108,7 @@ python tests/online/test_benches.py            # sitting on the benches, online 
 python tests/online/test_kiosk.py              # buying food at the kiosk, online and alone, needs pnpm build
 python tests/online/test_walls.py              # low walls and people in the way, online and alone, needs pnpm build
 python tests/online/test_ambience.py           # steps, campus sounds, wind, alone, needs pnpm build
+python tests/online/test_zones.py              # detail that loads near the player, needs pnpm build
 python tests/online/test_friends.py           # friends on the map, needs pnpm build
 python tests/online/test_admin.py             # admin panel: password, charts, logs, needs pnpm build
 python tests/online/test_update.py            # a new version while people play, and a crash, needs pnpm build

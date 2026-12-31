@@ -14,6 +14,7 @@
 - Laptops: the mouse looks around without holding a button, left click punches, right click kicks. Every key can be changed, French keyboards show ZQSD, and the first screen shows the keys.
 
 ### Changed
+- For builders: a building can have a `near.js` with fine detail that phones only download when somebody is close, and forget when they leave. No building uses it yet.
 - Online, players no longer walk through each other: you step around whoever stands in the way. Nobody can be pushed, and nobody can block a door.
 - The low walls between the schools can be jumped over online too, and you can stand on them.
 - Each building has its own folder in `places/`, so many people can build at the same time. Licence, contributor guide and agent rules.

@@ -1,4 +1,5 @@
 import { invitation, kindOf } from '@pole/content';
+import { release } from './zones.ts';
 import { EMPTY, insideOf, roomCentre, type Door } from '@pole/shared';
 
 /** The drawing tools of the game. any: Three.js r128 has no types. */
@@ -89,7 +90,7 @@ export function createRooms(k: Tools) {
     show(i: number) {
       if (i == shown) return;
       shown = i;
-      if (now) { k.scene.remove(now); now.traverse((o: any) => { o.geometry?.dispose(); for (const m of o.material ? [o.material] : []) { m.map?.dispose(); m.dispose(); } }); now = null; }
+      if (now) { release(now); now = null; }
       if (i >= 0 && k.doors[i]) now = build(i);
     },
     get shown() { return shown; },
