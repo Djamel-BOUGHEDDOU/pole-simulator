@@ -355,9 +355,9 @@ export class CampusRoom extends Room {
     }
   }
 
-  /** The dogs. They leave alone whoever lies on the ground, just came, sits in the circle or on a bench, or is indoors. */
+  /** The dogs. They leave alone whoever lies on the ground, just came, sits in the circle or on a bench, races, or is indoors. */
   private stray() {
-    const out = [...this.players].filter(([key, p]) => !p.f.down && !inRoom(p.body.z) && !this.circle.has(key)).map(([, p]) => ({ p, body: p.body, bite: p.f.safe <= 0 && p.bench < 0 && p.body.jh < 0.8 }));
+    const out = [...this.players].filter(([key, p]) => !p.f.down && !inRoom(p.body.z) && !this.circle.has(key) && !this.races.busy(key)).map(([, p]) => ({ p, body: p.body, bite: p.f.safe <= 0 && p.bench < 0 && p.body.jh < 0.8 }));
     for (const { dog, to } of this.dogs.step(STEP, out)) { const v = out.find(o => o.body == to)!.p; this.struck(v, dog.id, BY_DOG, harm(v.f, to.x - dog.body.x, to.z - dog.body.z, BITE)); }
   }
 
