@@ -7,7 +7,7 @@ The three parts are independent, run them at the same time to save time:
     python tests/prototype/test_prototype.py missions
     python tests/prototype/test_prototype.py mechanics
     python tests/prototype/test_prototype.py dorms
-QUALITY=low|mid|high forces a graphics level. GPU=1 uses the real graphics chip on Windows, much faster.
+QUALITY=low|mid|high forces a graphics level. GPU=1 uses the real graphics chip on Windows and Macs, much faster.
 
 TARGET=http://localhost:2567/ tests the new build (start it with `pnpm online`) instead of web/.
 
@@ -61,7 +61,7 @@ def start(b,girl=0,school='ai'):
     if girl:g.click('[data-k=g][data-v=f]')
     g.click(f'[data-v={school}]');g.click('#whogo');g.click('#talk');g.click('#talk');g.wait_for_timeout(1200);g.evaluate('game.quiet()');return g
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='chromium',args=['--mute-audio','--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu','--ignore-gpu-blocklist']) if os.environ.get('GPU') else p.chromium.launch(args=['--mute-audio','--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
+    b=p.chromium.launch(channel='chromium',args=['--mute-audio','--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu','--ignore-gpu-blocklist']) if os.environ.get('GPU') else p.chromium.launch(args=['--mute-audio','--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
     if 'missions' in PARTS:
         g=start(b)
         d=g.evaluate(DOORS);check('doors and mission spots are reachable',not d,d)

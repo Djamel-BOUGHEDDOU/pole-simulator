@@ -1,7 +1,7 @@
 """Buying food from Senkouchi, two players and alone. Needs `pnpm build` first. Exit code 0 = everything works.
 
     python tests/online/test_kiosk.py [folder for screenshots]
-GPU=1 uses the real graphics chip on Windows, much faster.
+GPU=1 uses the real graphics chip on Windows and Macs, much faster.
 """
 import os,sys,pathlib,shutil,subprocess,tempfile,time,urllib.request
 from playwright.sync_api import sync_playwright
@@ -33,7 +33,7 @@ try:
         except Exception:time.sleep(.2)
     with sync_playwright() as p:
         flags=['--mute-audio','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
-        new=lambda:p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
+        new=lambda:p.chromium.launch(channel='chromium',args=['--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
         A=join(new(),'Ali');B=join(new(),'Omar')
         check('Senkouchi is there for both, once',A.evaluate(SELLER)==1 and B.evaluate(SELLER)==1)
         check('the button opens the shop',bool(until(A,SHOP)));check('not from far',not B.evaluate(SHOP))

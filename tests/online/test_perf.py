@@ -27,7 +27,7 @@ try:
         for path in('inspector','inspector/data'):check(f'not from outside: {path} {list(h.values())[0]}',get(path,**h)[0]==404)
     with sync_playwright() as p:
         A=['--mute-audio','--ignore-gpu-blocklist']
-        b=p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu',*A]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A])
+        b=p.chromium.launch(channel='chromium',args=['--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu',*A]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A])
         errs=[];calls={}
         for q in('lite','high'):
             g=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True).new_page();g.set_default_timeout(30000);g.on('pageerror',lambda e:errs.append(str(e)[:300]));g.route('**/fonts.*/**',lambda r:r.abort())

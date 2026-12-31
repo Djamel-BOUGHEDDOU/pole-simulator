@@ -1,7 +1,7 @@
 """Two players fight, one is knocked out, the ambulance comes. Needs `pnpm build` first. Exit code 0 = everything works.
 
     python tests/online/test_fight.py [folder for screenshots]
-GPU=1 uses the real graphics chip on Windows, much faster.
+GPU=1 uses the real graphics chip on Windows and Macs, much faster.
 """
 import json,os,sys,pathlib,shutil,subprocess,tempfile,time,urllib.request
 from playwright.sync_api import sync_playwright
@@ -34,7 +34,7 @@ try:
     with sync_playwright() as p:
         # every phone gets its own browser, and a covered window must keep drawing
         flags=['--mute-audio','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
-        new=lambda:p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
+        new=lambda:p.chromium.launch(channel='chromium',args=['--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
         A=join(new(),'Ali',0,'ai');B=join(new(),'Omar',0,'math');A.wait_for_timeout(600)
         check('kick and punch buttons show online','Kick' in A.inner_text('#bp') and 'Punch' in A.inner_text('#bw'))
         A.evaluate("()=>{const r=game.net.room;r.send('f',5);r.send('f','x');r.send('f',null)}")

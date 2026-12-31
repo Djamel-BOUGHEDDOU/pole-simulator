@@ -42,7 +42,7 @@ srv=[start(OLD)]
 try:
     with sync_playwright() as p:
         A=['--mute-audio','--ignore-gpu-blocklist','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']
-        b=p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu',*A]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A]);errs=[];loads=[]
+        b=p.chromium.launch(channel='chromium',args=['--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu',*A]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A]);errs=[];loads=[]
         def join(n,sch):
             g=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,permissions=['microphone']).new_page();g.set_default_timeout(25000);g.on('pageerror',lambda e:errs.append(str(e)[:300]));g.on('load',lambda:loads.append(n));g.route('**/fonts.*/**',lambda r:r.abort());g.goto(URL+'?q=lite');g.wait_for_selector('#play:not([disabled])')
             g.click('#online');g.click('[data-k=g][data-v=m]');g.click(f'[data-v={sch}]');g.fill('#nick',n);g.click('#whogo');g.wait_for_function('game.net&&game.net.info.others.length');return g

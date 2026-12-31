@@ -1,7 +1,7 @@
 """Sitting on the wooden benches, two players and alone. Needs `pnpm build` first. Exit code 0 = everything works.
 
     python tests/online/test_benches.py [folder for screenshots]
-GPU=1 uses the real graphics chip on Windows, much faster.
+GPU=1 uses the real graphics chip on Windows and Macs, much faster.
 """
 import os,sys,pathlib,shutil,subprocess,tempfile,time,urllib.request
 from playwright.sync_api import sync_playwright
@@ -32,7 +32,7 @@ try:
         except Exception:time.sleep(.2)
     with sync_playwright() as p:
         flags=['--mute-audio','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion','--ignore-gpu-blocklist']
-        new=lambda:p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
+        new=lambda:p.chromium.launch(channel='chromium',args=['--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu',*flags]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*flags])
         A=join(new(),'Ali');B=join(new(),'Omar')
         check('the button offers a seat',until(A,BUTTON('Sit')) and until(B,BUTTON('Sit')));shot(A,'1-beside')
         A.click('#ba');a=until(A,SAT);A.wait_for_timeout(700);check('Ali sits on the bench',bool(a) and near(a,A.evaluate(AT),.2),(a,A.evaluate(AT)))
