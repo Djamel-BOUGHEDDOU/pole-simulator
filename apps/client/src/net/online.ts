@@ -3,7 +3,7 @@ import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { HOUSES, RESTAURANTS } from '../places.ts';
 import { worldData } from '@pole/map';
-import { restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews } from '@pole/shared';
+import { restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
@@ -25,6 +25,7 @@ export interface Hooks {
   racing(id: number): boolean;
   /** Held at the start line. */
   held(): boolean;
+  tables(s: TablesNews): void;
   delivered(item: string, rider?: Actor): void;
   /** A kick landed. by, to: null when out of sight. hp: what is left. */
   hit(by: Actor | undefined, to: Actor | undefined, hp: number, move: number): void;
@@ -111,6 +112,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('g', (s: WolfState) => h.circle(s));
     r.onMessage('r', (s: RaceState) => h.race(s));
     r.onMessage('y', (m: RunNews) => { if (r == room) h.run(m); });
+    r.onMessage('t', (s: TablesNews) => h.tables(s));
     r.onMessage('k', (id: string) => h.bought(id));
     r.onMessage('q', (l: PlatesMsg) => h.plates(l));
     r.onMessage('b', (l: BikeState[]) => h.bikes(l));
@@ -264,6 +266,7 @@ export async function netPlay(who: Who, h: Hooks) {
       h.look(dt, s);
     },
     race(m: RaceMsg) { if (!down) room.send('r', m); },
+    table(m: TableMsg) { if (!down) room.send('t', m); },
     wolf(m: WolfMsg) { if (!down) room.send('g', m); },
     actor(id: number) { return id == welcome.id ? h.me : others.get(id)?.c; },
     /** Through the door in front of me. */

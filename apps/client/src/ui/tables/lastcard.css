@@ -1,0 +1,54 @@
+#table .lastcard{position:relative;box-sizing:border-box;display:flex;flex-direction:column;width:100%;padding:8px 6px;border-radius:20px;background:radial-gradient(circle at 50% 38%,#2f7f86,#174b57 75%);color:#fff;user-select:none;-webkit-user-select:none}
+#table .lastcard *{box-sizing:border-box}
+#table .lastcard svg{width:1em;height:1em;display:block}
+#table .lastcard .people{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:3px;margin:7px 0 8px}
+#table .lastcard .people div{position:relative;min-width:0;height:46px;padding:2px 0 0;border-radius:11px;background:#0b2a33a8;text-align:center}
+#table .lastcard .people span{display:block;font:900 13px/16px Nunito,sans-serif;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#table .lastcard .people b{display:inline-block;min-width:21px;height:22px;margin-top:1px;padding:0 3px;border-radius:5px;background:#fff6e0;color:#14213a;font:900 15px/22px Nunito,sans-serif}
+#table .lastcard .people em{display:none}
+#table .lastcard .people .then{outline:2px dashed #ffd23c;outline-offset:-2px}
+#table .lastcard .people .on{background:#ffd23c;outline:2px solid #fff;outline-offset:-2px;color:#14213a}
+#table .lastcard .people .one b{background:#d81f33;color:#fff}#table .lastcard .people .one b::after{content:"!"}
+#table .lastcard .people .me span{text-decoration:underline;text-underline-offset:2px}
+#table .lastcard .middle{display:grid;grid-template-columns:1fr 100px 1fr;align-items:center;height:138px}
+#table .lastcard .pile{position:relative;justify-self:center;width:78px;height:110px;padding:0;background:none}
+#table .lastcard .cover{position:absolute;inset:0;border-radius:11px;border:3px solid #fff6e0;background:repeating-conic-gradient(from 45deg,#23305e 0 25%,#31427d 0 50%) 50%/18px 18px;box-shadow:0 1px 3px #0006;transform:translate(5px,5px)}
+#table .lastcard .cover+.cover{transform:translate(2.5px,2.5px)}#table .lastcard .cover.top{transform:none}
+#table .lastcard .pile b{position:absolute;left:8px;right:8px;top:41px;border-radius:9px;background:#fff6e0;color:#14213a;font:900 15px/28px Nunito,sans-serif}
+#table .lastcard .pile:disabled{opacity:1}#table .lastcard .pile:disabled b{opacity:0}
+#table .lastcard .pile.must{animation:lc-must 1s infinite alternate}
+@keyframes lc-must{from{filter:drop-shadow(0 0 2px #ffd23c)}to{filter:drop-shadow(0 0 11px #ffd23c);transform:translateY(-4px)}}
+#table .lastcard .heap{position:relative;height:130px}
+#table .lastcard .side{justify-self:center;text-align:center;min-width:0;max-width:112px}
+#table .lastcard .colour span{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:20px;border:2px solid #fff;background:var(--bg);color:var(--ink);font-size:20px}
+#table .lastcard .colour b{font:400 19px "Lilita One",Impact,sans-serif}
+#table .lastcard .next{margin:9px 0 0;font:900 13px/1.2 Nunito,sans-serif;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 6px}
+#table .lastcard .next[hidden]{display:none}
+#table .lastcard .next svg{font-size:20px;color:#ffd23c}#table .lastcard .next b{flex:0 0 100%;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#table .lastcard .event{margin:4px 0 0;height:22px;text-align:center;font:900 15px/22px Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#table .lastcard .acts{display:flex;justify-content:center;gap:8px;height:48px;margin:4px 0 8px}
+#table .lastcard .acts button{height:48px;padding:0 20px;border-radius:24px;border:2px solid #fff;background:#0c1322;color:#fff;font:400 19px "Lilita One",Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#table .lastcard .acts .call{background:#d81f33}#table .lastcard .acts .catch{background:#ff8a00;color:#14213a}
+#table .lastcard .acts .hurry{animation:lc-hurry .35s infinite alternate}@keyframes lc-hurry{to{transform:scale(1.07)}}
+/* a card. Its top left corner says everything, so that it can lie under others */
+#table .lastcard .card{position:absolute;width:60px;height:84px;padding:0;border-radius:9px;border:2px solid #fff6e0;background:var(--bg);color:var(--ink);box-shadow:0 2px 5px #0007;font-size:16px;overflow:hidden;text-align:left}
+#table .lastcard .corner{position:absolute;left:4px;top:3px;width:1.45em;display:flex;flex-direction:column;align-items:center;font:900 1.3em/1 Nunito,sans-serif}
+#table .lastcard .corner>svg:last-child{font-size:.82em;margin-top:2px}
+#table .lastcard .arch{position:absolute;right:5%;bottom:4%;width:50%;height:52%;border-radius:50% 50% 12% 12%/42% 42% 8% 8%;background:#fff6e0;color:var(--deep);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#table .lastcard .arch em{font:400 1.6em/1 "Lilita One",Impact,sans-serif}#table .lastcard .arch>svg{font-size:.9em}
+#table .lastcard .fan{display:grid;grid-template-columns:1fr 1fr;gap:1px;font-size:.72em;width:2.05em}#table .lastcard .fan i{display:grid;place-items:center;width:1em;height:1em;background:var(--bg);color:var(--ink);border-radius:.2em}#table .lastcard .fan i svg{width:.75em;height:.75em}
+#table .lastcard .heap .card{left:4px;top:0;width:92px;height:130px;border-radius:13px;border-width:3px;font-size:24px;rotate:var(--r)}
+#table .lastcard .hand{position:relative;height:calc(var(--rows)*var(--gap) + 84px - var(--gap));min-height:144px;flex:none;margin-top:auto;touch-action:manipulation}
+#table .lastcard.watch .hand,#table .lastcard.watch .acts{display:none}
+#table .lastcard .hand .card{--s:min(62px,(100% - 60px)/var(--n));left:calc((100% - 60px - var(--n)*var(--s))/2 + var(--i)*var(--s));bottom:calc(var(--up)*var(--gap));transition:left .22s,bottom .22s,filter .2s,translate .15s}
+#table .lastcard .hand .dim{filter:brightness(.55) saturate(.75)}
+#table .lastcard .hand .can{translate:0 -4px;border-color:#fff;box-shadow:0 0 0 2px #ffd23c,0 3px 6px #0008}
+#table .lastcard .hand .drew{translate:0 -10px;z-index:1}
+#table .lastcard .pick{position:absolute;inset:0;z-index:3;border-radius:20px;background:#0b1d27f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#table .lastcard .pick[hidden]{display:none}
+#table .lastcard .pick p{margin:0;font:400 25px "Lilita One",Impact,sans-serif}
+#table .lastcard .pick div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#table .lastcard .pick div button{width:136px;height:104px;border-radius:18px;border:3px solid #fff;background:var(--bg);color:var(--ink);font-size:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}#table .lastcard .pick div b{font:400 21px "Lilita One",Impact,sans-serif}
+#table .lastcard .pick .no{min-height:46px;padding:0 22px;border-radius:23px;border:2px solid #ffffff80;background:none;color:#fff;font:900 15px Nunito,sans-serif}
+@media(max-height:700px){#table .lastcard .middle{zoom:.8}#table .lastcard .acts{height:44px;margin-top:2px}#table .lastcard .acts button{height:44px}}
+@media(prefers-reduced-motion:reduce){#table .lastcard *{animation:none!important;transition:none!important}}

@@ -1,4 +1,4 @@
-import { benchSolids, type Grid, type GraphNode, type Pt, type Residence, type Solid } from '@pole/shared';
+import { benchSolids, tableSolids, type Grid, type GraphNode, type Pt, type Residence, type Solid } from '@pole/shared';
 
 /** Height grids are stored as base64 of 16-bit integers. */
 export function decodeGrid(g: { d: string; x: number; z: number; c: number; nx: number; nz: number }): Grid {
@@ -24,4 +24,4 @@ export const roadLines = (campus: any): Pt[][] => campus.r.filter((q: any) => q.
 
 /** Everything the simulation needs, from the JSON files. The town only gives the heights outside the campus. more: obstacles that do not come from the map, like the restaurants. */
 export const worldData = (campus: any, townHeights: any, solids: any, more: Solid[] = []) => // any: generated JSON, too large to type usefully
-  ({ ground: decodeGrid(campus.h), around: decodeGrid(townHeights), graph: campus.g as GraphNode[], residences: campus.dm as Residence[], solids: [...decodeSolids(solids), ...benchSolids(), ...more] });
+  ({ ground: decodeGrid(campus.h), around: decodeGrid(townHeights), graph: campus.g as GraphNode[], residences: campus.dm as Residence[], solids: [...decodeSolids(solids), ...benchSolids(), ...more, ...tableSolids()] });

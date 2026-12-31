@@ -11,6 +11,7 @@
 - Two more restaurants. Karim Jijli is a simple place with loubia, brochettes and roz. شاي تيميمون is a tent of the desert with tea, peanuts, mint and sweets, and a menu in Arabic. A `restaurant.json` can now also choose a style (`shop`, `simple`, `tent`) and how the staff look. After ordering, the chairs next to the door offer Sit, not Enter.
 - Two dogs live on the campus: a light shepherd between the residences and the ring road, and a small nervous one on the square. Mostly they are friendly: they follow you, bow, run circles around you. Now and then one growls, barks and runs after you: walk away in time, or it bites. Then it goes to do something else. Alone and online.
 - The kiosk closes at night, from 21:00 to 07:00, alone and online. The shutter is down and Senkouchi sleeps on cardboard at the corner, next to a note.
+- Four tables with stools near the Loup-Garou circle, to play games together. Whoever sits down first chooses the game and how many people play, the computer takes the free seats, and a friend who loses the connection finds their seat again. The first game is Domino, for 2 to 4 people, first to 50 points.
 
 ### Changed
 - The two medics are a man and a woman in white tunics with a green cross; one carries a first aid case. They kneel at the chest and the head, and stay a moment while the person sits up, a hand on the head, and stands.

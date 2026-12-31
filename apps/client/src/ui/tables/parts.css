@@ -1,0 +1,9 @@
+/* inside the panel of the table, which already says whose turn it is and counts the seconds */
+#table .sheet .turnline{display:none}
+#table .turnline{position:relative;display:flex;align-items:center;justify-content:center;height:42px;padding:0 48px 4px;border-radius:14px;background:#0c1322;color:#fff;overflow:hidden}
+#table .turnline p{margin:0;font:400 19px/1.1 "Lilita One",Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#table .turnline b{position:absolute;right:12px;top:8px;font:900 18px/1.2 Nunito,sans-serif;font-variant-numeric:tabular-nums}
+#table .turnline i{position:absolute;left:0;right:0;bottom:0;height:5px;background:#ffd23c;transform-origin:left;transition:transform .2s linear}
+#table .turnline.mine{background:#ffd23c;color:#14213a}#table .turnline.mine i{background:#14213a}
+#table .turnline.late b{color:#ff8d80}#table .turnline.mine.late b{color:#b3202c}#table .turnline.late i{background:#e23b3b}
+@media(prefers-reduced-motion:reduce){#table .turnline i{transition:none}}
