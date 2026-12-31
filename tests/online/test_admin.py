@@ -46,7 +46,7 @@ try:
     check('a strange report is ignored',call('problem','{"message":5}',Host='play.localhost')[0]==204 and call('problem','x'*9000,Host='play.localhost')[0]==413)
     with sync_playwright() as p:
         A=['--mute-audio','--ignore-gpu-blocklist']
-        b=p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu',*A]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A])
+        b=p.chromium.launch(channel='chromium',args=['--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu',*A]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A])
         errs=[];g=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True).new_page();g.set_default_timeout(30000);g.route('**/fonts.*/**',lambda r:r.abort())
         g.goto(URL+'?q=lite');g.wait_for_selector('#play:not([disabled])');g.click('#online');g.click('[data-v=ai]');g.fill('#nick','Nadia');g.click('#whogo');g.wait_for_function('game.net&&game.net.info.others.length')
         g.evaluate("for(let i=0;i<9;i++)setTimeout(()=>{throw new Error('<img src=x onerror=alert(1)> broken '+i%7)},i)");time.sleep(12)

@@ -7,7 +7,7 @@ The three parts are independent, run them at the same time to save time:
     python tests/prototype/test_prototype.py missions
     python tests/prototype/test_prototype.py mechanics
     python tests/prototype/test_prototype.py dorms
-QUALITY=low|mid|high forces a graphics level. GPU=1 uses the real graphics chip on Windows, much faster.
+QUALITY=low|mid|high forces a graphics level. GPU=1 uses the real graphics chip on Windows and Macs, much faster.
 
 TARGET=http://localhost:2567/ tests the new build (start it with `pnpm online`) instead of web/.
 
@@ -48,7 +48,7 @@ WALLS=r'''()=>{const G=game,o={leak:[],door:[],climb:[],tunnel:0,runs:0};const n
  const W=CAMPUS.f.filter(w=>w[0]==1);G.people.forEach(p=>{if(p!=G.me){p.x=-200;p.z=-180;p.home={x:-200,z:-180};p.node=null}});for(let i=0;i<W.length;i+=9){const w=W[i],mx=(w[1]+w[3])/2,mz=(w[2]+w[4])/2,L=Math.hypot(w[3]-w[1],w[4]-w[2]),nx=-(w[4]-w[2])/L,nz=(w[3]-w[1])/L;for(const e of[-1,1]){const m=G.me;m.x=mx+nx*e*1;m.z=mz+nz*e*1;if(near(m.x,m.z))continue;G.tr=0;G.lock=null;m.held=null;m.stun=0;const a=G.action();if(a&&a[0]=='Climb')o.climb.push(i);
    for(let k=0;k<12;k++){m.kx=-nx*e*24;m.kz=-nz*e*24;G.setYaw(Math.atan2(nx*e,nz*e),.3);G.joy(0,-1);G.tick(.05)}G.joy(0,0);m.kx=m.kz=0;o.runs++;if(((m.x-mx)*nx+(m.z-mz)*nz)*e<0&&Math.abs((m.x-mx)*nz-(m.z-mz)*nx)<L*3)o.tunnel++}}return o}'''
 # walk into a residence and see what the guards do
-VISIT=r'''n=>{const G=game,d=G.DM.find(d=>d.n==n);G.S.t=660;G.S.m=1;G.hp=100;G.tr=0;G.lock=null;G.me.held=null;G.me.safe=0;const m=G.me;m.x=d.g[0]-d.o[0]*3;m.z=d.g[1]-d.o[1]*3;let mx=0,held=0,k=0;for(;k<260;k++){G.tick(.05);mx=Math.max(mx,G.tr);if(m.held)held=1;if(held&&G.mode!='play')break}return{trouble:Math.round(mx),held,busted:G.mode=='fade'}}'''
+VISIT=r'''n=>{const G=game,d=G.DM.find(d=>d.n==n);G.S.t=660;G.S.m=1;G.hp=100;G.tr=0;G.lock=null;G.me.held=null;G.me.safe=0;const m=G.me;m.x=d.g[0]-d.o[0]*3;m.z=d.g[1]-d.o[1]*3;let mx=0,held=0,k=0;for(;k<260;k++){G.tick(.05);mx=Math.max(mx,G.tr);if(m.held||G.hp<100)held=1;/* the prototype holds you, the game hits you with a bat */if(held&&G.mode!='play')break}return{trouble:Math.round(mx),held,busted:G.mode=='fade'}}'''
 bad=[]
 def check(name,ok,info=''):
     print('ok  ' if ok else 'FAIL',name,info);ok or bad.append(name)
@@ -61,7 +61,7 @@ def start(b,girl=0,school='ai'):
     if girl:g.click('[data-k=g][data-v=f]')
     g.click(f'[data-v={school}]');g.click('#whogo');g.click('#talk');g.click('#talk');g.wait_for_timeout(1200);g.evaluate('game.quiet()');return g
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='chromium',args=['--mute-audio','--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu','--ignore-gpu-blocklist']) if os.environ.get('GPU') else p.chromium.launch(args=['--mute-audio','--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
+    b=p.chromium.launch(channel='chromium',args=['--mute-audio','--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu','--ignore-gpu-blocklist']) if os.environ.get('GPU') else p.chromium.launch(args=['--mute-audio','--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
     if 'missions' in PARTS:
         g=start(b)
         d=g.evaluate(DOORS);check('doors and mission spots are reachable',not d,d)
@@ -82,7 +82,7 @@ with sync_playwright() as p:
         LIVE={('m','ai'):3,('m','math'):3,('m','cyber'):1,('m','auto'):1,('m','nano'):1,('f','ai'):4,('f','math'):4,('f','cyber'):2,('f','auto'):2,('f','nano'):2}
         WHERE="()=>[game.S.g,game.S.sch,(game.dormAt(game.me.x,game.me.z)||{}).n,game.me.fem,game.home().n,game.M[0].d()]"
         g=start(b,0,'cyber');w=g.evaluate(WHERE);check('boy of ENSCS starts inside Mahelma 1',w[2]==1 and not w[3],w)
-        for n,no in((1,0),(3,0),(2,1),(4,1),(5,1)):
+        for n,no in((1,0),(3,0),(2,1),(4,1),(5,1))+(((6,1),) if os.environ.get('TARGET') else ()):
             v=g.evaluate(VISIT,n);check(f'boy in Mahelma {n}: '+('chased and thrown out' if no else 'welcome'),(v['trouble']>=60 and v['held'] and v['busted']) if no else v['trouble']==0,v)
             if no:
                 g.wait_for_timeout(700);w=g.evaluate("n=>{const d=game.DM.find(d=>d.n==n),m=game.me;return[!game.dormAt(m.x,m.z),Math.hypot(m.x-d.g[0],m.z-d.g[1])<12]}",n);check('  left outside the gate',all(w),w)

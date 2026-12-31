@@ -11,7 +11,8 @@ import json,pathlib,re
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[2];OUT=ROOT/'packages'/'map'/'data';OUT.mkdir(exist_ok=True,parents=True)
 def put(n,o):(OUT/n).write_text(json.dumps(o,separators=(',',':'),ensure_ascii=False)+'\n',encoding='utf-8',newline='\n');print(n,(OUT/n).stat().st_size)
-SOLIDS="""()=>{const r=v=>Math.round(v*1e3)/1e3;return game.solid.map(s=>s.low?[r(s.x),r(s.z),r(s.w),r(s.d)]:s.seg?{p:s.p.map(a=>a.map(r)),seg:s.seg.map(r)}:{p:s.p.map(a=>a.map(r))})}"""
+# hop: the height of the walls between the schools, low enough to jump over
+SOLIDS="""()=>{const r=v=>Math.round(v*1e3)/1e3;return game.solid.map(s=>s.low?[r(s.x),r(s.z),r(s.w),r(s.d)]:s.seg?{p:s.p.map(a=>a.map(r)),seg:s.seg.map(r),...(s.h==1.6&&{hop:s.h})}:{p:s.p.map(a=>a.map(r))})}"""
 DOORS="()=>Object.entries(game.D).map(([key,d])=>({key,name:d.n,x:+d.x.toFixed(3),z:+d.z.toFixed(3),nx:+d.nx.toFixed(4),nz:+d.nz.toFixed(4)}))"
 PEOPLE="()=>game.people.filter(p=>p.kind=='guard'||p.kind=='friend').map(p=>({kind:p.kind,name:p.name,x:+p.x.toFixed(2),z:+p.z.toFixed(2),post:p.st!='wander'?1:0,face:+(p.face||0).toFixed(3)}))"
 with sync_playwright() as p:

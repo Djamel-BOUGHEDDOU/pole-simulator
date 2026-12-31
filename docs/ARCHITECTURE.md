@@ -212,6 +212,8 @@ Sentinel-2 ────────┘
 
 The game must not download the whole campus at once.
 
+Built so far: `apps/client/src/render/zones.ts` loads the `near.js` of a building within 120 m and releases it beyond 160 m, one at a time, and `room.ts` does the same for insides at the door. The map, the plain buildings and the plants still come at once: they are small, and visible from everywhere. The manifest is the folder `places/` itself. The server only sends files, it does not take part.
+
 - The map is split into **zones**, one per building or block. A manifest lists each zone's position, files and sizes.
 - Exterior: a zone loads when the player is within about 120 m and is released beyond 160 m. A plain version stays visible in the distance.
 - Interior: a separate package, loaded at the door. While the player is inside, distant zones can be released.

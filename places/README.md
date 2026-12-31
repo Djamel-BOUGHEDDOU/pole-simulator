@@ -10,6 +10,7 @@ places/
       door.js                the front: what you see from outside
       inside.js              the room behind the door, once somebody builds it
       outside.js             for a building with its own shape, like the Library
+      near.js                fine detail, loaded only for people who are close
     _shared/                 fronts that several buildings use
 ```
 
@@ -73,6 +74,20 @@ export default ({ T, group, part, merge, box, room, text, tex, flat }) => {
 `door.js` draws the front: `(kit, door, group, building) => distance`. `+z` points away from the wall, and the number is how far from the wall people stand. The five schools share one front in `_shared/`. To give yours its own, write it in your folder instead of calling the shared one.
 
 `outside.js` draws whatever else belongs to the building, once, when the game starts. The tools it can use are listed as `KIT` in `apps/client/src/game.js`.
+
+`near.js` is for everything that is only worth seeing from close: a model, photo textures, railings, posters. It is downloaded when a player is within 120 m of the main door, and given back when they are 160 m away, so the first download stays small however many buildings have one. Seen from further away, the building is what `outside.js` and `door.js` draw, so keep its shape there.
+
+```js
+/** The notice boards beside the entrance, from photos of March 2027. */
+export default ({ T, group, part, merge, bx }) => {
+  const boards = [-4, 4].map(x => part(bx(2.4, 1.6, 0.1), '#2f5d8c', x, 1.6, 1));
+  group.add(new T.Mesh(merge(boards), new T.MeshLambertMaterial({ vertexColors: true })));
+};
+```
+
+- Put everything in `group`, never in `sc`: only what is in the group is given back. `0, 0, 0` is the ground in front of the main door, `+x` is east and `+z` south. A building without a door says where with `"at": [x, z]` in `place.json`.
+- Nobody bumps into it. What people should walk around belongs in `outside.js`, so that the server knows it too.
+- At most 500 KB for a picture and 1 MB for a model.
 
 The footprint, the position and the number of floors come from the map, not from here: see [pipeline/](../pipeline/README.md).
 

@@ -16,7 +16,7 @@ try:
         except Exception:time.sleep(.2)
     with sync_playwright() as p:
         A=['--mute-audio','--ignore-gpu-blocklist','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']
-        b=p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu',*A]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A]);errs=[]
+        b=p.chromium.launch(channel='chromium',args=['--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu',*A]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A]);errs=[]
         def join(n,girl,sch,size=(390,844)):
             g=b.new_context(viewport={'width':size[0],'height':size[1]},has_touch=True,is_mobile=True).new_page();g.set_default_timeout(20000);g.on('pageerror',lambda e:errs.append(str(e)[:300]));g.route('**/fonts.*/**',lambda r:r.abort());g.goto(URL+'?q=lite');g.wait_for_selector('#play:not([disabled])')
             g.click('#online');g.click(f'[data-k=g][data-v={"mf"[girl]}]');g.click(f'[data-v={sch}]');g.fill('#nick',n);g.click('#whogo');g.wait_for_function('game.net&&game.net.info.others.length');return g

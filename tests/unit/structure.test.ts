@@ -31,6 +31,7 @@ describe('structure', () => {
       expect(typeof j.name, dir).toBe('string');
       expect(Array.isArray(j.builders), dir).toBe(true);
       if (existsSync(`${dir}/inside.js`) || existsSync(`${dir}/inside.ts`)) expect(j.room, `${dir}: inside.js needs a "room" in place.json`).toBeTruthy();
+      if (existsSync(`${dir}/near.js`) || existsSync(`${dir}/near.ts`)) expect(j.doors.length || j.at, `${dir}: near.js needs a door or "at" in place.json`).toBeTruthy();
       for (const k of j.doors) { expect(of.get(k), `door ${k} is in two buildings`).toBeUndefined(); of.set(k, dir); expect(existsSync(`${dir}/door.js`) || existsSync(`${dir}/door.ts`), `${dir} has no front`).toBe(true); }
     }
     expect([...of.keys()].sort()).toEqual(doors.map(d => d.key).sort());

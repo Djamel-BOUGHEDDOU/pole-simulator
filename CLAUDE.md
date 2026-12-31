@@ -24,7 +24,7 @@ The repository is public since 31 December 2026: everything pushed is visible to
 - Origin 36.6891 N, 2.8661 E. `x` = east, `z` = **south**.
 - 1 unit = **2 m** horizontally. Height = (metres - 112) x 0.8. Real distances must be halved.
 - Schools, west to east: ENSCS (cyber), ENSTSA (autonomous systems), ENSIA (AI), NHSM (math), ENSNN (nano). ENSTSA does not share a building with ENSNN.
-- Residences, west to east: Mahelma 5, 4, 3, 2, 1, 6. All six use one blueprint. The player starts at **Mahelma 3**, door key `d0`; Mahelma 1 is `dorm`.
+- Residences, west to east: Mahelma 5, 4, 3, 2, 1, 6. All six use one blueprint. The player starts at **Mahelma 3**, door key `d0`; Mahelma 1 is `dorm`. Boys live in 1 and 3, girls in 2, 4, 5 and 6: the owner confirmed it.
 - The entrance of a residence is the **upper east gate**, about 3 m above the lower east gate. The owner confirmed it. The others are closed.
 - The Library is a symmetric crescent. Its roof slopes from the high round back (west) down to both tips, which are equally low. Seen in photos; exact heights are estimates.
 - The Library and Auditorium square is flat, about 121 m, nearly 3 m above the ring road. This was measured.
@@ -103,6 +103,13 @@ python tests/online/test_perf.py              # FPS display, graphics levels, in
 python tests/online/test_voice.py             # voices of two players, needs pnpm build. GPU=1 is faster, for every test
 python tests/online/test_fight.py             # kicks, knock-out, ambulance, needs pnpm build
 python tests/online/test_feedback.py          # ideas and bugs, from the game to the inspector, needs pnpm build
+python tests/online/test_bike.py              # campus bikes of two players, needs pnpm build
+python tests/online/test_benches.py            # sitting on the benches, online and alone, needs pnpm build
+python tests/online/test_kiosk.py              # buying food at the kiosk, online and alone, needs pnpm build
+python tests/online/test_walls.py              # low walls and people in the way, online and alone, needs pnpm build
+python tests/online/test_ambience.py           # steps, campus sounds, wind, alone, needs pnpm build
+python tests/online/test_zones.py              # detail that loads near the player, needs pnpm build
+python tests/online/test_guards.py              # guards and their bats at the residences, online and alone, needs pnpm build
 python tests/online/test_friends.py           # friends on the map, needs pnpm build
 python tests/online/test_admin.py             # admin panel: password, charts, logs, needs pnpm build
 python tests/online/test_contributor.py      # contributors read the requests and nothing else, needs pnpm build

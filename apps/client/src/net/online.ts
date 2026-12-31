@@ -3,10 +3,10 @@ import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { HOUSES } from '../places.ts';
 import { worldData } from '@pole/map';
-import { onMap, inRoom, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
-interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
+interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
 interface Stick { a: number; l: number; x: number }
 /** What the game lets this file do. */
 export interface Hooks {
@@ -26,6 +26,14 @@ export interface Hooks {
   /** Your own stunt, at once, without waiting for the server. */
   kick(move: number): void;
   voiceChanged(): void;
+  /** Where the bikes are, and who rides them. */
+  bikes(l: BikeState[]): void;
+  /** You are on this bike now, -1: on foot. */
+  ride(bike: number): void;
+  /** You sit on this bench now, -1: you stand. */
+  sit(bench: number): void;
+  /** The seller gave you this. */
+  bought(snack: string): void;
 }
 
 /** Other people are drawn a little in the past, between two known positions. The crowd is sent half as often. */
@@ -88,6 +96,8 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('m', (m: Roster) => { roster = m; });
     r.onMessage('v', (m: VoiceNews) => { void voice.news(m); });
     r.onMessage('g', (s: WolfState) => h.circle(s));
+    r.onMessage('k', (id: string) => h.bought(id));
+    r.onMessage('b', (l: BikeState[]) => h.bikes(l));
     r.onMessage('u', () => { if (r == room) void move(); });
     r.onDrop(() => { if (r != room || moving) return; down = true; h.toast('Connection lost. Trying again…'); });
     r.onReconnect(() => { if (r != room || moving) return; down = false; fresh = true; pending = []; voice.again(); h.toast('Back online'); });
@@ -128,16 +138,19 @@ export async function netPlay(who: Who, h: Hooks) {
   });
   const pinger = setInterval(() => { if (gone) clearInterval(pinger); else if (!down) room.send('n', performance.now()); }, 1000);
 
-  const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Walker => ({ x, z, ry, sp: 0, jh: 0, vy: 0 });
+  const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Rider => onFoot({ x, z, ry, sp: 0, jh: 0, vy: 0 });
   let cur = body(sx, sz, sry), prev = { ...cur }, pending: InputMsg[] = [], seq = 0, acc = 0, ex = 0, ez = 0, wantJump = false;
-  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = -1, holding: ReturnType<typeof setTimeout> | undefined, pressed: HitButton | null = null;
-  const run = (c: Walker, [, a, l, j]: InputMsg) => walk(w, c, { a: a / 1000, l: l / 100, j: j == 1 });
+  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = -1, riding = -1, bench = -1, sitting = -1, holding: ReturnType<typeof setTimeout> | undefined, pressed: HitButton | null = null;
+  /** Players on their feet, as drawn: the same people the server makes me walk around, a moment ago. The difference is small and slides away. */
+  const LOW: number[] = [ACT.down, ACT.ride, ACT.bench, ...Object.values(POSTURE)];
+  const standing = () => [...others.values()].filter(o => o.look.kind == 'player' && !LOW.includes(o.c.act ?? ACT.none) && Math.abs(o.c.x - cur.x) < 6 && Math.abs(o.c.z - cur.z) < 6).map(o => o.c);
+  const run = (c: Rider, [, a, l, j]: InputMsg, people: { x: number; z: number; jh?: number }[]) => travel(w, c, { a: a / 1000, l: l / 100, j: j == 1 }, people);
 
   /** The server is right. Take its state, then replay what it has not seen yet. */
-  function reconcile(ack: number, [x, z, ry, jh, vy]: Self) {
+  function reconcile(ack: number, [x, z, ry, jh, vy]: Self, [bike, v, sr]: RideState = [-1, 0, 0]) {
     pending = pending.filter(i => i[0] > ack);
-    const c = { x, z, ry, jh, vy, sp: cur.sp };
-    for (const i of pending) run(c, i);
+    const c = { x, z, ry, jh, vy, sp: cur.sp, bike, v, sr }, people = standing();
+    for (const i of pending) run(c, i, people);
     const dx = cur.x - c.x, dz = cur.z - c.z, d = Math.hypot(dx, dz);
     biggest = Math.max(biggest, d);
     if (d > SNAP_DISTANCE) ex = ez = 0; else { ex += dx; ez += dz; } // small errors are hidden by sliding, large ones jump
@@ -176,7 +189,9 @@ export async function netPlay(who: Who, h: Hooks) {
     for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || ['courier', 'ambulance', 'medic'].includes(look.kind) ? DELAY_PLAYER : DELAY_CROWD });
     for (const p of s.p) place(p, t);
     for (const id of s.del ?? []) { const o = others.get(id); if (o) { h.remove(o.c); others.delete(id); } }
-    reconcile(s.ack, s.me);
+    bench = s.bench ?? -1;
+    if (bench >= 0) pending = []; // the server threw them away too
+    reconcile(s.ack, s.me, s.ride);
   }
 
   function draw(o: Other, now: number) {
@@ -189,7 +204,7 @@ export async function netPlay(who: Who, h: Hooks) {
   }
 
   function kick(move: number) {
-    if (inRoom(cur.z)) return; // nobody fights inside
+    if (inRoom(cur.z) || cur.bike >= 0 || bench >= 0) return; // nobody fights inside, on a bike or on a bench
     const t = performance.now();
     if (down || gone || hurt?.[1] || t < cool) return;
     cool = t + MOVES[move].every * 1000;
@@ -204,16 +219,16 @@ export async function netPlay(who: Who, h: Hooks) {
     step(dt: number) {
       if (gone) return;
       for (const m of inbox.splice(0)) read(m);
-      const s = hurt?.[1] || performance.now() < leap ? { a: 0, l: 0, x: 0 } : h.stick();
+      const s = hurt?.[1] || bench >= 0 || performance.now() < leap ? { a: 0, l: 0, x: 0 } : h.stick();
       acc += dt;
       while (acc >= STEP) {
         acc -= STEP;
         prev = { ...cur };
         const i: InputMsg = [seq + 1, Math.round(s.a * 1000), Math.round(s.l * 100), wantJump ? 1 : 0];
         wantJump = false;
-        if (down || (!i[2] && !i[3] && !cur.jh)) { cur.sp = 0; continue; } // standing still costs no data
+        if (down || (!i[2] && !i[3] && !airborne(w, cur) && !cur.v)) { cur.sp = 0; continue; } // standing still costs no data
         seq++;
-        run(cur, i);
+        run(cur, i, standing());
         pending.push(i);
         room.send('i', i);
       }
@@ -221,8 +236,11 @@ export async function netPlay(who: Who, h: Hooks) {
       ex *= fade; ez *= fade;
       me.x = mix(prev.x, cur.x, k) + ex; me.z = mix(prev.z, cur.z, k) + ez;
       me.ry = mixAngle(prev.ry, cur.ry, k); me.jh = mix(prev.jh, cur.jh, k); me.sp = cur.sp;
+      if (cur.bike != riding) h.ride(riding = cur.bike);
+      if (bench != sitting) h.sit(sitting = bench);
+      me.v = cur.v; me.sr = cur.sr;
       if (me.hold) me.hold = Math.max(0, me.hold - dt);
-      me.act = hurt?.[1] ? ACT.down : me.hold ? ACT.hold : ACT.none;
+      me.act = hurt?.[1] ? ACT.down : me.hold ? ACT.hold : me.eat && cur.bike < 0 ? me.snack : ACT.none;
       const now = performance.now();
       for (const o of others.values()) draw(o, now);
       h.look(dt, s);
@@ -231,6 +249,12 @@ export async function netPlay(who: Who, h: Hooks) {
     actor(id: number) { return id == welcome.id ? h.me : others.get(id)?.c; },
     /** Through the door in front of me. */
     door() { if (!down) room.send('h'); },
+    /** On the bike in front of me, or off. */
+    bike() { if (!down) room.send('b'); },
+    /** On the bench in front of me, or up again. */
+    bench() { if (!down) room.send('c'); },
+    /** A snack from the kiosk. */
+    snack(id: string) { if (!down) room.send('k', id); },
     order(item: string) { if (!down) room.send('o', item); },
     /** Where the rider with your order is. */
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },
@@ -251,7 +275,7 @@ export async function netPlay(who: Who, h: Hooks) {
       kick(last);
     },
     get hurt() { return hurt; },
-    jump() { if (!hurt?.[1] && !cur.jh && !wantJump) { wantJump = true; h.beep(); } },
+    jump() { if (!hurt?.[1] && bench < 0 && !airborne(w, cur) && !wantJump) { wantJump = true; h.beep(); } },
     hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < 0 ? 'Waiting for an ambulance…' : hurt[2] < 8 ? 'The medics are here' : `Ambulance on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     dress(hj: number, av: AvatarCode) { join.hj = hj ? 1 : 0; join.av = av; if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },

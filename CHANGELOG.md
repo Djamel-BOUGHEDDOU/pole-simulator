@@ -4,11 +4,23 @@
 
 ### Added
 - Contributors: the owner can give somebody an account that reads what players ask for, and nothing else of the admin panel. They get a temporary password and choose their own.
+- The campus can be heard: steps that sound different on stone, grass, road and floors, wind, birds by day and crickets at night. Made by the page, nothing more to download. It can be switched off in the pause menu.
+- Trees, palms, grass and flags move in the wind, unless the phone asks for less movement.
+- Light that changes with the hour: warm mornings, orange evenings with long shadows, blue nights. Bright walls and paving keep their detail instead of turning plain white.
+- The guards of the residences carry a bat, alone and online. They warn you at the gate; whoever goes into a residence of the other girls or boys is chased and hit until they leave. Online, six hits knock you out and the ambulance comes. Alone, you are thrown out in front of the gate. The doors inside stay closed too.
+- The curved benches of the eight oval gardens are for sitting too: eight people on each, alone and online. Their seat is a little higher, so that nobody floats above it.
+- The kiosk next to the Library is open, alone and online. Senkouchi stands behind the counter and sells garantita and pizza carré. Eating gives energy back, and everybody sees what you eat.
+- Six wooden benches with metal frames on the central square: three on each side of the palm trees, facing each other. Three people fit on each. Stand next to one and press Sit, alone and online.
+- Campus bikes online. Stand next to one and press Ride. The five bikes are shared: everybody sees who rides which, a bike stays where it is left, and goes back to its stand when it is forgotten and nobody is near. No fighting from the saddle, and whoever is hit falls off.
 - The game is open source. The first screen and the banners inside the buildings lead to the code.
 - Every building can be entered by its main door. Inside is an empty hall with a banner that asks the community to build it. Friends in the same building see and hear each other.
 - Laptops: the mouse looks around without holding a button, left click punches, right click kicks. Every key can be changed, French keyboards show ZQSD, and the first screen shows the keys.
 
 ### Changed
+- For builders: a building can have a `near.js` with fine detail that phones only download when somebody is close, and forget when they leave. No building uses it yet.
+- Online, players no longer walk through each other: you step around whoever stands in the way. Nobody can be pushed, and nobody can block a door.
+- The low walls between the schools can be jumped over online too, and you can stand on them.
+- Mahelma 6 is for girls, like 2, 4 and 5. Boys: 1 and 3.
 - Each building has its own folder in `places/`, so many people can build at the same time. Licence, contributor guide and agent rules.
 - "Play online" is a real button now. The ambulance is less than half as loud. Both asked by players.
 
@@ -79,9 +91,9 @@ First version online for everybody, at polesimulator.online.
 - A muted player can still hear you.
 - Usernames are not checked for insults.
 - Loup-Garou: the animator's voice depends on the French voice installed on the phone, and has not been heard on a real phone yet.
-- No fights in the Loup-Garou circle, and students and guards cannot be kicked online. The ambulance drives through people and does not follow traffic rules.
+- No fights in the Loup-Garou circle, and students and guards cannot be kicked online, and you still walk through them. The ambulance drives through people and does not follow traffic rules.
 - Somebody knocked out in a place without a way in is helped anyway after 25 s.
-- Online has no missions, skateboard, bike or residence rules yet, and people walk through each other.
+- Online has no missions and no skateboard yet.
 - Online was tested with two browsers on one computer, also through the public address, not yet with two phones on mobile data.
 - The server is in Finland: from Algiers the ping was about 120 to 180 ms.
 - Not yet confirmed on a real phone.

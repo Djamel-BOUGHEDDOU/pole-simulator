@@ -21,7 +21,7 @@ try:
         except Exception:time.sleep(.2)
     with sync_playwright() as p:
         A0=['--mute-audio','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']
-        b=p.chromium.launch(channel='chromium',args=['--use-angle=d3d11','--enable-gpu','--force_high_performance_gpu','--ignore-gpu-blocklist',*A0]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A0])
+        b=p.chromium.launch(channel='chromium',args=['--use-angle='+('metal' if sys.platform=='darwin' else 'd3d11'),'--enable-gpu','--force_high_performance_gpu','--ignore-gpu-blocklist',*A0]) if os.environ.get('GPU') else p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl',*A0])
         errs=[]
         def join(name,url=URL,wait=True):
             g=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,ignore_https_errors=True).new_page();g.set_default_timeout(30000)

@@ -5,8 +5,8 @@ import type { Body } from './world.ts';
 export interface Door { key: string; name: string; x: number; z: number; nx: number; nz: number; room?: Inside }
 /** solids: what nobody walks through, from the centre of the room: x, z, width, depth, height. The door is in the middle of the south wall. */
 export interface Inside { w: number; d: number; h: number; solids: readonly (readonly [x: number, z: number, w: number, d: number, h: number])[] }
-/** places/<campus>/<building>/place.json. room: only once somebody built the inside. */
-export interface Place { name: string; doors: string[]; builders: string[]; room?: Inside }
+/** places/<campus>/<building>/place.json. room: only once somebody built the inside. at: the middle of the building, x and z, for a near.js where there is no door. */
+export interface Place { name: string; doors: string[]; builders: string[]; room?: Inside; at?: [number, number] }
 
 /** Behind every door is one room. They lie far south of the map, so far from each other that nobody sees or hears into the next one.
  *  In units: 20 is 40 m on the map, but a room is only as large as it feels next to a person. */
