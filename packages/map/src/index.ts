@@ -1,10 +1,14 @@
 import { benchSolids, tableSolids, type Grid, type GraphNode, type Pt, type Residence, type Solid } from '@pole/shared';
 
+/** The long loop stands alone on purpose: inside decodeGrid, the fast compiler of Node 24.13 (Maglev) sometimes gave the campus the corner of the grid decoded before it. */
+function bytes(base64: string): Uint8Array<ArrayBuffer> {
+  const b = atob(base64), u = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  return u;
+}
 /** Height grids are stored as base64 of 16-bit integers. */
 export function decodeGrid(g: { d: string; x: number; z: number; c: number; nx: number; nz: number }): Grid {
-  const b = atob(g.d), u = new Uint8Array(b.length);
-  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-  return { x: g.x, z: g.z, c: g.c, nx: g.nx, nz: g.nz, v: new Int16Array(u.buffer) };
+  return { x: g.x, z: g.z, c: g.c, nx: g.nx, nz: g.nz, v: new Int16Array(bytes(g.d).buffer) };
 }
 
 type RawSolid = [number, number, number, number] | { p: [number, number][]; seg?: [number, number, number, number]; hop?: number };
