@@ -3,10 +3,10 @@ import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { HOUSES } from '../places.ts';
 import { worldData } from '@pole/map';
-import { onMap, inRoom, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, seeded, walk, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type Walker, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { onMap, inRoom, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
-interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number }
+interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; v?: number; sr?: number }
 interface Stick { a: number; l: number; x: number }
 /** What the game lets this file do. */
 export interface Hooks {
@@ -26,6 +26,10 @@ export interface Hooks {
   /** Your own stunt, at once, without waiting for the server. */
   kick(move: number): void;
   voiceChanged(): void;
+  /** Where the bikes are, and who rides them. */
+  bikes(l: BikeState[]): void;
+  /** You are on this bike now, -1: on foot. */
+  ride(bike: number): void;
 }
 
 /** Other people are drawn a little in the past, between two known positions. The crowd is sent half as often. */
@@ -88,6 +92,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('m', (m: Roster) => { roster = m; });
     r.onMessage('v', (m: VoiceNews) => { void voice.news(m); });
     r.onMessage('g', (s: WolfState) => h.circle(s));
+    r.onMessage('b', (l: BikeState[]) => h.bikes(l));
     r.onMessage('u', () => { if (r == room) void move(); });
     r.onDrop(() => { if (r != room || moving) return; down = true; h.toast('Connection lost. Trying again…'); });
     r.onReconnect(() => { if (r != room || moving) return; down = false; fresh = true; pending = []; voice.again(); h.toast('Back online'); });
@@ -128,15 +133,15 @@ export async function netPlay(who: Who, h: Hooks) {
   });
   const pinger = setInterval(() => { if (gone) clearInterval(pinger); else if (!down) room.send('n', performance.now()); }, 1000);
 
-  const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Walker => ({ x, z, ry, sp: 0, jh: 0, vy: 0 });
+  const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Rider => onFoot({ x, z, ry, sp: 0, jh: 0, vy: 0 });
   let cur = body(sx, sz, sry), prev = { ...cur }, pending: InputMsg[] = [], seq = 0, acc = 0, ex = 0, ez = 0, wantJump = false;
-  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = -1, holding: ReturnType<typeof setTimeout> | undefined, pressed: HitButton | null = null;
-  const run = (c: Walker, [, a, l, j]: InputMsg) => walk(w, c, { a: a / 1000, l: l / 100, j: j == 1 });
+  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = -1, riding = -1, holding: ReturnType<typeof setTimeout> | undefined, pressed: HitButton | null = null;
+  const run = (c: Rider, [, a, l, j]: InputMsg) => travel(w, c, { a: a / 1000, l: l / 100, j: j == 1 });
 
   /** The server is right. Take its state, then replay what it has not seen yet. */
-  function reconcile(ack: number, [x, z, ry, jh, vy]: Self) {
+  function reconcile(ack: number, [x, z, ry, jh, vy]: Self, [bike, v, sr]: RideState = [-1, 0, 0]) {
     pending = pending.filter(i => i[0] > ack);
-    const c = { x, z, ry, jh, vy, sp: cur.sp };
+    const c = { x, z, ry, jh, vy, sp: cur.sp, bike, v, sr };
     for (const i of pending) run(c, i);
     const dx = cur.x - c.x, dz = cur.z - c.z, d = Math.hypot(dx, dz);
     biggest = Math.max(biggest, d);
@@ -176,7 +181,7 @@ export async function netPlay(who: Who, h: Hooks) {
     for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || ['courier', 'ambulance', 'medic'].includes(look.kind) ? DELAY_PLAYER : DELAY_CROWD });
     for (const p of s.p) place(p, t);
     for (const id of s.del ?? []) { const o = others.get(id); if (o) { h.remove(o.c); others.delete(id); } }
-    reconcile(s.ack, s.me);
+    reconcile(s.ack, s.me, s.ride);
   }
 
   function draw(o: Other, now: number) {
@@ -189,7 +194,7 @@ export async function netPlay(who: Who, h: Hooks) {
   }
 
   function kick(move: number) {
-    if (inRoom(cur.z)) return; // nobody fights inside
+    if (inRoom(cur.z) || cur.bike >= 0) return; // nobody fights inside or on a bike
     const t = performance.now();
     if (down || gone || hurt?.[1] || t < cool) return;
     cool = t + MOVES[move].every * 1000;
@@ -211,7 +216,7 @@ export async function netPlay(who: Who, h: Hooks) {
         prev = { ...cur };
         const i: InputMsg = [seq + 1, Math.round(s.a * 1000), Math.round(s.l * 100), wantJump ? 1 : 0];
         wantJump = false;
-        if (down || (!i[2] && !i[3] && !cur.jh)) { cur.sp = 0; continue; } // standing still costs no data
+        if (down || (!i[2] && !i[3] && !cur.jh && !cur.v)) { cur.sp = 0; continue; } // standing still costs no data
         seq++;
         run(cur, i);
         pending.push(i);
@@ -221,6 +226,8 @@ export async function netPlay(who: Who, h: Hooks) {
       ex *= fade; ez *= fade;
       me.x = mix(prev.x, cur.x, k) + ex; me.z = mix(prev.z, cur.z, k) + ez;
       me.ry = mixAngle(prev.ry, cur.ry, k); me.jh = mix(prev.jh, cur.jh, k); me.sp = cur.sp;
+      if (cur.bike != riding) h.ride(riding = cur.bike);
+      me.v = cur.v; me.sr = cur.sr;
       if (me.hold) me.hold = Math.max(0, me.hold - dt);
       me.act = hurt?.[1] ? ACT.down : me.hold ? ACT.hold : ACT.none;
       const now = performance.now();
@@ -231,6 +238,8 @@ export async function netPlay(who: Who, h: Hooks) {
     actor(id: number) { return id == welcome.id ? h.me : others.get(id)?.c; },
     /** Through the door in front of me. */
     door() { if (!down) room.send('h'); },
+    /** On the bike in front of me, or off. */
+    bike() { if (!down) room.send('b'); },
     order(item: string) { if (!down) room.send('o', item); },
     /** Where the rider with your order is. */
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },

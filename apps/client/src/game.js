@@ -5,7 +5,7 @@ import { DOOR_OF, HOUSES, INSIDES, OUTSIDES } from './places.ts';
 import { createRooms } from './render/room.ts';
 import { decodeGrid } from '@pole/map';
 import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE } from '@pole/content';
-import { ACT, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
+import { ACT, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
 import { netPlay, seatKept } from './net/online.ts';
 import { LOGO, createPhone } from './ui/phone.ts';
 import { createPerf } from './ui/perf.ts';
@@ -16,6 +16,7 @@ import { createFeedback } from './ui/feedback.ts';
 import { createBench } from './ui/bench.ts';
 import { createControls } from './ui/controls.ts';
 import { createVans } from './render/ambulance.ts';
+import { createBikes } from './render/bikes.ts';
 import { startFlight, startKick, stunt, whirl } from './render/stunts.ts';
 import stoneUrl from '../../../assets/textures/promenade/color.webp';
 import stoneInfo from '../../../assets/textures/promenade/meta.json';
@@ -429,7 +430,7 @@ for(const[id,s]of[['ai',9],['math',-8],['cyber',-8],['nano',-7],['auto',-7],['li
 const bikeG=(g,col='#c8481c')=>{const tube=(x0,y0,z0,x1,y1,z1,c=col,w=.045)=>{const A=new T.Vector3(x0,y0,z0),B=new T.Vector3(x1,y1,z1),m=new T.Mesh(cyl(w,w,A.distanceTo(B),8),mat(c));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.sub(A).normalize());m.castShadow=true;g.add(m)};
  for(const z of[-1.02,1.02]){const w=new T.Group();w.position.set(0,.62,z);w.userData.w=1;const t=new T.Mesh(new T.TorusGeometry(.56,.055,8,28),mat('#17191d')),r=new T.Mesh(new T.TorusGeometry(.5,.022,6,28),mat('#c9ced6'));for(const q of[t,r]){q.rotation.y=Math.PI/2;q.castShadow=true;w.add(q)}for(let i=0;i<5;i++){const s=box(.014,1,.014,'#b9bec6',0,0,0,w,0);s.rotation.x=i*.628}g.add(w)}
  tube(0,.62,-1.02,0,1.32,-.42);tube(0,.62,-1.02,0,.6,-.12);tube(0,.6,-.12,0,1.42,-.5);tube(0,.6,-.12,0,1.28,.62);tube(0,1.32,-.42,0,1.42,.6);tube(0,.62,1.02,0,1.62,.55,'#c9ced6');tube(-.42,1.72,.42,.42,1.72,.42,'#22252b',.035);tube(0,1.6,.56,0,1.72,.42,'#22252b');for(const e of[-1,1]){tube(e*.42,1.72,.42,e*.42,1.7,.2,'#111',.05);tube(e*.1,.6,-.12,e*.12,.36,.02,'#c9ced6',.03);box(.2,.05,.24,'#17191d',e*.22,.34,.02,g)}const st=new T.Mesh(sph(.16),mat('#17191d'));st.scale.set(.85,.4,1.5);st.position.set(0,1.5,-.55);g.add(st)};
-for(const[id,s]of[['d0',12],['ai',-11],['lib',-9],['math',11],['resto',11]]){const p=spotBy(id,s,1);thing('bike',{...p,ry:p.ry+1.2},bikeG)}
+const bikes=createBikes({things:bikeStands(HOUSES).map(p=>thing('bike',p,bikeG)),me,height:H});
 /* ---------- SONEX RIDERS: a blue bike under them, a box on their back, a package from hand to hand ---------- */
 const oneMesh=g=>{g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),L=[],del=[];g.traverse(m=>{if(m.isMesh){const e=m.geometry.clone();e.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,m.matrixWorld));L.push({g:e,c:m.material.color});del.push(m)}});for(const m of del)m.parent.remove(m);const q=new T.Mesh(merge(L),new T.MeshLambertMaterial({vertexColors:true}));q.castShadow=true;return q};
 const rideG=(()=>{const g=new T.Group();bikeG(g,'#1f56b5');const W=g.children.filter(w=>w.userData.w),out=new T.Group();for(const w of W){g.remove(w);const z=w.position.clone();w.position.set(0,0,0);const m=oneMesh(w);m.position.copy(z);m.userData.w=1;out.add(m)}out.add(oneMesh(g));return out})();
@@ -532,6 +533,8 @@ let meet=0;const goalAt=()=>net?meet&&net.friends().find(f=>f.id==meet)||null:E?
 const ITEMS=['Slingshot','Eggs','Crackers'];
 // the main door of a building, from outside and from inside. Online the server decides
 function doorway(){if(rooms.shown>=0&&me.z<roomCentre(rooms.shown).z-2)return['Help build',()=>{const back=mode;mode='panel';feedback.open(()=>{mode=back})}];const d=throughDoor(HOUSES,me.x,me.z);return d&&[d.room<0?'Go out':'Enter',()=>{if(net)return orderAt()?toast('Wait for your order outside'):net.door();if(tr>0)return toast('Not while a guard is after you');lock=null;fade(()=>{put(d);me.ry=d.ry;if(d.room<0)bump(me,.6)})}]}
+// the green button online
+const netAction=()=>me.ride?['Get off',()=>net.bike()]:doorway()||(bikes.near()&&['Ride',()=>net.bike()]);
 // walking in or out: another place, another picture
 function placeNow(){const i=roomAt(me.x,me.z);if(i==rooms.shown)return;const inn=i>=0;if(!inn){const d=HOUSES[rooms.shown];yaw=Math.atan2(d.nx,d.nz)}else yaw=0;rooms.show(i);sky.visible=!inn;pit=inn?.34:.3;tilt=pit;me.y=camY=H(me.x,me.z);route=[];routeT=0;beep(inn?330:440,.12,'triangle',.08)}
 function action(){if(net)return; // the green button: whatever makes sense here
@@ -607,7 +610,7 @@ function things(dt){ // projectiles, crackers, bubbles, lock marker, board
  for(let i=says.length;i--;){const b=says[i];b.t-=dt;if(b.t<0){b.c.g.remove(b.m);b.m.material.map.dispose();b.m.material.dispose();b.c.bub=null;says.splice(i,1)}}
  for(const c of people)if(c.err&&c.q)c.q.position.y=4.5+Math.sin(performance.now()/250)*.15;
  mark.visible=!!lock&&mode!='title';if(lock){mark.position.set(lock.x,lock.y+3.35*lock.size*.8+.75+Math.sin(performance.now()/180)*.08,lock.z);mark.rotation.y+=dt*3;const f=lock.hp/lock.max;mark.material.color.set(f>.66?0x57d95c:f>.33?0xffb400:0xff3030)}
- board.visible=me.ride=='board';if(me.ride){const o=me.ride=='bike'?me.cycle.g:board;o.position.set(me.x,me.y,me.z);o.rotation.y=me.ry;const s=(H(me.x+Math.sin(me.ry),me.z+Math.cos(me.ry))-H(me.x-Math.sin(me.ry),me.z-Math.cos(me.ry)))/2;o.rotation.order='YXZ';o.rotation.x=-Math.atan(s);const lean=clamp((me.sr||0)*me.v*.022,-.42,.42);o.rotation.z=lean;me.g.rotation.order='YXZ';me.g.rotation.z=lean;me.g.rotation.x=o.rotation.x;for(const w of o.children)if(w.userData.w)w.rotation.x+=me.v*dt/.62}else if(me.g.rotation.z||me.g.rotation.x)me.g.rotation.z=me.g.rotation.x=0}
+ board.visible=me.ride=='board';if(me.ride){const o=me.ride=='bike'?me.cycle.g:board;o.position.set(me.x,me.y+me.jh,me.z);o.rotation.y=me.ry;const s=(H(me.x+Math.sin(me.ry),me.z+Math.cos(me.ry))-H(me.x-Math.sin(me.ry),me.z-Math.cos(me.ry)))/2;o.rotation.order='YXZ';o.rotation.x=-Math.atan(s);const lean=clamp((me.sr||0)*me.v*.022,-.42,.42);o.rotation.z=lean;me.g.rotation.order='YXZ';me.g.rotation.z=lean;me.g.rotation.x=o.rotation.x;for(const w of o.children)if(w.userData.w)w.rotation.x+=me.v*dt/.62}else if(me.g.rotation.z||me.g.rotation.x)me.g.rotation.z=me.g.rotation.x=0}
 /* getting around */
 function ride(dt,x,y,l){const bike=me.ride=='bike',top=bike?18:15;let v=me.v||0;const back=y>.5&&Math.abs(x)<.7*l+.05,go=l<.15?0:back?-1:clamp(Math.max(-y,Math.abs(x)*.55),.35,1);
  if(go>0)v=v<0?Math.min(0,v+22*dt):v+(top*go-v)*Math.min(1,dt*(v<top*go?1.7:1.1));else if(go<0)v=v>.4?Math.max(0,v-24*dt):Math.max(-3.5,v-7*dt);else{v*=Math.exp(-1.3*dt);if(Math.abs(v)<.25)v=0}
@@ -654,7 +657,7 @@ $('mclose').onclick=()=>{$('menu').hidden=true;mode='play'};$('pause').onclick=m
 
 /* ---------- INPUT ---------- */
 const K={};let yaw=0,pit=.3,jx=0,jy=0,jid=null,jo,lid=null,lx,ly,lookT=0;
-const hitNet=b=>{if(mode=='online')net.press(b)},doP=()=>{if(net)return hitNet('kick');if(mode!='play')return;if(me.held){me.held.n++;beep(300+me.held.n*30,.04);return}if(me.ride)return jump();strike(0);if(!me.grab)charge=.001},endP=()=>{charge=0;net&&net.release()},doA=()=>{if(net){const a=mode=='online'&&!(net.hurt&&net.hurt[1])&&doorway();a&&a[1]();return}if(mode=='play'){const a=action();a&&a[1]()}},doJ=()=>{if(net)return net.jump();if(mode!='play')return;if(me.held)me.held.n++;else if(me.grab)letGo(.4);else if(lock&&!me.ride&&dist(lock,me)<9)me.blk=1;else jump()},endJ=()=>{me.blk=0},nextW=()=>{S.w=(S.w+1)%3;beep(500,.05,'sine')};
+const hitNet=b=>{if(mode=='online')net.press(b)},doP=()=>{if(net)return hitNet('kick');if(mode!='play')return;if(me.held){me.held.n++;beep(300+me.held.n*30,.04);return}if(me.ride)return jump();strike(0);if(!me.grab)charge=.001},endP=()=>{charge=0;net&&net.release()},doA=()=>{if(net){const a=mode=='online'&&!(net.hurt&&net.hurt[1])&&netAction();a&&a[1]();return}if(mode=='play'){const a=action();a&&a[1]()}},doJ=()=>{if(net)return net.jump();if(mode!='play')return;if(me.held)me.held.n++;else if(me.grab)letGo(.4);else if(lock&&!me.ride&&dist(lock,me)<9)me.blk=1;else jump()},endJ=()=>{me.blk=0},nextW=()=>{S.w=(S.w+1)%3;beep(500,.05,'sine')};
 const MOVE={up:'w',down:'s',left:'a',right:'d'},KEYS={punch:doP,kick:()=>{me.grab?letGo(.4):grab()},use:doA,lock:cycleLock,jump:doJ,item:fire,next:nextW,skate:()=>mountUp('board'),greet:()=>social(0),taunt:()=>social(1),menu};
 // what a key or a mouse button does right now. Which key it is: ui/controls.ts
 const keyDown=a=>{if(MOVE[a]){K[MOVE[a]]=1;return}if(mode=='title'||mode=='look')return;if(a=='talk')return voiceUi&&voiceUi.press(true);if(a=='phone')return mode=='play'||mode=='online'?phone.toggle():0;
@@ -786,7 +789,7 @@ $('phoneb').onclick=()=>{if(mode=='play'||mode=='online')phone.toggle()};
 /* ---------- LOUP-GAROU: the circle between the Library and the Auditorium. Alone it runs here, online on the server ---------- */
 let ring8=null,cast=new Map(),ringT=0;
 const wolfUi=createWolfUi({send:m=>net?net.wolf(m):ring8&&ring8.message('me',{id:0,name:'You',body:me},m),actor:id=>net?net.actor(id):id==0?me:cast.get(id),
- near:()=>Math.hypot(me.x-CIRCLE.x,me.z-CIRCLE.z)<CIRCLE.join&&(mode=='wolf'||mode=='online'||mode=='play'&&!me.ride&&!me.held&&!me.hide&&!me.climb&&!me.grab&&tr<40),
+ near:()=>Math.hypot(me.x-CIRCLE.x,me.z-CIRCLE.z)<CIRCLE.join&&(mode=='wolf'||mode=='online'&&!me.ride||mode=='play'&&!me.ride&&!me.held&&!me.hide&&!me.climb&&!me.grab&&tr<40),
  seated(i){phone.close();if(i==null){if(mode=='wolf')mode=net?'online':'play';me.act=0;return}mode='wolf';lock=null;jx=jy=0;const s=seatAt(i);yaw=s.ry+Math.PI;pit=.42;if(!net){me.sp=me.jh=0;me.kx=me.kz=0}},
  say:(c,t)=>say(c,t,3),beep:up=>beep(up?560:220,.09,'triangle',.08)});
 function circleStep(dt){if(!net&&mode!='title'){if(!ring8){let n=100;ring8=createCircle(R,()=>++n,{players:WOLF_BOTS,animator:ANIMATOR});for(const p of ring8.people){const c=person('friend',p.body.x,p.body.z,{name:p.look.name,fem:p.look.g=='f'?1:0,scarf:p.look.name=='Meriem'?'#8a5560':0,top:p.look.name==ANIMATOR?'#4a2f7d':pick(['#2f7de1','#14a88f','#e0a010','#7a4fd6','#c9603a','#55637d'])});c.st='wolf';cast.set(p.look.id,c)}}
@@ -866,7 +869,7 @@ function tickAll(dt){controls.frame();if(mode!='title'&&mode!='look')placeNow();
  if(innerWidth!=vw||innerHeight!=vh){vw=innerWidth;vh=innerHeight;rd.setSize(vw,vh,false);cam.aspect=vw/vh;cam.fov=vw<vh?68:58;cam.updateProjectionMatrix()}
  const x0=me.x,z0=me.z,was=mode;if(mode=='play')sim(dt);else if(mode=='title'||(mode=='wolf'||mode=='look')&&!net)for(const c of[...people])if(c!=me&&c.kind=='student'&&(mode=='title'||c.st=='wander'&&!c.err&&S.fac[c.sch]>=25))think(c,dt);else if(c!=me&&c.st!='wolf')c.sp=0;
  if(q){q.p+=q.v*dt;if(q.p>100||q.p<0){q.v*=-1;q.p=clamp(q.p,0,100)}$('pin').style.left=q.p+'%'}
- circleStep(dt);for(const c of people){if(net)acts(c);pose(c,dt);if(c.bike||c.act||c.pack)gear(c,dt)}if(was=='play'){if(mode=='play')deliver(dt);noTunnel(x0,z0);if(mode=='play')dorms()}vans.step(dt);wordStep(dt);things(dt);
+ circleStep(dt);for(const c of people){if(net)acts(c);pose(c,dt);if(c.bike||c.act||c.pack)gear(c,dt)}if(was=='play'){if(mode=='play')deliver(dt);noTunnel(x0,z0);if(mode=='play')dorms()}vans.step(dt);wordStep(dt);things(dt);if(net)bikes.step(dt,net.actor);
  for(let i=pops.length;i--;){const p=pops[i];p.t-=dt;p.vy-=20*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;if(p.t<0){sc.remove(p.m);pops.splice(i,1)}}
  const m=!net&&mode!='title'&&M[S.m];beam.visible=!!(m||E)&&mode!='title'&&mode!='look';if(beam.visible){const p=goalAt();beam.material.color.set(E?0x19c3e8:0xff5a1f);beam.position.set(p.x,H(p.x,p.z)+12,p.z);beam.material.opacity=clamp((dist(me,p)-5)/40,0,.36)}
  ringM.visible=S.m==2&&step==1;if(ringM.visible){const r=RACE[ring];ringM.position.set(r[0],H(r[0],r[1])+2.4,r[1]);ringM.rotation.y+=dt*2}
@@ -896,9 +899,10 @@ async function online(p){const nm=$('nick').value.trim(),b=$('whogo');b.disabled
   kick(n){const big=MOVES[n].damage>1;startKick(me,MOVES[n].act);comboT=2;beep(big?820:560,big?.4:.2,'sine',.07)},
   hit(by,to,left,n){if(!to)return;const big=MOVES[n].damage>1,out=!left;to.max=HEALTH;to.hp=left;to.hitAt=performance.now();startFlight(to,n,out);for(let i=0;i<(out?3:1);i++)pop(to.x,to.y+2.2,to.z,out?pick(['#ffd23c','#ff5a1f','#ffffff']):undefined);word(pick(out?OUT_WORDS:HIT_WORDS),to.x,to.y+4.4,to.z,out||big);beep(big||out?95:170,.16);if((to==me||by==me)&&!calm)shake=out||big?.28:.12;
    if(out){beep(1200,1,'sine',.09);setTimeout(()=>beep(60,.3,'sawtooth'),1050);if(by)by.win=2.4;if(by==me)toast('Knocked out! The ambulance is coming.')}},
-  stick(){const x=(K.d?1:0)-(K.a?1:0)+jx,y=(K.s?1:0)-(K.w?1:0)+jy,l=Math.min(1,Math.hypot(x,y));return mode=='online'&&l>.12?{a:Math.atan2(x*Math.cos(yaw)+y*Math.sin(yaw),-x*Math.sin(yaw)+y*Math.cos(yaw)),l,x:x/Math.hypot(x,y)}:{a:0,l:0,x:0}},
-  look(dt,s){comboT-=dt;if(lookT<=0&&s.l)yaw-=s.x*dt*1.1;lookT-=dt},
-  hud(clock,l1,l2){S.t=clock;const t=clock|0;set(ck.children[0],`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);set(ck.children[1],'');set($('cash').children[0],'Online');set($('cash').children[1],'');set($('goal').children[0],l1);{const f=!(net&&net.hurt)&&goalAt();set($('goal').children[1],f?`Follow the orange line to ${f.name} (${f.distance} m).`:l2)}for(const i of['bl','bx','bs','bg','bt'])$(i).hidden=true;const u=net&&net.hurt,ko=u&&u[1];hp=u?u[0]/HEALTH*100:100;const inn=rooms.shown>=0,a=!ko&&mode=='online'&&doorway();btn('ba','go',a?a[0]:'',!!a);$('ba').classList.toggle('on',!!a);btn('bj','jump','Jump',!ko);btn('bp','kick','Kick',!ko&&!inn&&mode=='online');btn('bw','fist','Punch',!ko&&!inn&&mode=='online');drawMap()},
+  stick(){const x=(K.d?1:0)-(K.a?1:0)+jx,y=(K.s?1:0)-(K.w?1:0)+jy,l=Math.min(1,Math.hypot(x,y));if(me.ride&&mode=='online'&&l>.12)return{a:Math.atan2(x,-y),l,x:0};return mode=='online'&&l>.12?{a:Math.atan2(x*Math.cos(yaw)+y*Math.sin(yaw),-x*Math.sin(yaw)+y*Math.cos(yaw)),l,x:x/Math.hypot(x,y)}:{a:0,l:0,x:0}},
+  bikes:bikes.set,ride(i){bikes.ride(i);beep(330,.08,'triangle',.08)},
+  look(dt,s){comboT-=dt;if(me.ride&&lookT<=0){let d=(me.ry+Math.PI-yaw)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;yaw+=d*Math.min(1,dt*3.6);pit+=(.27-pit)*Math.min(1,dt*2)}if(lookT<=0&&s.l)yaw-=s.x*dt*1.1;lookT-=dt},
+  hud(clock,l1,l2){S.t=clock;const t=clock|0;set(ck.children[0],`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);set(ck.children[1],'');set($('cash').children[0],'Online');set($('cash').children[1],'');set($('goal').children[0],l1);{const f=!(net&&net.hurt)&&goalAt();set($('goal').children[1],f?`Follow the orange line to ${f.name} (${f.distance} m).`:l2)}for(const i of['bl','bx','bs','bg','bt'])$(i).hidden=true;const u=net&&net.hurt,ko=u&&u[1];hp=u?u[0]/HEALTH*100:100;const inn=rooms.shown>=0,a=!ko&&mode=='online'&&netAction(),foot=!ko&&!inn&&!me.ride&&mode=='online';btn('ba','go',a?a[0]:'',!!a);$('ba').classList.toggle('on',!!a);btn('bj','jump','Jump',!ko);btn('bp','kick','Kick',foot);btn('bw','fist','Punch',foot);drawMap()},
   panel(t,txt,b,f){mode='panel';$('panel').hidden=false;$('panel').children[0].textContent=t;$('panel').children[1].textContent=txt;$('opts').innerHTML='';for(const[n,g]of[[b,f]].concat(t=='Online'?[['Change my look',changeLook],...(touch?[]:[['Keys and mouse',()=>controls.open()]]),['Ideas and bugs',()=>{mode='panel';feedback.open(()=>{mode='online'})}],['Leave',()=>location.reload()]]:[])){const e=document.createElement('button');e.className='go';e.textContent=n;e.onclick=()=>{$('panel').hidden=true;mode='online';g()};$('opts').append(e)}},
   circle:s=>wolfUi.update(s),voiceChanged(){voiceUi&&voiceUi.show()},
   delivered(id,c){handed(MENU.find(i=>i.id==id),c)},
