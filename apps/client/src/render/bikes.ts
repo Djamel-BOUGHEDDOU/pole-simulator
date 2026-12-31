@@ -1,15 +1,16 @@
-import { ACT, BIKE_REACH, type BikeState } from '@pole/shared';
+import { ACT, BIKE_REACH, RACE_BIKE, type BikeState } from '@pole/shared';
 
 /** any: Three.js r128 has no types. */
 interface Thing { x: number; z: number; g: any }
 interface Person { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; g: any }
 interface Me extends Person { ride: 0 | 'bike' | 'board'; cycle?: Thing; v: number; sr: number }
-interface Tools { things: Thing[]; me: Me; height(x: number, z: number): number }
+interface Tools { things: Thing[]; /** The bike of a race, made when it is needed. */ lent(): Thing; me: Me; height(x: number, z: number): number }
 
 const LEAN = 0.16, WHEEL = 0.62;
 
 /** The campus bikes while playing online: the server says where each one is and who is on it. Your own is drawn by the game, like alone. */
-export function createBikes({ things, me, height }: Tools) {
+export function createBikes({ things, lent, me, height }: Tools) {
+  let race: Thing | null = null;
   let list: BikeState[] = [];
   const riders: (Person | null)[] = things.map(() => null);
   return {
@@ -20,7 +21,9 @@ export function createBikes({ things, me, height }: Tools) {
     ride(i: number) {
       me.ride = i < 0 ? 0 : 'bike';
       me.v = me.sr = 0;
-      if (i >= 0) me.cycle = things[i];
+      if (i >= RACE_BIKE) race ??= lent();
+      if (race) race.g.visible = i >= RACE_BIKE; // taken back at the end
+      if (i >= 0) me.cycle = i >= RACE_BIKE ? race! : things[i];
     },
     /** Once per frame, after everybody has moved. */
     step(dt: number, actor: (id: number) => Person | undefined) {

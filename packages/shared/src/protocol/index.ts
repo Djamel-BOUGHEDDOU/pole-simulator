@@ -57,6 +57,8 @@ export type WolfMsg = ['join'] | ['leave'] | ['start'] | ['pick', number] | ['se
 /** 'g' to the phone, when something changed. ids: who sits on each seat. left: seconds until the next step. */
 export interface WolfState { view: WolfView; left: number; ids: number[]; animator: number }
 
+export type { RaceMsg } from './race.ts';
+
 const isInt = (v: unknown, a: number, b: number): v is number => typeof v == 'number' && Number.isInteger(v) && v >= a && v <= b;
 
 export function parseInput(m: unknown): InputMsg | null {

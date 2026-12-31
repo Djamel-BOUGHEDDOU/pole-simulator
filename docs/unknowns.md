@@ -18,3 +18,5 @@ Things the game shows, or leaves out, without proof.
 - **Insides of all buildings.** Nothing is known about them. Every door leads to the same made-up hall, and the banner in it says so.
 - **Benches on the central square.** Made up for the game. The shape follows a picture of a park bench chosen by a contributor, not a photo of the campus.
 - **Kiosk and its seller.** Made up for the game. The food is drawn by hand after a picture, the picture itself is not in the game.
+- **Times of the races.** Players cross the campus faster than people can, so the times shown count 6 seconds for each second of play (`packages/shared/src/sport.ts`). The distances are those of the map.
+- **Start arch of the races.** Made up for the game, like the finish arch, the light columns and the arrows on the road: no race is known to start on the ring road. The courses follow real roads of the map. Whether all of them are open to the public, and in which direction cars drive there, was not checked.
