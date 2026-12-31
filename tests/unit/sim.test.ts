@@ -50,7 +50,7 @@ test('the crowd walks for ten minutes without getting stuck in a wall or the wro
   let id = 0; const r = seeded(1), crowd = createCrowd(w, places, r, () => ++id), start = crowd.map(c => ({ ...c.body }));
   for (let i = 0; i < 12000; i++) stepCrowd(w, crowd, r, []);
   const st = crowd.filter(c => c.look.kind == 'student');
-  expect(st.length).toBe(30);
+  expect(st.length).toBe(14);
   expect(st.filter(c => inWall(c.body.x, c.body.z)).length).toBe(0);
   expect(crowd.filter((c, i) => c.walks && Math.hypot(c.body.x - start[i].x, c.body.z - start[i].z) < 1).length).toBeLessThan(3);
   expect(st.filter(c => { const d = w.residenceAt(c.body.x, c.body.z); return d && !c.mayGo(w.nearest(c.body.x, c.body.z)); }).length).toBe(0);

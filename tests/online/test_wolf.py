@@ -42,13 +42,24 @@ try:
         if 'solo' in PARTS:
             g=page(p);g.click('#play');g.click('[data-v=ai]');g.click('#whogo');g.click('#talk');g.click('#talk')
             g.evaluate("game.me.x=game.CIRCLE.x+7;game.me.z=game.CIRCLE.z+9;game.S.t=660;game.setYaw(.66,.35)");g.wait_for_selector('#wolfjoin:not([hidden])');g.wait_for_timeout(700);shot(g,'solo_0_near')
-            t0=g.evaluate('game.S.t');g.click('#wolfjoin');g.wait_for_selector('#wolf:not([hidden])');check('you sit down',g.evaluate("game.mode=='wolf'&&Math.hypot(game.me.x-game.CIRCLE.x,game.me.z-game.CIRCLE.z)<5"));g.click('#wolf .now')
-            seen=play([g],['day'],45,'solo');check('a night, then a day',{'deal','sleep','wolves','dawn'}<=set(seen),seen)
+            t0=g.evaluate('game.S.t');g.click('#wolfjoin');g.wait_for_selector('#wolf:not([hidden])');check('you sit down',g.evaluate("game.mode=='wolf'&&Math.hypot(game.me.x-game.CIRCLE.x,game.me.z-game.CIRCLE.z)<5"));g.wait_for_timeout(300)
+            size=lambda:g.evaluate(V+'.seats.length');bodies=lambda:g.evaluate("game.people.filter(c=>c.st=='wolf').length");NAMED="game.people.filter(c=>c.plate&&c.kind!='player'&&isNaN(c.over)).length"
+            shot(g,'solo_1_setup');n=size();check('the first player chooses the cards',g.locator('#wolf .setup .chips button').count()==6);check('one body for each free seat',bodies()==n,(bodies(),n)) # the animator is one more, the player one less
+            g.click('[aria-label="More: people"]');g.click('[aria-label="More: people"]');g.wait_for_timeout(300);check('the circle grows',size()==n+2 and bodies()==n+2,(size(),bodies()))
+            g.click('[aria-label="More: people"]');g.wait_for_timeout(200);had=g.evaluate(V+'.setup.roles');g.click('.chips [aria-label=Ancien]');g.wait_for_timeout(300);check('and gets other cards',g.evaluate(V+'.setup.roles')!=had and g.evaluate(V+'.setup.wolves')==2);shot(g,'solo_2_setup')
+            for _ in range(9):
+                if g.is_enabled('[aria-label="Fewer: people"]'):g.click('[aria-label="Fewer: people"]');g.wait_for_timeout(120)
+            check('never fewer than five',size()==5 and bodies()==5,(size(),bodies()))
+            for _ in range(9):
+                if g.is_enabled('[aria-label="More: people"]'):g.click('[aria-label="More: people"]');g.wait_for_timeout(120)
+            g.wait_for_timeout(300);check('never more than twelve',size()==12);shot(g,'solo_3_twelve');check('no names on the computer players, only numbers',g.evaluate(NAMED)==0 and g.evaluate("game.people.filter(c=>c.st=='wolf'&&c.plate).length")==11)
+            g.click('#wolf .now')
+            seen=play([g],['day'],110,'solo');check('a night, then a day',{'deal','sleep','wolves','dawn'}<=set(seen),seen)
             said=g.evaluate('said');check('the animator speaks French',len(said)>3 and all(s.startswith('fr') for s in said),said[:3])
             check('school time waits while you play',g.evaluate('game.S.t')-t0<3)
             if phase(g)=='day':
                 g.wait_for_timeout(3500);shot(g,'solo_9_vote')
-            g.click('#wolf .out');g.wait_for_selector('#wolf',state='hidden');check('you can stand up and leave',g.evaluate("game.mode=='play'"))
+            g.click('#wolf .out');g.wait_for_selector('#wolf',state='hidden');g.wait_for_timeout(300);check('you can stand up and leave',g.evaluate("game.mode=='play'"));check('the numbers go away',g.evaluate("game.people.filter(c=>c.st=='wolf'&&c.plate).length")==0)
             x=g.evaluate('game.me.x+game.me.z');g.evaluate('game.joy(0,-1)');g.wait_for_timeout(500);g.evaluate('game.joy(0,0)');check('and walk again',abs(g.evaluate('game.me.x+game.me.z')-x)>.5)
             check('no page errors, alone',not g.errs,g.errs);g.context.browser.close()
         if 'online' in PARTS:
@@ -62,10 +73,14 @@ try:
             a.wait_for_timeout(500);shot(a,'online_0_near')
             for g in gs:g.click('#wolfjoin')
             for g in gs:g.wait_for_selector('#wolf:not([hidden])')
-            a.wait_for_timeout(500);check('both sit in the same circle',a.evaluate(V+'.humans')==2 and b.evaluate(V+'.humans')==2);a.click('#wolf .now')
-            seen=play(gs,['wolves'],32,'online');dark=[g.evaluate("document.querySelector('#wolf').classList.contains('asleep')") for g in gs];roles=[g.evaluate(V+'.you.role') for g in gs]
-            check('only the wolves see, the others are in the dark',phase(a)!='wolves' or dark==[r!='wolf' for r in roles],(roles,dark))
-            leak=[g.evaluate(f"{V}.seats.filter((s,i)=>s.role&&s.alive&&i!={V}.you.seat).map(s=>s.role)") for g in gs];check('the phone does not receive the secrets',all(l==([] if r!='wolf' else ['wolf']) for l,r in zip(leak,roles)) or not all(g.evaluate(f"{V}.seats[{V}.you.seat].alive") for g in gs),leak)
+            a.wait_for_timeout(500);check('both sit in the same circle',a.evaluate(V+'.humans')==2 and b.evaluate(V+'.humans')==2)
+            host=[g.evaluate(V+'.you.host') for g in gs];check('one of them chooses the cards',sorted(host)==[False,True],host);h=gs[host.index(True)];o=gs[host.index(False)]
+            check('the other one only sees them',o.locator('#wolf .setup button').count()==0 and o.locator('#wolf .setup p').count()==1);o.evaluate("game.net.wolf(['setup',{size:12,wolves:3,roles:[]}])");o.wait_for_timeout(300);check('and the server refuses their choice',o.evaluate(V+'.seats.length')<12)
+            for _ in range(2):h.click('[aria-label="More: people"]');h.wait_for_timeout(250)
+            a.wait_for_timeout(500);check('both see the larger circle',[g.evaluate(V+'.seats.length') for g in gs]==[8,8]);check('only players have a name',all(g.evaluate("game.people.filter(c=>c.plate&&c.kind!='player'&&isNaN(c.over)).length")==0 and g.evaluate("game.people.filter(c=>c.plate&&c.kind=='player').length")>=1 for g in gs));shot(a,'online_1_setup');shot(b,'online_1_setup_b');a.click('#wolf .now')
+            seen=play(gs,['wolves'],60,'online');dark=[g.evaluate("document.querySelector('#wolf').classList.contains('asleep')") for g in gs];roles=[g.evaluate(V+'.you.role') for g in gs]
+            check('only the wolves see, the others are in the dark',phase(a)!='wolves' or all(d==(r!='wolf') for d,r in zip(dark,roles)),(roles,dark))
+            leak=[g.evaluate(f"{V}.seats.filter((s,i)=>s.role&&s.alive&&i!={V}.you.seat).map(s=>s.role)") for g in gs];check('the phone does not receive the secrets',all(r=='voyante' or l==([] if r!='wolf' else ['wolf']) for l,r in zip(leak,roles)) or not all(g.evaluate(f"{V}.seats[{V}.you.seat].alive") for g in gs),leak)
             b.context.browser.close();a.wait_for_timeout(800);check('the match goes on when a friend leaves',a.evaluate('game.wolfUi.seat')>=0);check('no page errors, online',not a.errs and not b.errs,a.errs+b.errs);a.context.browser.close()
 finally:
     srv.kill();o=srv.communicate()[0];check('no server errors','rror' not in o,o[-600:] if 'rror' in o else '')

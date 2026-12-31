@@ -15,7 +15,8 @@ const MINUTES_PER_SECOND = 1.4, START_CLOCK = 480;
 const BURST = 6;
 /** Steps run at once after the computer was busy. */
 const MAX_CATCH_UP = 5;
-const RIDERS = 3;
+/** Ordinary Sonex riders at the same time. Orders of players come on top. */
+const RIDERS = 2;
 const KIOSK = kioskAt(doors);
 const LOG_EVERY = 60;
 /** Every so many steps the places are written down, so that a crash costs a few seconds at most. */

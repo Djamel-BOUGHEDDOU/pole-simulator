@@ -8,7 +8,7 @@ export const ACT = { none: 0, ride: 1, give: 2, gave: 3, hold: 4, spin: 9, flip:
 
 /** Somebody who can receive a package. npc: stops for the rider. still: stands, so turns to the rider to take the package. */
 export interface Customer { x: number; z: number; ry: number; wait?: number; hold?: number; npc?: boolean; still?: boolean }
-export interface Courier { id: number; body: Stroller; act: number; to: Customer | null; path: number[]; goal: number; phase: 'ride' | 'give' | 'rest' | 'leave'; t: number; age: number; express: boolean }
+export interface Courier { id: number; body: Stroller; act: number; to: Customer | null; path: number[]; goal: number; phase: 'ride' | 'give' | 'leave'; t: number; age: number; express: boolean }
 export interface Delivery { rider: Courier; to: Customer }
 
 const CRUISE = 9, RUSH = 15, REACH = 2.8, HAND_OVER = 1.1, GIVE_TIME = 2.8;
@@ -17,6 +17,10 @@ const OUT_OF_SIGHT = 58, FAR = 70;
 /** Seconds after which an order is brought next to the customer whatever happened on the road. */
 const LATE = 18;
 export const HOLD_TIME = 5;
+/** Seconds between two ordinary riders, and how far apart (units) their customers are. */
+export const RIDER_GAP = [25, 55] as const, RIDERS_APART = 45;
+/** Two bikes never stand in each other. */
+const BIKE_ROOM = 2.6;
 
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -47,14 +51,15 @@ export interface Fleet {
   step(dt: number, people: Customer[], players: Customer[]): Delivery[];
 }
 
+/** count: how many ordinary riders there may be at the same time. Orders come on top. */
 export function createFleet(w: World, rand: Rand, newId: () => number, count: number): Fleet {
   const G = w.graph, riders: Courier[] = [];
+  let pause = 3 + rand() * 4;
   const add = (node: number, express: boolean): Courier => {
-    const c: Courier = { id: newId(), body: stroller(G[node][0], G[node][1], node, rand), act: ACT.ride, to: null, path: [], goal: -1, phase: 'rest', t: rand() * 3, age: 0, express };
+    const c: Courier = { id: newId(), body: stroller(G[node][0], G[node][1], node, rand), act: ACT.ride, to: null, path: [], goal: -1, phase: 'ride', t: 0, age: 0, express };
     riders.push(c);
     return c;
   };
-  for (let i = 0; i < count; i++) add((rand() * G.length) | 0, false);
 
   /** A node on the way to this person, just out of their sight. */
   function hidden(p: Customer): number {
@@ -63,7 +68,6 @@ export function createFleet(w: World, rand: Rand, newId: () => number, count: nu
     ok.sort((a, b) => f[a] - f[b]);
     return ok.length ? ok[(rand() * Math.min(4, ok.length)) | 0] : w.nearest(p.x, p.z);
   }
-  function move(c: Courier, node: number) { c.body.x = G[node][0]; c.body.z = G[node][1]; c.body.node = node; c.path = []; c.goal = -1; w.bump(c.body, BODY); }
   function send(c: Courier, to: Customer) { c.to = to; c.phase = 'ride'; c.act = ACT.ride; c.age = 0; c.path = []; c.goal = -1; }
 
   function ride(c: Courier, dt: number, target: { x: number; z: number }) {
@@ -76,6 +80,18 @@ export function createFleet(w: World, rand: Rand, newId: () => number, count: nu
     const n = G[c.path[0]];
     go(w, b, n[0], n[1], v, dt, rand);
     if (Math.hypot(b.x - n[0], b.z - n[1]) < 1.6) c.path.shift();
+  }
+
+  /** An ordinary delivery near a player, so that somebody sees it, and far from every other rider. */
+  function depart(people: Customer[], players: Customer[]) {
+    const near = players.length ? players[(rand() * players.length) | 0] : null;
+    if (!near || riders.filter(r => !r.express).length >= count) return;
+    const free = people.filter(p => !p.hold && dist(p, near) < OUT_OF_SIGHT && riders.every(r => dist(r.to ?? r.body, p) > RIDERS_APART)).sort((x, y) => dist(x, near) - dist(y, near)).slice(0, 4);
+    if (!free.length) return;
+    const from = hidden(near);
+    if (riders.some(r => dist(r.body, { x: G[from][0], z: G[from][1] }) < RIDERS_APART / 2)) return;
+    send(add(from, false), free[(rand() * free.length) | 0]);
+    pause = RIDER_GAP[0] + rand() * (RIDER_GAP[1] - RIDER_GAP[0]);
   }
 
   return {
@@ -95,13 +111,13 @@ export function createFleet(w: World, rand: Rand, newId: () => number, count: nu
         b.sp = 0;
         c.age += dt;
         if (to && !(c.express ? players : people).includes(to)) { // the customer went away
-          c.to = null; c.t = 1; c.age = 0; c.path = []; c.goal = -1; c.phase = c.express ? 'leave' : 'rest'; c.act = ACT.ride;
+          c.to = null; c.age = 0; c.path = []; c.goal = -1; c.phase = 'leave'; c.act = ACT.ride;
         } else if (c.phase == 'ride' && to) {
           const d = dist(b, to);
           if (to.npc && d < 9) to.wait = Math.max(to.wait ?? 0, 0.4);
           if (d < REACH) { c.phase = 'give'; c.t = 0; c.act = ACT.give; }
           else if (c.age > (c.express ? LATE : 60)) {
-            if (c.express) { b.x = to.x + 2; b.z = to.z; w.bump(b, BODY); c.phase = 'give'; c.t = 0; c.act = ACT.give; } else { c.to = null; c.phase = 'rest'; c.t = 1; }
+            if (c.express) { b.x = to.x + 2; b.z = to.z; w.bump(b, BODY); c.phase = 'give'; c.t = 0; c.act = ACT.give; } else { c.to = null; c.phase = 'leave'; c.age = 0; c.path = []; c.goal = -1; }
           } else ride(c, dt, to);
         } else if (c.phase == 'give' && to) {
           const a = Math.atan2(to.x - b.x, to.z - b.z), before = c.t;
@@ -110,22 +126,25 @@ export function createFleet(w: World, rand: Rand, newId: () => number, count: nu
           if (to.npc) { to.wait = Math.max(to.wait ?? 0, 0.6); }
           if (to.npc || to.still) turn(to, a + Math.PI, dt * 7);
           if (before < HAND_OVER && c.t >= HAND_OVER) { c.act = ACT.gave; to.hold = HOLD_TIME; if (to.npc) to.wait = 2.5; out.push({ rider: c, to }); }
-          if (c.t > GIVE_TIME) { c.to = null; c.act = ACT.ride; c.phase = c.express ? 'leave' : 'rest'; c.t = 0.3; c.age = 0; c.goal = -1; c.path = []; }
+          if (c.t > GIVE_TIME) { c.to = null; c.act = ACT.ride; c.phase = 'leave'; c.age = 0; c.goal = -1; c.path = []; }
         } else if (c.phase == 'leave') {
           if (!seen(b) || c.age > 40) { riders.splice(riders.indexOf(c), 1); continue; }
           if (c.path.length < 2) { c.goal = -1; c.path = []; b.last = hidden(players.reduce((x, y) => (dist(y, b) < dist(x, b) ? y : x))); }
           const n = G[b.last];
           ride(c, dt, { x: n[0], z: n[1] });
-        } else if ((c.t -= dt) <= 0) { // resting: take the next delivery, near a player so that somebody sees it
-          const near = players.length ? players[(rand() * players.length) | 0] : null, free = people.filter(p => !riders.some(r => r.to == p) && !p.hold);
-          const from = near ? free.sort((x, y) => dist(x, near) - dist(y, near)).slice(0, 4) : free;
-          c.t = 2;
-          if (from.length) {
-            if (near && !seen(b)) move(c, hidden(near));
-            send(c, from[(rand() * from.length) | 0]);
-          }
         }
       }
+      // whoever came later makes room, also when two people order side by side
+      riders.forEach((c, i) => {
+        for (const o of riders.slice(0, i)) {
+          const d = dist(c.body, o.body);
+          if (d >= BIKE_ROOM) continue;
+          const a = d > 0.01 ? Math.atan2(c.body.x - o.body.x, c.body.z - o.body.z) : i, by = Math.min(BIKE_ROOM - d, dt * 6);
+          c.body.x += Math.sin(a) * by; c.body.z += Math.cos(a) * by;
+          w.bump(c.body, BODY);
+        }
+      });
+      if ((pause -= dt) <= 0) { pause = 2; depart(people, players); }
       return out;
     },
   };

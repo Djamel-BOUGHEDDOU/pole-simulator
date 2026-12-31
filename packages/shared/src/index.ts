@@ -16,6 +16,7 @@ export * from './sim/roads.ts';
 export * from './sim/rescue.ts';
 export * from './sim/wolf.ts';
 export * from './sim/circle.ts';
+export * from './tables/table.ts';
 export * from './avatar.ts';
 export * from './protocol/index.ts';
 export * from './protocol/perf.ts';
