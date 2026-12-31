@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { doors, world as w } from '../../apps/server/src/world.ts';
-import { BIKE_BACK, BIKE_REACH, BIKE_SPEED, STEP, bikeStands, createBikes, onFoot, seeded, travel, type Rider } from '../../packages/shared/src/index.ts';
+import { BIKE_BACK, BIKE_IDLE, BIKE_LOST, BIKE_REACH, BIKE_SPEED, STEP, bikeStands, createBikes, onFoot, seeded, travel, type Rider } from '../../packages/shared/src/index.ts';
 
 const stands = bikeStands(doors);
 const at = (x: number, z: number, ry = 0): Rider => onFoot({ x, z, ry, sp: 0, jh: 0, vy: 0 });
@@ -72,6 +72,20 @@ describe('campus bikes', () => {
     b.getOff(c); b.changed();
     wait([c]); expect(b.changed()).toBe(false); // somebody would see it jump
     wait([at(HERE.x + 200, HERE.z)]); expect(b.changed()).toBe(true); expect(b.bikes[0]).toMatchObject(HERE);
+  });
+  it('goes back after a long time on a full campus too, but not from under somebody', () => {
+    const b = createBikes(w, [{ ...HERE, ry: 1 }]), c = at(HERE.x, HERE.z), wait = (p: Rider[], n: number) => { for (let i = 0; i <= n; i++) b.tidy(1, p); };
+    b.getOn(c, 1); go(c, 1); b.getOff(c); b.changed();
+    wait([c], BIKE_LOST); expect(b.changed()).toBe(false); // right beside it
+    const far = at(b.bikes[0].x + 20, b.bikes[0].z); wait([far], 1); expect(b.changed()).toBe(true); expect(b.bikes[0]).toMatchObject(HERE);
+  });
+  it('whoever only sits on it gets off, whoever rides does not', () => {
+    const b = createBikes(w, [{ ...HERE, ry: 1 }]), c = at(HERE.x, HERE.z);
+    b.getOn(c, 1); c.v = 5; for (let i = 0; i <= BIKE_IDLE + 5; i++) b.tidy(1, [c]);
+    expect(c.bike).toBe(0);
+    c.v = 0; for (let i = 0; i < BIKE_IDLE - 1; i++) b.tidy(1, [c]);
+    expect(c.bike).toBe(0);
+    b.tidy(1, [c]); expect(c.bike).toBe(-1); expect(b.bikes[0].by).toBe(0);
   });
   it('same inputs, same result', () => {
     const run = () => { const c = onBike(HERE.x, HERE.z), r = seeded(5); for (let i = 0; i < 600; i++) travel(w, c, { a: r() * 6 - 3, l: r(), j: r() < 0.1 }); return c; };

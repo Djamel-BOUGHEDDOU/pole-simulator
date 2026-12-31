@@ -117,7 +117,7 @@ export class CampusRoom extends Room {
       if (p.body.bike >= 0 ? this.bikes.getOff(p.body) : this.bikes.getOn(p.body, p.look.id)) p.used = this.tick;
     });
     this.onMessage('k', (client: Client, id: unknown) => {
-      const p = this.players.get(client.sessionId), s = SNACKS.find(s => s.id == id);
+      const p = this.players.get(client.sessionId), s = typeof id == 'string' && SNACKS.find(s => s.id == id);
       if (!p || !s || p.eat > 0 || p.f.down || p.f.move >= 0 || p.body.bike >= 0 || p.bench >= 0 || this.circle.has(client.sessionId) || !atKiosk(KIOSK, p.body, 0.6)) return;
       p.eat = EAT_EVERY;
       p.snack = EATING[s.id];
@@ -138,9 +138,10 @@ export class CampusRoom extends Room {
     this.onMessage('h', (client: Client) => {
       const p = this.players.get(client.sessionId);
       // no ambulance and no delivery finds the way inside: nobody fights there, and an order is waited for outside
-      if (!p || p.f.down || p.f.move >= 0 || p.order || p.body.bike >= 0 || p.bench >= 0 || this.circle.has(client.sessionId)) return;
+      if (!p || this.tick - p.used < USE_EVERY || p.f.down || p.f.move >= 0 || p.order || p.body.bike >= 0 || p.bench >= 0 || this.circle.has(client.sessionId)) return;
       const to = throughDoor(doors, p.body.x, p.body.z);
       if (!to || (to.room >= 0 && this.intrudes(p))) return;
+      p.used = this.tick;
       Object.assign(p.body, { x: to.x, z: to.z, ry: to.ry, sp: 0, jh: 0, vy: 0 });
       if (to.room < 0) world.bump(p.body, BODY);
       p.f.kx = p.f.kz = 0;
@@ -212,7 +213,7 @@ export class CampusRoom extends Room {
   }
 
   onJoin(client: Client, _o: unknown, j: JoinOptions) {
-    const ticket = randomBytes(18).toString('base64url'), twin = [...this.players].find(([, p]) => p.ticket == j.from);
+    const ticket = randomBytes(18).toString('base64url'), twin = [...this.players].find(([, p]) => p.ticket == j.from), before = twin?.[1];
     let seat: Seat | null = null;
     if (twin) { // the same phone, back before its old line was given up
       const [key, p] = twin;
@@ -228,6 +229,8 @@ export class CampusRoom extends Room {
     const body = onFoot({ x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 });
     world.bump(body, BODY);
     this.players.set(client.sessionId, { ticket, f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(seat?.look.name ?? j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, used: 0, bench: -1, eat: 0, snack: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, most: MAX_SEEN, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
+    // coming back is no new start: not safe again, no second meal. The same fighter, so a kick on its way still lands
+    if (before) Object.assign(this.players.get(client.sessionId)!, { f: Object.assign(before.f, { move: -1, aim: null }), eat: before.eat, snack: before.snack, used: before.used });
     client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry], ticket } satisfies Welcome);
     if (seat) {
       const p = this.players.get(client.sessionId)!, rider = seat.item ? this.fleet.order(p.body) : null;
@@ -329,7 +332,7 @@ export class CampusRoom extends Room {
     this.standUp(v);
     for (const o of this.players.values()) if (Math.hypot(o.body.x - v.body.x, o.body.z - v.body.z) < SEE) o.client.send('f', [by, v.look.id, v.f.hp, move] satisfies HitNews);
     if (!out) return;
-    v.body.sp = 0;
+    v.body.sp = v.body.jh = v.body.vy = 0; // lies on the ground, also when hit on a wall or in a jump
     this.rescue.call(v.body);
     log('out', { id: v.look.id, by: move == BY_BAT ? 'guard' : by });
   }
@@ -379,6 +382,8 @@ export class CampusRoom extends Room {
     }
     p.body.still = ++p.idle > 4;
     if (p.body.still) p.body.sp = 0;
+    // a phone that says nothing falls all the same: nobody hangs in the air
+    if (p.body.still && p.body.jh > 0) travel(world, p.body, { a: 0, l: 0, j: false }, this.standing);
   }
 
   /** Everybody who can be seen, worked out once for all phones. */

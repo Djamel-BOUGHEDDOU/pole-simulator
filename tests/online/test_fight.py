@@ -42,8 +42,11 @@ try:
         A.wait_for_timeout(5000);t=time.time()
         A.click('#bp');h=until(B,HURT,2);check('a kick lands on the other phone',bool(h) and h[0]==5 and h[1]==0,h)
         A.wait_for_timeout(700)
+        # a modified client joins again with its own ticket to be protected as on the first second
+        n=h[0] if h else 0;r=B.evaluate("async()=>{const o=game.net.room,j=game.net.info.id;o.onMessageHandlers.emit('u');for(let i=0;i<60&&game.net.room==o;i++)await new Promise(r=>setTimeout(r,50));return game.net.room!=o}");B.wait_for_timeout(200)
+        A.click('#bp');A.wait_for_timeout(700);h=B.evaluate(HURT);check('joining again protects nobody',r and h and h[0]<n,(r,n,h));A.wait_for_timeout(300)
         # a modified client asks 40 times at once: the server keeps its own rhythm
-        A.evaluate("()=>{for(let i=0;i<40;i++)game.net.room.send('f',0)}");A.wait_for_timeout(600);h=B.evaluate(HURT);check('flooding kicks does not help',h and h[0]>=4,h)
+        n=h[0] if h else 0;A.evaluate("()=>{for(let i=0;i<40;i++)game.net.room.send('f',0)}");A.wait_for_timeout(600);h=B.evaluate(HURT);check('flooding kicks does not help',h and h[0]>=n-1,h)
         A.wait_for_timeout(700);A.evaluate("([x,z])=>game.setYaw(Math.atan2(game.me.x-x,game.me.z-z),.3)",B.evaluate('[game.me.x,game.me.z]'));n=h[0] if h else 0;A.dispatch_event('#bw','pointerdown');A.wait_for_timeout(600);A.dispatch_event('#bw','pointerup');A.wait_for_timeout(900);h=B.evaluate(HURT);check('the punch button held down hits twice as hard',h and h[0]==n-2,(n,h))
         for _ in range(14):
             h=B.evaluate(HURT)

@@ -5,6 +5,12 @@
 ### Added
 - A green light, a hopping arrow and a sign in front of every main door: this building can be entered, and it waits for somebody to build the inside. Red on the grounds of a residence where you do not live. The Enter button glows when the door opens for you.
 
+### Fixed
+- Joining again with the same ticket no longer protects a player or gives them another meal.
+- Campus bikes come back to their stands on a full campus too, after 5 minutes. Whoever only sits on one for a minute and a half gets off.
+- A group cannot close a narrow passage, and nobody hangs in the air when their phone goes quiet. Whoever is knocked out on a wall falls to the ground.
+- Admin panel: strangers with wrong passwords no longer keep out a browser that has logged in before, no other website can read an answer, and a flood of new entries hides nothing from contributors.
+
 ## v0.6.0, 31 December 2026
 
 The first version with work from the community: bikes, benches, kiosk, guards, light and sound are by mohammed-el-amine-kichah.

@@ -16,7 +16,7 @@ export function feedbackRoutes(app: Application, store: Store, owner: RequestHan
     s.status(204).end();
   });
   const tooMany = (q: Request) => {
-    const now = Date.now(), who = String(q.headers['cf-connecting-ip'] ?? q.headers['x-forwarded-for'] ?? q.socket.remoteAddress);
+    const now = Date.now(), who = String(q.headers['x-forwarded-for'] ?? q.socket.remoteAddress);
     if (now > until) { sent = new Map(); total = 0; until = now + WINDOW; }
     if (total >= PER_SERVER || (sent.get(who) ?? 0) >= PER_PHONE) return true;
     sent.set(who, (sent.get(who) ?? 0) + 1);

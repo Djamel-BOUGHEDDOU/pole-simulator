@@ -5,7 +5,7 @@ import type { World } from './world.ts';
 
 /** Somebody who may be on a campus bike. bike: its number, -1 on foot. v: speed, below 0 backwards. sr: how far the handlebar is turned. */
 export interface Rider extends Walker { bike: number; v: number; sr: number }
-/** by: who rides it, 0 for nobody. free: seconds since somebody got off. */
+/** by: who rides it, 0 for nobody. free: seconds since somebody got off, or since the rider stopped. */
 export interface Bike { x: number; z: number; ry: number; by: number; free: number }
 export interface Stand { x: number; z: number; ry: number }
 
@@ -16,6 +16,11 @@ const SLACK = 0.6;
 /** A bike left somewhere goes back to its stand after this many seconds, once nobody is near enough to see it. */
 export const BIKE_BACK = 90;
 const UNSEEN = 70;
+/** On a full campus somebody always sees it: after this long it goes back all the same, unless somebody stands right there. */
+export const BIKE_LOST = 300;
+const BESIDE = 5;
+/** Whoever stands still on a bike this long gets off: there are only a few, and others wait. */
+export const BIKE_IDLE = 90;
 
 export const onFoot = (w: Walker): Rider => ({ ...w, bike: -1, v: 0, sr: 0 });
 
@@ -80,6 +85,7 @@ export function createBikes(w: World, stands: readonly Stand[]) {
       if (best < 0) return false;
       const b = bikes[best];
       b.by = id;
+      b.free = 0;
       Object.assign(c, { x: b.x, z: b.z, ry: b.ry, bike: best, v: Math.min(c.sp, START), sr: 0 });
       return news = true;
     },
@@ -98,14 +104,20 @@ export function createBikes(w: World, stands: readonly Stand[]) {
       }
       return news = true;
     },
-    /** Every so often: takes the forgotten ones back to their stand. */
-    tidy(dt: number, people: Iterable<{ x: number; z: number }>): void {
+    /** Every so often: whoever only sits on one gets off, and the forgotten ones go back to their stand. */
+    tidy(dt: number, people: Iterable<{ x: number; z: number; bike?: number; v?: number }>): void {
       const all = [...people];
+      for (const p of all) {
+        const b = bikes[p.bike ?? -1];
+        if (!b) continue;
+        b.free = p.v ? 0 : b.free + dt;
+        if (b.free >= BIKE_IDLE) this.getOff(p as Rider);
+      }
       bikes.forEach((b, i) => {
-        const s = stands[i], alone = (q: Stand) => all.every(p => Math.hypot(p.x - q.x, p.z - q.z) > UNSEEN);
+        const s = stands[i], alone = (q: Stand, far: number) => all.every(p => Math.hypot(p.x - q.x, p.z - q.z) > far);
         if (b.by || (b.x == s.x && b.z == s.z)) return;
         b.free += dt;
-        if (b.free >= BIKE_BACK && alone(b) && alone(s)) { Object.assign(b, s, { free: 0 }); news = true; }
+        if ((b.free >= BIKE_BACK && alone(b, UNSEEN) && alone(s, UNSEEN)) || (b.free >= BIKE_LOST && alone(b, BESIDE))) { Object.assign(b, s, { free: 0 }); news = true; }
       });
     },
     /** Did anything change since the last time this was asked? */

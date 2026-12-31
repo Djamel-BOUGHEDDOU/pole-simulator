@@ -12,6 +12,12 @@ const port = Number(process.env.PORT) || PORT;
 if (!existsSync(CLIENT + '/index.html')) console.warn('The game is not built yet: run "pnpm online" from the project folder.');
 
 const server = new Server({ greet: false, transport: new WebSocketTransport({ maxPayload: 16384 }), express: app => { web(app, playerRows, voiceReports, banVoice, openStore()); } });
+// only pages of this same machine name may read an answer (pnpm dev uses another port). Every other website is left without permission
+const { 'Access-Control-Allow-Origin': _any, 'Access-Control-Allow-Credentials': _login, ...cors } = matchMaker.controller.DEFAULT_CORS_HEADERS;
+Object.assign(matchMaker.controller, { DEFAULT_CORS_HEADERS: cors, getCorsHeaders(h: Headers) {
+  const from = h.get('origin') ?? '';
+  return URL.canParse(from) && new URL(from).hostname == (h.get('host') ?? '').split(':')[0] ? { 'Access-Control-Allow-Origin': from, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' } : {};
+} });
 server.define(ROOM, CampusRoom);
 await server.listen(port);
 await matchMaker.createRoom(ROOM, {});

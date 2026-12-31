@@ -55,7 +55,10 @@ try:
         i=info(A);q=B.evaluate(ALI);check('both phones agree after the ride',far(i,q)<.1,(i['x'],q['x']));check('the phone guessed the ride right',i['biggestError']<3,round(i['biggestError'],2))
         A.click('#ba');check('Ali gets off',bool(until(A,'!game.me.ride')));A.wait_for_timeout(500);a=A.evaluate(BIKES);c=B.evaluate(BIKES);k=min(range(5),key=lambda n:far(a[n],info(A)))
         check('the bike stays beside, for both',far(a[k],info(A))<2.6 and far(a[k],c[k])<.05 and c[k]['seen'],(a[k],c[k]));shot(A,'4-off')
-        w=info(A);A.evaluate('game.joy(0,-1)');A.wait_for_timeout(500);A.evaluate('game.joy(0,0)');A.wait_for_timeout(300);check('walks again',far(w,info(A))>1)
+        w=info(A);s=0
+        for x,y in((0,-1),(0,1),(1,0)): # the ride may have ended in front of a wall
+            if s<=1:A.evaluate(f'game.joy({x},{y})');A.wait_for_timeout(500);A.evaluate('game.joy(0,0)');A.wait_for_timeout(300);s=far(w,info(A))
+        check('walks again',s>1,round(s,2))
         # a modified client: many rides asked for at once
         A.evaluate("()=>{for(let i=0;i<40;i++)game.net.room.send('b')}");A.wait_for_timeout(500);check('flooding does not break the room',info(B)['online']==2)
         # somebody who leaves on a bike does not take it along

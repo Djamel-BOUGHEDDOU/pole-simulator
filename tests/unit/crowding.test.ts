@@ -16,6 +16,15 @@ test('two people do not walk through each other', () => {
     expect([b.x, b.z], 'whoever stands is not pushed').toEqual([X + off, Z]);
   }
 });
+test('a whole group on one spot does not close a passage either', () => {
+  for (const many of [1, 5, 12]) {
+    // straight ahead, as between two walls, where no step to the side is left
+    const c = { x: 0, z: 0.5, jh: 0 };
+    giveWay(c, 0, 0, Array.from({ length: many }, () => ({ x: 0, z: 1.1 })));
+    expect(c.z, `${many} people`).toBeGreaterThanOrEqual(0.1 - 1e-9);
+    expect(Math.hypot(c.x, c.z)).toBeLessThanOrEqual(0.5 + 1e-9);
+  }
+});
 test('nobody can be locked in: three people side by side let you through', () => {
   const wall = [-1, 0, 1].map(i => at(X + i, Z)), c = at(X, Z + 3);
   for (let i = 0; i < 80; i++) walk(w, c, { a: Math.PI, l: 1, j: false }, wall);
