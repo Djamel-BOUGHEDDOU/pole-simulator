@@ -1,6 +1,6 @@
 import { FOUR, four, fourDrop, type FourMove, type FourView } from '../../../../../packages/shared/src/tables/four.ts';
 import type { Board } from './board.ts';
-import { calm, el, suit, suitVars, turnLine } from './parts.ts';
+import { calm, el, frame, suit, suitVars, turnLine } from './parts.ts';
 import './four.css';
 
 /** Seat 0 plays suns, seat 1 plays the sea. */
@@ -9,9 +9,7 @@ const disc = (seat: number) => `<span class="disc" style="${suitVars(seat)}">${s
 let ui: { draw: Board['draw'] };
 
 function build(root: HTMLElement, h: { send(move: unknown): void; beep(up: boolean): void }) {
-  const box = el('<div class="four"></div>');
-  root.querySelector(':scope>.four')?.remove(); // built again for another table
-  root.append(box);
+  const box = frame(root, 'four');
   const line = turnLine(box, four.seconds);
   box.append(...el(`<div><div class="sides">${[0, 1].map(i => `<div>${disc(i)}<p><b></b><span class="wins"></span></p></div>`).join('')}</div><div class="grid">${'<i></i>'.repeat(FOUR.cols * FOUR.rows)}<div class="cols"></div></div><p class="event" role="status"></p></div>`).children);
   const q = (s: string) => box.querySelector(s) as HTMLElement, cells = [...box.querySelectorAll<HTMLElement>('.grid>i')], sides = [...q('.sides').children];

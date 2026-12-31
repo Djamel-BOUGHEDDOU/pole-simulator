@@ -98,6 +98,7 @@ pnpm typecheck && pnpm test                  # types, rules without a browser
 python tests/online/test_online.py           # two players, needs pnpm build
 python tests/online/test_sonex.py            # phone, orders and riders, needs pnpm build
 python tests/online/test_wolf.py              # Loup-Garou alone and with two players, needs pnpm build
+python tests/online/test_tables.py            # Domino at the tables, alone and with two players, needs pnpm build
 python tests/online/test_avatar.py            # looks and usernames, needs pnpm build
 python tests/online/test_perf.py              # FPS display, graphics levels, inspector, needs pnpm build
 python tests/online/test_voice.py             # voices of two players, needs pnpm build. GPU=1 is faster, for every test

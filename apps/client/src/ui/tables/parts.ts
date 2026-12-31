@@ -2,6 +2,13 @@ import './parts.css';
 
 /** Pieces that several boards share: whose turn it is, the four colours with their symbols, and light movement. */
 export const el = <T extends HTMLElement = HTMLElement>(h: string) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild as T; };
+/** The place of a board: `root` itself when the panel already named it, else a new one inside. Empty, also when built again. */
+export function frame(root: HTMLElement, id: string): HTMLElement {
+  const old = root.classList.contains(id) ? root : root.querySelector<HTMLElement>(`:scope>.${id}`), box = old ?? el(`<div class="${id}"></div>`);
+  if (!old) root.append(box);
+  box.replaceChildren();
+  return box;
+}
 export const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const icon = (body: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;

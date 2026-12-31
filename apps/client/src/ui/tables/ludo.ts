@@ -1,6 +1,6 @@
 import { LUDO, ludo, ludoCorner, ludoSafe, ludoSquare, type LudoMove, type LudoView } from '../../../../../packages/shared/src/tables/ludo.ts';
 import type { Board } from './board.ts';
-import { SUITS, calm, el, suit, suitVars, turnLine } from './parts.ts';
+import { SUITS, calm, el, frame, suit, suitVars, turnLine } from './parts.ts';
 import './ludo.css';
 
 /** Places on the board, in squares: 15 x 15, the middle of a square ends in .5. For the corner at the bottom left, the others are turned. */
@@ -20,9 +20,7 @@ const DOTS = ['', '4', '08', '048', '0268', '02468', '023568'];
 let ui: { draw: Board['draw'] };
 
 function build(root: HTMLElement, h: { send(move: unknown): void; beep(up: boolean): void }) {
-  const box = el('<div class="ludo"></div>');
-  root.querySelector(':scope>.ludo')?.remove(); // built again for another table
-  root.append(box);
+  const box = frame(root, 'ludo');
   const line = turnLine(box, ludo.seconds);
   box.append(...el('<div><div class="field"></div><div class="foot"><div class="die" role="img"></div><div class="talk" role="status"><b></b><span></span></div><div class="ways"></div></div></div>').children);
   const q = (s: string) => box.querySelector(s) as HTMLElement, field = q('.field'), die = q('.die');

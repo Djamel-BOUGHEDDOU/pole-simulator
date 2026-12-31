@@ -1,6 +1,6 @@
 import { lastcard, lastcardFace, type LastcardMove, type LastcardView } from '../../../../../packages/shared/src/tables/lastcard.ts';
 import type { Board } from './board.ts';
-import { SUITS, arrive, calm, drawing, el, suit, suitVars, turnLine } from './parts.ts';
+import { SUITS, arrive, calm, drawing, el, frame, suit, suitVars, turnLine } from './parts.ts';
 import './lastcard.css';
 
 const SIGN = {
@@ -22,9 +22,7 @@ const order = (c: number) => { const f = lastcardFace(c); return (f.colour < 0 ?
 let ui: { draw: Board['draw'] };
 
 function build(root: HTMLElement, h: { send(move: unknown): void; beep(up: boolean): void }) {
-  const box = el('<div class="lastcard"></div>');
-  root.querySelector(':scope>.lastcard')?.remove(); // built again for another table
-  root.append(box);
+  const box = frame(root, 'lastcard');
   const line = turnLine(box, lastcard.seconds);
   box.append(...el(`<div><div class="people"></div>
     <div class="middle"><button class="pile" aria-label="Take a card"><span class="cover"></span><span class="cover"></span><span class="cover top"></span><b>Take</b></button><div class="heap"></div>
