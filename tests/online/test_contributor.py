@@ -66,6 +66,17 @@ try:
     a=login(ALI,A,who='9.9.9.8')[2];call(f'inspector/accounts/{ids[ALI]}/remove',{},o);check('somebody removed is out at once',call('inspector',cookie=a)[0]==401 and login(ALI,A,who='9.9.9.8')[0]==403)
     A2=call('inspector/accounts',{'email':ALI},o)[1]['password'];check('and an old cookie does not open a new account',call('inspector',cookie=a)[0]==401)
     d=sqlite3.connect(DATA+'/pole.db');d.execute('UPDATE contributors SET temporary_until=1 WHERE email=?',(ALI,));d.commit();d.close();check('a temporary password dies after a while',login(ALI,A2,who='9.9.9.9')[0]==403)
+    def raw_(path,method='GET',cookie='',**h):
+        q=urllib.request.Request(URL+path,headers={'X-Forwarded-For':'9.9.9.1','X-Forwarded-Proto':'https','Host':'admin.localhost',**({'Cookie':cookie} if cookie else {}),**h},method=method)
+        if h.get('Host','').startswith('localhost'):q.remove_header('X-forwarded-for')
+        try:r=urllib.request.urlopen(q,timeout=5)
+        except urllib.error.HTTPError as e:r=e
+        return r.status,r.headers,r.read()
+    evil=[raw_('inspector/wishes','GET',o,Origin='https://'+x) for x in('evil.example','polesimulator.online','play.localhost')]+[raw_('inspector/wishes','OPTIONS','',Origin='https://evil.example')]
+    check('no other website reads the panel, not even the game',[e[0] for e in evil[:3]]==[403]*3 and all(e[1].get('Access-Control-Allow-Origin') is None and e[1].get('Access-Control-Allow-Credentials') is None and b'SecretZed' not in e[2] for e in evil) and raw_('inspector/wishes','GET',o,Origin='http://admin.localhost')[0]==200,[(e[0],dict(e[1])) for e in evil])
+    check('nor on the computer where the game runs without a password',raw_('inspector/wishes','GET','',Origin='https://evil.example',Host=f'localhost:{PORT}')[0]==403 and raw_('inspector/wishes','GET','',Host=f'localhost:{PORT}')[0]==200)
+    d=sqlite3.connect(DATA+'/pole.db');d.executemany("INSERT INTO feedback (created_at,kind,text,username,context,updated_at) VALUES ('2030-01-01','bug',?,'x','{}','2030-01-01')",[(f'junk {i}',) for i in range(600)]);d.commit();d.close()
+    d=login(SARA,r['password'],who='9.9.9.7')[2];call('inspector/password',{'old':r['password'],'password':MINE+'2'},d);d=login(SARA,MINE+'2',who='9.9.9.7')[2];check('a flood of new entries hides nothing from contributors',sorted(e['id'] for e in call('inspector/requests',cookie=d)[1])==[1,2,6])
     call('inspector/accounts',{'email':BOSS},o);check('the owner stays the owner, even if added by mistake','id="cards"' in call('inspector',cookie=login(BOSS,W,who='9.9.9.10')[2])[1])
     with sync_playwright() as p:
         b=p.chromium.launch(args=['--mute-audio']);errs=[];said=[]
@@ -83,6 +94,14 @@ try:
             g.locator('#people tr',has_text=m).get_by_text('Remove').click();g.wait_for_function("m=>!document.querySelector('#people').innerText.includes(m)",arg=m);c.reload();c.wait_for_selector('#e');check(n+': removed on the page, they are out',True)
         check('nothing from players was run as code',all('logged out' in q or 'temporary' in q for q in said),said);check('no page errors',not errs,errs);b.close()
     logs=''.join(p.read_text(encoding='utf-8') for p in pathlib.Path(DATA,'logs').glob('*.jsonl'));check('no email and no password in the logs, but who logged in',all(x not in logs for x in('@example.org',T,MINE,W)) and '"contributor in"' in logs)
+    # last, because it closes the door for everybody unknown
+    g=[]
+    for _ in range(4):g+=[login(BOSS,'bad',who='9.9.7.1')[0],login(BOSS,'bad',who='9.9.7.1')[0],login(SARA,MINE+'2',who='9.9.7.1')[0]]
+    check('a good login does not give wrong tries back',g.count(403)==5 and g[-1]==429,g)
+    known=raw_('inspector','GET',o)[1].get('Set-Cookie','').split(';')[0]
+    for i in range(12):[login(BOSS,'bad',who=f'9.9.6.{i}') for _ in range(5)]
+    check('strangers close the door for strangers only',known.startswith('pole_known=o.') and login(BOSS,W,who='9.9.5.1')[0]==429 and login(BOSS,W,cookie=known,who='9.9.5.1')[0]==200 and login(BOSS,W,cookie='pole_known=o.'+'0'*64,who='9.9.5.2')[0]==429)
+    r=[login(BOSS,'bad',cookie=known)[0] for _ in range(6)];check('and a known browser has five tries too',r==[403]*5+[429],r)
 finally:
     srv.kill();o=srv.communicate()[0];check('no server errors','rror' not in o,o[-600:]);shutil.rmtree(DATA,ignore_errors=True)
 print('\nRESULT:','FAILED '+', '.join(bad) if bad else 'everything works');sys.exit(bool(bad))

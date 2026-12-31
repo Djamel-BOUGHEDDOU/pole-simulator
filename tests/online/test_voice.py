@@ -53,7 +53,15 @@ try:
         # both ways at once
         B.click('#micb');B.click('#vmic [data-m=open]');B.click('#voice .go');check('both speak, both hear',until(A,f'{V}.speaks({bb})') and until(B,heard))
         near=B.evaluate(vol);A.evaluate('game.joy(0,1)');check('quieter from further away',until(B,f'{vol}<{near}*.6&&{vol}>0',15),(near,B.evaluate(vol)))
-        gone=until(B,f'!{V}.peers.length',25);d=B.evaluate('game.net.near()[0].distance');A.evaluate('game.joy(0,0)');check('cut off beyond 110 m',gone and 108<d<124,d)
+        # something may stand in the way: a step to the side, then on
+        gone=0;at=None
+        for i in range(30):
+            gone=until(B,f'!{V}.peers.length',1)
+            if gone:break
+            q=A.evaluate('[game.me.x,game.me.z]')
+            if at and abs(q[0]-at[0])+abs(q[1]-at[1])<1:print('    blocked at',[round(v,1) for v in q]);A.evaluate(f'game.joy({1 if i%4<2 else -1},.2)');A.wait_for_timeout(700);A.evaluate('game.joy(0,1)')
+            at=q
+        d=B.evaluate('game.net.near()[0].distance');A.evaluate('game.joy(0,0)');check('cut off beyond 110 m',gone and 108<d<124,d)
         B.evaluate("window.got=[];game.net.room.onMessage('v',m=>got.push(m))");A.evaluate(f"game.net.room.send('v',['sig',{bb},{{type:'offer',sdp:'v=0'}}]);game.net.room.send('v',{{a:1}});game.net.room.send('v',['sig',99999,{{ice:'x',mid:'0'}}])")
         B.wait_for_timeout(700);check('a changed phone cannot call somebody who is far',B.evaluate('got.length')==0,B.evaluate('got'))
         A.evaluate('game.joy(0,-1)');ok=until(B,V+'.peers.length',25);A.evaluate('game.joy(0,0)');check('coming back connects again',ok and until(B,heard))

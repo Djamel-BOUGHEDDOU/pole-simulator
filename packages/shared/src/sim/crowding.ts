@@ -8,12 +8,14 @@ const OVER = 1.2;
 /** The part of the way straight at somebody that is lost, and the part that turns into a step to the side. Below 1 on purpose: whoever keeps walking
  *  gets through in the end, so nobody can lock others in by standing in a doorway. */
 const LOST = 0.75, ASIDE = 0.6;
+/** What is left of the way ahead, however many stand there: a whole group cannot close a gate either. */
+const LEAST = 0.2;
 
 /** c walked from x0, z0 to where it is now. Bends that step around the people in the way. Only whoever walks is moved, never whoever stands, so nobody
  *  can push others around, and the phone knows the result of its own steps. */
 export function giveWay(c: Standing, x0: number, z0: number, others: Iterable<Standing>): void {
   let mx = c.x - x0, mz = c.z - z0;
-  const most = Math.hypot(mx, mz);
+  const most = Math.hypot(mx, mz), wx = mx / most, wz = mz / most;
   if (!most) return;
   for (const o of others) {
     if (o == c) continue;
@@ -28,6 +30,8 @@ export function giveWay(c: Standing, x0: number, z0: number, others: Iterable<St
     mx += nx * press * LOST - nz * side * press * ASIDE;
     mz += nz * press * LOST + nx * side * press * ASIDE;
   }
+  const short = most * LEAST - (mx * wx + mz * wz);
+  if (short > 0) { mx += wx * short; mz += wz * short; }
   const now = Math.hypot(mx, mz), k = now > most ? most / now : 1; // never faster than without them
   c.x = x0 + mx * k;
   c.z = z0 + mz * k;
