@@ -1,5 +1,5 @@
 import { ACT } from './courier.ts';
-import { createFoot } from './foot.ts';
+import { createFoot, type Search } from './foot.ts';
 import type { Pt } from './geom.ts';
 import type { Rand } from './rng.ts';
 import { downhill, drive, type Roads } from './roads.ts';
@@ -20,6 +20,8 @@ export interface Ambulance { id: number; x: number; z: number; ry: number; sp: n
 const TOP = 15, CREW = 2, RUN = 9.5, LANE = 0.75, SIDE = 1.5;
 /** Seconds. */
 const CARE = 4.5, LATE_ON_FOOT = 25, LATE_BACK = 14, LATE_ON_ROAD = 45, GIVE_UP = 75;
+/** Squares of ground looked at in one step. A whole search in one step once stopped the game for more than a second. */
+const LOOK_AT = 1500, LOOK_NEXT_DOOR = 2500;
 /** Beyond this distance (units) nobody sees it appear or disappear. */
 const HIDDEN = 74, NEXT_DOOR = 14, NEAR_CAR = 4.5;
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -46,9 +48,11 @@ export function createRescue(w: World, r: Roads, rand: Rand, newId: () => number
     return [r.at[n][0] - ((b[1] - a[1]) / L) * LANE, r.at[n][1] + ((b[0] - a[0]) / L) * LANE];
   });
 
-  function send(v: Victim, players: { x: number; z: number }[]) {
+  /** The person an ambulance is being found for. */
+  let looking: { v: Victim; search: Search } | null = null;
+
+  function send(v: Victim, found: { goal: number; path: Pt[] } | null, players: { x: number; z: number }[]) {
     // park where the medics have the shortest way on foot. Nowhere: as near as the road goes, and they are helped along
-    const found = foot.search(v, parks);
     let park = found?.goal ?? 0;
     if (!found) for (let i = 1; i < r.at.length; i++) if (dist(point(i), v) < dist(point(park), v)) park = i;
     // start where nobody sees it, from outside the campus when that is not too far
@@ -122,8 +126,9 @@ export function createRescue(w: World, r: Roads, rand: Rand, newId: () => number
   return {
     cars,
     get medics() { return cars.flatMap(c => c.crew); },
-    call(v) { if (!queue.some(q => q.v == v) && !cars.some(c => c.to == v)) queue.push({ v, t: 0 }); },
+    call(v) { if (looking?.v != v && !queue.some(q => q.v == v) && !cars.some(c => c.to == v)) queue.push({ v, t: 0 }); },
     forget(v) {
+      if (looking?.v == v) looking = null;
       const i = queue.findIndex(q => q.v == v);
       if (i >= 0) queue.splice(i, 1);
       for (const c of cars) if (c.to == v) c.to = null;
@@ -135,7 +140,11 @@ export function createRescue(w: World, r: Roads, rand: Rand, newId: () => number
     step(dt, players) {
       const up: Victim[] = [];
       for (const q of queue) q.t += dt;
-      while (queue.length && cars.length < MAX_AMBULANCES) send(take(0), players);
+      if (!looking && queue.length && cars.length < MAX_AMBULANCES) { const v = take(0); looking = { v, search: foot.begin(v, parks) }; }
+      if (looking) {
+        const found = looking.search(LOOK_AT);
+        if (found !== undefined) { send(looking.v, found, players); looking = null; }
+      }
       while (queue.length && queue[0].t > GIVE_UP) up.push(take(0)); // too many people at once: gets up alone
       for (const c of [...cars]) {
         c.t += dt;
@@ -164,10 +173,10 @@ export function createRescue(w: World, r: Roads, rand: Rand, newId: () => number
           c.to = null;
           for (const m of c.crew) m.act = ACT.none;
           // somebody else is lying right here: no need to go back to the ambulance first
-          const near = queue.findIndex(q => dist(q.v, c.crew[0].body) < NEXT_DOOR);
+          const near = looking ? -1 : queue.findIndex(q => dist(q.v, c.crew[0].body) < NEXT_DOOR);
           if (near >= 0) {
-            const next = take(near), here = foot.cell(c.crew[0].body.x, c.crew[0].body.z), found = foot.search(next, new Map([[here, 0]])), home = foot.search(next, new Map([[foot.cell(...r.at[c.park]), 0]]));
-            c.way = home?.path ?? c.way;
+            const next = take(near), here = foot.cell(c.crew[0].body.x, c.crew[0].body.z), found = foot.begin(next, new Map([[here, 0]]))(LOOK_NEXT_DOOR);
+            c.way = [...c.way, ...(found?.path ?? [[next.x, next.z] as Pt])]; // back the way they came
             care(c, next, () => found?.path.slice() ?? []);
           } else goBack(c);
         } else {

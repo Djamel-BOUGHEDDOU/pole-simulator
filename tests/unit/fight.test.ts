@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { roads, world as w } from '../../apps/server/src/world.ts';
-import { ACT, HEALTH, BUTTONS, LIMITS, MAX_AMBULANCES, MOVES, SAFE, SIREN, STEP, createRescue, drive, fighter, kick, recover, revive, seeded, strike } from '../../packages/shared/src/index.ts';
+import { ACT, HEALTH, BUTTONS, LIMITS, MAX_AMBULANCES, MOVES, SAFE, SIREN, STEP, createFoot, createRescue, drive, fighter, kick, recover, revive, seeded, strike } from '../../packages/shared/src/index.ts';
 
 const quick = [...BUTTONS.kick.tap, ...BUTTONS.punch.tap];
 const HERE = { x: -20, z: -30 }; // open square
@@ -103,6 +103,15 @@ describe('ambulances', () => {
     for (const v of all) { s.call(v); s.call(v); }
     for (let t = 0; t < 300 && up.size < 6; t += STEP) { for (const v of s.step(STEP, all)) { expect(up.has(v)).toBe(false); up.add(v); } expect(s.cars.length).toBeLessThanOrEqual(MAX_AMBULANCES); }
     expect(up.size).toBe(6);
+  });
+  it('find the same way when the search is spread over many steps', () => {
+    const foot = createFoot(w), from = { x: -160, z: 160 }, to = new Map([[foot.cell(110, -20), 7]]), whole = foot.begin(from, to)(Infinity);
+    const search = foot.begin(from, to);
+    let r = search(1500), steps = 1;
+    while (r === undefined) { r = search(1500); steps++; }
+    expect(steps).toBeGreaterThan(5);
+    expect(r).toEqual(whole);
+    expect(r!.goal).toBe(7);
   });
   it('go home when the person leaves the game', () => {
     let id = 0;
