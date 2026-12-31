@@ -7,6 +7,7 @@
 
 - Loup-Garou with more cards: Voyante, Sorcière, Cupidon and Ancien join the Loups, the Chasseur, the Salvateur and the villagers. The first player who sits down chooses how many people play, from 5 to 12, how many wolves, and which cards. The circle grows and shrinks, and grows by itself when more friends sit down.
 - Two dogs live on the campus: a light shepherd between the residences and the ring road, and a small nervous one on the square. Mostly they are friendly: they follow you, bow, run circles around you. Now and then one growls, barks and runs after you: walk away in time, or it bites. Then it goes to do something else. Alone and online.
+- The kiosk closes at night, from 21:00 to 07:00, alone and online. The shutter is down and Senkouchi sleeps on cardboard at the corner, next to a note.
 
 ### Changed
 - The two medics are a man and a woman in white tunics with a green cross; one carries a first aid case. They kneel at the chest and the head, and stay a moment while the person sits up, a hand on the head, and stands.

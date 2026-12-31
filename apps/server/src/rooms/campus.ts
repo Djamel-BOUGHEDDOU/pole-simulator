@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Room, ServerError, type Client } from '@colyseus/core';
 import { ANIMATOR, ITEMS, RESIDENCES, SNACKS, mayEnter, WOLF_BOTS } from '@pole/content';
-import { ACT, BAT, BITE, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
+import { ACT, BAT, BITE, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
 import { log } from '../systems/log.ts';
@@ -24,6 +24,7 @@ const SAVE_EVERY = 5 * TICK_RATE;
 /** Steps between getting on a bike or a bench and off again. */
 const USE_EVERY = TICK_RATE / 2;
 /** Only for tests: everybody starts at this place, "x,z". */
+const TEST_CLOCK = Number(process.env.TEST_CLOCK ?? START_CLOCK);
 const TEST_SPAWN = process.env.TEST_SPAWN?.split(',').map(Number);
 
 interface Player { ticket: string; f: Fighter; look: Look; dressed: number; body: Rider & Customer; used: number; bench: number; eat: number; snack: number; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; /** players shown at once */ most: number; since: number; bytes: [number, number, number, number, number] }
@@ -69,7 +70,7 @@ export class CampusRoom extends Room {
   private loop?: NodeJS.Timeout;
   private ids = 0;
   private tick = 0;
-  private clockMin = START_CLOCK;
+  private clockMin = TEST_CLOCK;
   private rand = seeded(20261230);
   /** Players on their feet, who others walk around. */
   private standing: Rider[] = [];
@@ -121,7 +122,7 @@ export class CampusRoom extends Room {
     });
     this.onMessage('k', (client: Client, id: unknown) => {
       const p = this.players.get(client.sessionId), s = typeof id == 'string' && SNACKS.find(s => s.id == id);
-      if (!p || !s || p.eat > 0 || p.f.down || p.f.move >= 0 || p.body.bike >= 0 || p.bench >= 0 || this.circle.has(client.sessionId) || !atKiosk(KIOSK, p.body, 0.6)) return;
+      if (!p || !s || !kioskOpen(this.clockMin) || p.eat > 0 || p.f.down || p.f.move >= 0 || p.body.bike >= 0 || p.bench >= 0 || this.circle.has(client.sessionId) || !atKiosk(KIOSK, p.body, 0.6)) return;
       p.eat = EAT_EVERY;
       p.snack = EATING[s.id];
       p.f.hp = Math.min(HEALTH, p.f.hp + s.hearts);

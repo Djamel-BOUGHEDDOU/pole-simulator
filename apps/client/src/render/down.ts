@@ -1,7 +1,7 @@
 import { ACT } from '@pole/shared';
 
 /** Whoever is knocked out: flat on their back on the real ground, treated, then helped up. Joint numbers: see pose() in game.js. */
-interface Body { x: number; y?: number; z: number; ry: number; act?: number; sp: number; bd: any; g: any; lain?: number; landed?: boolean; treated?: boolean; rise?: number; tilted?: boolean; slide?: number; size?: number } // any: Three.js groups
+interface Body { x: number; y?: number; z: number; ry: number; act?: number; sp: number; bd: any; g: any; lain?: number; landed?: boolean; treated?: boolean; rise?: number; tilted?: boolean; slide?: number; asleep?: unknown; size?: number } // any: Three.js groups
 /** Above the feet when standing, above the ground when lying: the back touches it, nothing goes below. */
 export const HIPS = 1.75, LYING = 0.32, BACK = -1.5;
 /** Seconds to sit up, kneel and stand. */
@@ -36,6 +36,7 @@ export function rising(c: Body, p: Float32Array, dt: number): boolean {
 
 /** Turns the body around the hips, not the feet, and lays it along the slope. z: the joints as drawn. */
 export function settle(c: Body, z: Float32Array, height: (x: number, z: number) => number, bump: (c: { x: number; z: number; y?: number; jh?: number }, r: number) => void) {
+  if (c.asleep) { c.bd.position.set(0, z[11], 0); return; } // on his cardboard, the feet at his place
   c.bd.position.set(0, HIPS + z[11] - HIPS * Math.cos(z[12]), -HIPS * Math.sin(z[12]));
   const k = Math.min(1, z[12] / BACK);
   if (k > 0.01) {

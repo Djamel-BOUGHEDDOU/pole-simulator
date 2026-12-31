@@ -10,7 +10,7 @@ import { createWind } from './render/wind.ts';
 import { GROUND, createAmbience } from './sound/ambience.ts';
 import { decodeGrid } from '@pole/map';
 import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, KIOSK, SNACKS, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE, GUARDS, DOG_WORDS, RESIDENCES, mayEnter } from '@pole/content';
-import { ACT, BAT, BITE, BY_BAT, BY_DOG, DOG, createDogs, createGuards, guard, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, ACROSS, CURVES, GARDENS, onCurve, BENCH_SPOTS, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, floorOf, LEDGE, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
+import { ACT, BAT, BITE, BY_BAT, BY_DOG, DOG, createDogs, createGuards, guard, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, ACROSS, CURVES, GARDENS, onCurve, BENCH_SPOTS, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, floorOf, LEDGE, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
 import { netPlay, seatKept } from './net/online.ts';
 import { LOGO, createPhone } from './ui/phone.ts';
 import { createPerf } from './ui/perf.ts';
@@ -453,9 +453,14 @@ for(const[id,s]of[['ai',-5],['math',5],['cyber',5],['nano',5],['auto',5],['lib',
 for(const[id,s]of[['ai',9],['math',-8],['cyber',-8],['nano',-7],['auto',-7],['lib',9],['aud',9],['resto',-8],['d0',8],['dorm',8],['dir',-8],['d1',8],['d2',8],['d3',8],['d4',8]]){const p=spotBy(id,s,-.8);thing('hide',p,g=>{box(2.4,1.7,1.5,'#2f6b4a',0,.95,0,g);const l=box(2.5,.14,1.6,'#24543a',0,1.86,-.05,g);l.rotation.x=-.08;for(const e of[-.9,.9])box(.25,.25,.25,'#1a1d26',e,.12,.5,g,0)});lowBox(p.x,p.z,2,1.6)}
 const stall=createKiosk({T,part,merge,box:bx,cyl,tex}),stallAt=kioskAt(HOUSES);thing('shop',stallAt,stall.build);lowBox(stallAt.x,stallAt.z,3.8,3);
 // he stands behind the counter, alone and online, and looks at whoever comes to buy
-const seller=person('friend',stallAt.x,stallAt.z,{name:KIOSK.seller,top:'#f4f1ea',leg:'#3b4252',cap:'#d9531e',st:'seller'});seller.ry=stallAt.ry;seller.met=0;
+const seller=person('friend',stallAt.x,stallAt.z,{name:KIOSK.seller,top:'#f4f1ea',leg:'#3b4252',cap:'#d9531e',st:'seller',skin:SK[1]});seller.ry=stallAt.ry;seller.met=0;
+const lids=stall.eyelids(SK[1]),bed={x:stallAt.x+Math.sin(stallAt.ry)*stall.bed.front+Math.cos(stallAt.ry)*stall.bed.side,z:stallAt.z+Math.cos(stallAt.ry)*stall.bed.front-Math.sin(stallAt.ry)*stall.bed.side};lids.visible=false;seller.head.add(lids);
+const atShop=()=>kioskOpen(S.t)&&atKiosk(stallAt,me);
+// at night the kiosk is closed and he sleeps at its corner
+function bedtime(dt){const sleeps=mode!='title'&&!trying&&!kioskOpen(S.t);if(sleeps!=!!seller.asleep){seller.asleep=sleeps;stall.open(!sleeps);lids.visible=sleeps;const p=sleeps?bed:stallAt;seller.x=p.x;seller.z=p.z;seller.y=H(p.x,p.z);seller.ry=stallAt.ry+(sleeps?Math.PI:0);seller.down=sleeps?1:0;seller.act=0;seller.met=0;seller.snore=0}
+ if(sleeps&&(seller.snore-=dt)<0&&dist(seller,me)<16){seller.snore=2.6;word(KIOSK.snore,bed.x+Math.sin(stallAt.ry)*2.2,seller.y+1.5,bed.z+Math.cos(stallAt.ry)*2.2)}return sleeps}
 function selling(dt){const now=performance.now(),real=Math.max(0,now-(seller.at||now))/1000;seller.at=now; // eating takes as long on a slow phone
- const near=mode!='title'&&atKiosk(stallAt,me)&&!me.down,a=near?Math.atan2(me.x-seller.x,me.z-seller.z):stallAt.ry;turn(seller,a,dt*4);seller.sp=0;seller.wave=Math.max(0,(seller.wave||0)-dt);seller.act=seller.wave?ACT.gave:0;if(near&&!seller.met&&(mode=='play'||mode=='online'))say(seller,KIOSK.hello,2.4);if(near)seller.met=20;else seller.met=Math.max(0,seller.met-dt);
+ if(!bedtime(dt)){const near=mode!='title'&&atKiosk(stallAt,me)&&!me.down,a=near?Math.atan2(me.x-seller.x,me.z-seller.z):stallAt.ry;turn(seller,a,dt*4);seller.sp=0;seller.wave=Math.max(0,(seller.wave||0)-dt);seller.act=seller.wave?ACT.gave:0;if(near&&!seller.met&&(mode=='play'||mode=='online'))say(seller,KIOSK.hello,2.4);if(near)seller.met=20;else seller.met=Math.max(0,seller.met-dt)}
  me.eat=Math.max(0,(me.eat||0)-real);me.full=Math.max(0,(me.full||0)-real)}
 const bought=id=>{const s=SNACKS.find(s=>s.id==id);if(!s)return;me.eat=EAT_TIME;me.full=EAT_EVERY;me.snack=EATING[id];seller.wave=1.2;say(seller,s.line,2.4);beep(760,.09,'triangle',.1);toast(`${s.icon} ${s.name}. Saha!`)};
 const bikeG=(g,col='#c8481c')=>{const tube=(x0,y0,z0,x1,y1,z1,c=col,w=.045)=>{const A=new T.Vector3(x0,y0,z0),B=new T.Vector3(x1,y1,z1),m=new T.Mesh(cyl(w,w,A.distanceTo(B),8),mat(c));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.sub(A).normalize());m.castShadow=true;g.add(m)};
@@ -584,7 +589,7 @@ const ITEMS=['Slingshot','Eggs','Crackers'];
 // the main door of a building, from outside and from inside. Online the server decides
 function doorway(){if(rooms.shown>=0&&me.z<roomCentre(rooms.shown).z-2)return['Help build',()=>{const back=mode;mode='panel';feedback.open(()=>{mode=back})}];const d=throughDoor(HOUSES,me.x,me.z);return d&&[d.room<0?'Go out':'Enter',()=>{if(d.room>=0&&gates.closed())return toast(gates.closed());if(net)return orderAt()?toast('Wait for your order outside'):net.door();if(tr>0)return toast('Not while a guard is after you');lock=null;fade(()=>{put(d);me.ry=d.ry;if(d.room<0)bump(me,.6)})}]}
 // the green button online
-const netAction=()=>me.ride?['Get off',()=>net.bike()]:me.sit?['Stand up',()=>net.bench()]:atKiosk(stallAt,me)?['Shop',shop]:doorway()||(bikes.near()&&['Ride',()=>net.bike()])||benchNear();
+const netAction=()=>me.ride?['Get off',()=>net.bike()]:me.sit?['Stand up',()=>net.bench()]:atShop()?['Shop',shop]:doorway()||(bikes.near()&&['Ride',()=>net.bike()])||benchNear();
 // walking in or out: another place, another picture
 function placeNow(){const i=roomAt(me.x,me.z);if(i==rooms.shown)return;const inn=i>=0;if(!inn){const d=HOUSES[rooms.shown];yaw=Math.atan2(d.nx,d.nz)}else yaw=0;rooms.show(i);sky.visible=!inn;pit=inn?.34:.3;tilt=pit;me.y=camY=H(me.x,me.z);route=[];routeT=0;beep(inn?330:440,.12,'triangle',.08)}
 function action(){if(net)return; // the green button: whatever makes sense here
@@ -597,7 +602,7 @@ function action(){if(net)return; // the green button: whatever makes sense here
  if(near(home())&&S.t>=1080)return['Sleep',sleep];
  const foe=grabbable();if(foe&&foe.st=='fight')return['Grab',grab];
  if(!E){const c=people.find(c=>c.err&&!c.inside&&near(c));if(c)return['Help',()=>startErrand(c)]}
- for(const u of USE)if(u.t=='shop'?atKiosk(stallAt,me):near(u,2.9)){
+ for(const u of USE)if(u.t=='shop'?atShop():near(u,2.9)){
   if(u.t=='hide')return['Hide',()=>{if(guards.some(g=>dist(g,me)<7)&&tr)return toast('They can see you!');lock=null;me.hide=u;me.x=u.x;me.z=u.z}];
   if(u.t=='soda'&&hp<100)return['50 DA',()=>{if(S.cash<50)return toast('Not enough money');S.cash-=50;hp=Math.min(100,hp+50);beep(700,.15,'triangle',.1);toast('Cold soda. +50 health')}];
   if(u.t=='shop')return['Shop',shop];if(u.t=='bike')return['Ride',()=>mountUp('bike',u)]}
@@ -605,7 +610,7 @@ function action(){if(net)return; // the green button: whatever makes sense here
  if(near(D[mine().off])&&S.abs>0)return['Excuse',()=>{if(S.rep<15)return toast('You need 15 respect for an excuse');rep(-15);S.abs--;save();toast('Absence excused. −15 respect')}];
  const w=climbable();if(w)return['Climb',()=>{me.climb={t:0,a:{x:me.x,z:me.z},b:w};lock=null}];
  if(foe)return['Grab',grab];return doorway()||benchNear()}
-function shop(){const eat=s=>()=>{if(me.full)return toast(KIOSK.busy);if(net)return net.snack(s.id);if(S.cash<s.price)return toast('Not enough money');S.cash-=s.price;hp=Math.min(100,hp+s.health);save();bought(s.id)},food=SNACKS.map(s=>[`${s.icon} ${s.name}${net?'':`, ${s.price} DA`}`,eat(s)]);if(net)return choice(KIOSK.seller,'What do you want to eat? Online it is on the house.',[...food,['Leave',null,1]]);const buy=(i,n,c)=>()=>{if(S.cash<c)toast('Not enough money');else{S.cash-=c;S.it[i]+=n;save();beep(900,.12,'triangle',.1)}shop()};choice(KIOSK.seller,`You have ${S.cash} DA. Eggs: ${S.it[1]}. Crackers: ${S.it[2]}.`,[...food,['5 eggs, 100 DA',buy(1,5,100)],['3 crackers, 150 DA',buy(2,3,150)],['Leave',null,1]])}
+function shop(){const eat=s=>()=>{if(me.full)return toast(KIOSK.busy);if(!kioskOpen(S.t))return toast(KIOSK.closed);if(net)return net.snack(s.id);if(S.cash<s.price)return toast('Not enough money');S.cash-=s.price;hp=Math.min(100,hp+s.health);save();bought(s.id)},food=SNACKS.map(s=>[`${s.icon} ${s.name}${net?'':`, ${s.price} DA`}`,eat(s)]);if(net)return choice(KIOSK.seller,'What do you want to eat? Online it is on the house.',[...food,['Leave',null,1]]);const buy=(i,n,c)=>()=>{if(S.cash<c)toast('Not enough money');else{S.cash-=c;S.it[i]+=n;save();beep(900,.12,'triangle',.1)}shop()};choice(KIOSK.seller,`You have ${S.cash} DA. Eggs: ${S.it[1]}. Crackers: ${S.it[2]}.`,[...food,['5 eggs, 100 DA',buy(1,5,100)],['3 crackers, 150 DA',buy(2,3,150)],['Leave',null,1]])}
 function sleep(){fade(()=>{S.day++;S.t=465;S.done=[0,0];hp=100;tr=0;lock=null;E=null;me.ride=0;put(home());if(!(S.m==0))failM();save();toast(`${DAYS[S.day%5]}, week ${1+(S.day/5|0)}`)})}
 /* fighting */
 const foesNear=r=>people.filter(c=>c!=me&&c.kind!='friend'&&!c.down&&!c.inside&&!c.err&&dist(me,c)<r).sort((a,b)=>(a.st=='fight'?0:6)+dist(me,a)-(b.st=='fight'?0:6)-dist(me,b));
@@ -796,6 +801,7 @@ function pose(c,dt){
  if((c==me&&me.ride)||c.act==ACT.ride){const b=c!=me||me.ride=='bike';if(b){c.ph+=(c==me?me.v:c.sp)*dt*.55;const q=Math.sin(c.ph),k=Math.cos(c.ph);p[0]=p[2]=-1.02;p[1]=p[3]=-.42;p[8]=.42;p[13]=.02;p[4]=-1.02+q*.34;p[6]=-1.02-q*.34;p[5]=1.28-k*.3;p[7]=1.28+k*.3;p[11]=.36}else{p[9]=1.1;p[13]=.75;p[1]=p[3]=-.5;p[4]=-.45;p[6]=.35;p[5]=p[7]=.55;p[8]=.18;p[11]=.12}}
  else if(c==me?me.sit&&mode!='look':c.act==ACT.bench){p[4]=p[6]=-1.55;p[5]=p[7]=1.52;p[11]=-.67;p[0]=p[2]=-.62;p[1]=p[3]=-.7;p[13]=.05;p[8]=-.03+Math.sin(t*2+c.ph)*.012;p[10]=Math.sin(t*.6+c.ph)*.16}
  else if(c.act>=POSTURE.sit&&c.act<=POSTURE.point&&c.act!=POSTURE.out){p[4]=p[6]=-2.05;p[5]=p[7]=2.35;p[11]=-1.28;p[0]=p[2]=-.95;p[1]=p[3]=-.55;p[13]=.04;p[8]=.1;p[10]=Math.sin(t*.8+c.ph)*.12;if(c.act==POSTURE.closed){p[0]=p[2]=-1.75;p[1]=p[3]=-2.15;p[13]=-.2;p[8]=.3;p[10]=0}if(c.act==POSTURE.point){p[2]=-1.5;p[3]=-.05;p[8]=.02}}
+ else if(c.asleep){p[12]=-1.5;p[11]=.26;p[0]=p[2]=-.35;p[1]=p[3]=-1.35;p[13]=-.12;p[4]=p[6]=.02;p[5]=p[7]=.04;p[8]=Math.sin(t*1.5)*.025;p[10]=.25}
  else if(c.down||c.fall>0||c.act==POSTURE.out||c.act==ACT.down)lie(c,p,t,dt);
  else if(rising(c,p,dt));
  else{
