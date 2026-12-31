@@ -1,6 +1,6 @@
-# Pole Life: architecture, rules and licensing
+# Pole Simulator: architecture, rules and licensing
 
-Pole Life is an online student-life game set on the Sidi Abdellah university pole. It runs in a phone browser, with a shared world and proximity voice chat.
+Pole Simulator is an online student-life game set on the Sidi Abdellah university pole. It runs in a phone browser, with a shared world and proximity voice chat.
 
 This file explains how the project is built, the rules every change must follow, and how it is licensed.
 
@@ -73,7 +73,7 @@ flowchart LR
 ## 3. Repository layout
 
 ```
-pole-life/
+pole-simulator/
 ├─ apps/
 │  ├─ client/            Browser game
 │  │  └─ src/
@@ -373,7 +373,7 @@ Commit format: `type(area): summary`, for example `fix(server): reject inputs wh
 | Content: `assets/`, `packages/content`, `docs/` | **CC BY-SA 4.0** | Anyone can reuse it with credit, under the same licence. |
 | Map data: `packages/map`, OSM files in `pipeline/` | **ODbL 1.0** | Required by OpenStreetMap for databases derived from it. |
 | Name and logo "Sonex" | Not licensed | Belongs to the delivery service. A modified version must remove it (`packages/content/src/sonex.ts`, `apps/client/src/ui/phone.ts`). |
-| Name and logo "Pole Life" | Not licensed | A modified version must use another name. |
+| Name and logo "Pole Simulator" | Not licensed | A modified version must use another name. |
 
 ### Why AGPL for the code
 

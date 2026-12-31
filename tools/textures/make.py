@@ -43,5 +43,5 @@ for name,s in SURFACES.items():
     im=ImageOps.exif_transpose(photo(s['photo'])).convert('RGB');n=s['pixels']
     a=even(flatten(im,s,.25),n//4);a=wrap(a,n);a=wrap(a.transpose(1,0,2),n).transpose(1,0,2)
     d=OUT/name;d.mkdir(parents=True,exist_ok=True);t=Image.fromarray(a.clip(0,255).astype(np.uint8));t.save(d/'color.webp',quality=82,method=6)
-    (d/'meta.json').write_text(json.dumps({'shows':s['shows'],'metres':s['size'],'photo':s['photo'],'author':'Pole Life team','average':'#%02x%02x%02x'%tuple(int(v) for v in a.mean((0,1)))},indent=1)+'\n',encoding='utf-8')
+    (d/'meta.json').write_text(json.dumps({'shows':s['shows'],'metres':s['size'],'photo':s['photo'],'author':'Pole Simulator team','average':'#%02x%02x%02x'%tuple(int(v) for v in a.mean((0,1)))},indent=1)+'\n',encoding='utf-8')
     print(name,t.size,(d/'color.webp').stat().st_size//1024,'KB')

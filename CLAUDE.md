@@ -1,4 +1,4 @@
-# Pole Life: instructions for the coding agent
+# Pole Simulator: instructions for the coding agent
 
 An online student-life game on a real campus, the Sidi Abdellah university pole in Algiers. Browser game, phone first, portrait. A single-player prototype works today. The goal is a shared world where students see each other, then talk by proximity voice.
 

@@ -8,7 +8,7 @@ COPY apps apps
 
 FROM base AS client
 COPY assets assets
-RUN pnpm install --frozen-lockfile --filter pole-life --filter "@pole/client..." && pnpm build
+RUN pnpm install --frozen-lockfile --filter pole-simulator --filter "@pole/client..." && pnpm build
 
 FROM base
 RUN pnpm install --prod --frozen-lockfile --filter "@pole/server..." && mkdir /data && chown node:node /data

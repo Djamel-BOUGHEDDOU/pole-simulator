@@ -1,5 +1,7 @@
 # Putting the game online
 
+The game was first called Pole Life. The container, the volume and the folder on the server keep that name, because renaming the volume would lose what players wrote. So do the `polelife…` keys in the browser, which hold saved games.
+
 One container, `pole-life-game`, on the owner's server. **Other containers there are in production: never touch them.** No `docker system prune`, no `docker stop $(docker ps -q)`, no change to Docker itself. Only commands with `-p pole-life` or `pole-life-game`, and only when the owner asks.
 
 The server has a copy of the repository in `~/pole-life/src`, with a GitHub key that can only read it. `main` is what is online. After a merge and a push:

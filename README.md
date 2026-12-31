@@ -1,4 +1,4 @@
-# Pole Life
+# Pole Simulator
 
 Open-world student game on the Sidi Abdellah university pole. Runs in the browser, phone first.
 

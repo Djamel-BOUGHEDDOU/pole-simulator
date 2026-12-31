@@ -20,5 +20,5 @@ const home = Object.entries(networkInterfaces()).flatMap(([name, list]) => (list
 const secure = Number(process.env.SECURE_PORT) || (port == PORT ? SECURE_PORT : 0); // on another port, only when asked
 const door = !!secure && await openSecureDoor(secure, port, home.map(a => a.ip)).then(() => true, e => { console.warn('No https address, so no microphone on phones:', e.message); return false; });
 
-console.log('\nPole Life is running. Stop it with Ctrl+C.\n  This computer:   http://localhost:' + port + '\n  Inspector:       http://localhost:' + port + '/inspector');
+console.log('\nPole Simulator is running. Stop it with Ctrl+C.\n  This computer:   http://localhost:' + port + '\n  Inspector:       http://localhost:' + port + '/inspector');
 for (const a of home) console.log(`  Phones on Wi-Fi: ${door ? `https://${a.ip}:${secure}   with microphone. The phone warns once: Advanced, then Proceed` : ''}\n                   http://${a.ip}:${port}    without microphone   (${a.name})`);

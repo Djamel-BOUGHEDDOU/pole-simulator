@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.4.0
 
 ### Added
 - Friends on the map: everybody online is on both maps, each with a colour, and on the big one with name and distance. Tap a friend and the orange line leads to them until you meet.
+
+### Changed
+- The game is called Pole Simulator, like its address. Saved games are kept.
 
 ### Fixed
 - Getting on a campus bike while playing alone froze the picture, on every phone. Found in the log of the first evening online.

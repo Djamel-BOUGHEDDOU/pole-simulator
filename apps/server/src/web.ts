@@ -31,7 +31,7 @@ export function web(app: Application, players: () => PlayerRow[], reports: () =>
     if (!old || Date.now() - old.at > 20000) { if (kept.size > 20) kept.clear(); kept.set(k, { at: Date.now(), d: await digest(day) }); }
     s.json(kept.get(k)!.d);
   });
-  app.get('/inspector/logs/:day', (q, s) => { const day = String(q.params.day); if (DAY.test(day)) s.download(`${LOGS}/${day}.jsonl`, `pole-life-${day}.jsonl`, e => { if (e && !s.headersSent) s.status(404).end(); }); else s.status(404).end(); });
+  app.get('/inspector/logs/:day', (q, s) => { const day = String(q.params.day); if (DAY.test(day)) s.download(`${LOGS}/${day}.jsonl`, `pole-simulator-${day}.jsonl`, e => { if (e && !s.headersSent) s.status(404).end(); }); else s.status(404).end(); });
   // another website open on this computer cannot send this header, so it cannot press the buttons
   const owner: RequestHandler = (q, s, next) => { if (q.headers['x-inspector'] == '1') next(); else s.status(403).end(); };
   feedbackRoutes(app, store, owner);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pole Life: inspector</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pole Simulator: inspector</title>
 <style>
 :root{color-scheme:light dark;--page:light-dark(#f5f6fa,#101114);--card:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#666,#9c9c9c);--line:light-dark(#e2e5ec,#303030);--axis:light-dark(#c2c2c2,#474747);--blue:light-dark(#257de0,#338ced);--ok:light-dark(#006c10,#53c556);--mid:light-dark(#8a5a00,#fbb315);--bad:light-dark(#b92829,#ff8080)}
 *{box-sizing:border-box}body{margin:0 auto;padding:16px;max-width:1500px;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
@@ -28,7 +28,7 @@ button,select{min-height:42px}#day-h{display:flex;flex-wrap:wrap;gap:8px;align-i
 #events tr{display:grid;grid-template-columns:78px 1fr;border-top:1px solid var(--line);padding:6px 10px}#events tr:has(th){display:none}#events td{border:0;padding:0;min-width:0}#events td.text{grid-column:2;max-width:none;color:var(--soft)}#events td:first-child{color:var(--soft);font-size:12px}
 }
 </style></head><body>
-<header><h1>Pole Life</h1><p id="state" role="status">Waiting for the server…</p><button id="out" hidden>Log out</button></header>
+<header><h1>Pole Simulator</h1><p id="state" role="status">Waiting for the server…</p><button id="out" hidden>Log out</button></header>
 <nav><a href="#now">Now</a><a href="#players-h">Players</a><a href="#problems-h">Problems</a><a href="#day-h">Logs</a><a href="#wishes-h">Ideas</a><a href="#parts-h">World step</a></nav>
 <div class="cards" id="cards"></div>
 <h2 id="now">The last hour</h2><div class="charts" id="charts"></div>

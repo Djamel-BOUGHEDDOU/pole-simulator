@@ -14,7 +14,7 @@ async function certificate(addresses: string[]): Promise<{ key: string; cert: st
     const c = JSON.parse(readFileSync(file, 'utf8'));
     if (c.for == wanted && c.until > Date.now()) return c;
   }
-  const p = await generate([{ name: 'commonName', value: 'Pole Life at home' }], {
+  const p = await generate([{ name: 'commonName', value: 'Pole Simulator at home' }], {
     keySize: 2048, algorithm: 'sha256', notAfterDate: new Date(Date.now() + YEAR),
     extensions: [{ name: 'basicConstraints', cA: false }, { name: 'subjectAltName', altNames: [{ type: 2, value: 'localhost' }, ...['127.0.0.1', ...addresses].map(ip => ({ type: 7 as const, ip }))] }],
   });
