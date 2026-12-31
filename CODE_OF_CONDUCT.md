@@ -13,4 +13,4 @@ This is a community of students from many schools. We want everybody to feel at 
 - Insults, harassment, sexual comments, threats, or publishing somebody's private information.
 - Making fun of a real student, teacher or guard through the game.
 
-**What happens.** Write to a maintainer privately, on GitHub with **Report a vulnerability** in the security tab if you have no other way. It stays confidential. Depending on what happened, the maintainers warn, remove the content, or exclude the person. The same applies to the maintainers.
+**What happens.** Write to a maintainer privately, on GitHub with **Report a vulnerability** in the **Security and quality** tab if you have no other way. It stays confidential. Depending on what happened, the maintainers warn, remove the content, or exclude the person. The same applies to the maintainers.
