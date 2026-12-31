@@ -5,7 +5,7 @@ import { DOOR_OF, HOUSES, INSIDES, OUTSIDES } from './places.ts';
 import { createRooms } from './render/room.ts';
 import { decodeGrid } from '@pole/map';
 import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE } from '@pole/content';
-import { ACT, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
+import { ACT, BENCH_SPOTS, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
 import { netPlay, seatKept } from './net/online.ts';
 import { LOGO, createPhone } from './ui/phone.ts';
 import { createPerf } from './ui/perf.ts';
@@ -17,6 +17,7 @@ import { createBench } from './ui/bench.ts';
 import { createControls } from './ui/controls.ts';
 import { createVans } from './render/ambulance.ts';
 import { createBikes } from './render/bikes.ts';
+import { parkBench } from './render/benches.ts';
 import { startFlight, startKick, stunt, whirl } from './render/stunts.ts';
 import stoneUrl from '../../../assets/textures/promenade/color.webp';
 import stoneInfo from '../../../assets/textures/promenade/meta.json';
@@ -431,6 +432,9 @@ const bikeG=(g,col='#c8481c')=>{const tube=(x0,y0,z0,x1,y1,z1,c=col,w=.045)=>{co
  for(const z of[-1.02,1.02]){const w=new T.Group();w.position.set(0,.62,z);w.userData.w=1;const t=new T.Mesh(new T.TorusGeometry(.56,.055,8,28),mat('#17191d')),r=new T.Mesh(new T.TorusGeometry(.5,.022,6,28),mat('#c9ced6'));for(const q of[t,r]){q.rotation.y=Math.PI/2;q.castShadow=true;w.add(q)}for(let i=0;i<5;i++){const s=box(.014,1,.014,'#b9bec6',0,0,0,w,0);s.rotation.x=i*.628}g.add(w)}
  tube(0,.62,-1.02,0,1.32,-.42);tube(0,.62,-1.02,0,.6,-.12);tube(0,.6,-.12,0,1.42,-.5);tube(0,.6,-.12,0,1.28,.62);tube(0,1.32,-.42,0,1.42,.6);tube(0,.62,1.02,0,1.62,.55,'#c9ced6');tube(-.42,1.72,.42,.42,1.72,.42,'#22252b',.035);tube(0,1.6,.56,0,1.72,.42,'#22252b');for(const e of[-1,1]){tube(e*.42,1.72,.42,e*.42,1.7,.2,'#111',.05);tube(e*.1,.6,-.12,e*.12,.36,.02,'#c9ced6',.03);box(.2,.05,.24,'#17191d',e*.22,.34,.02,g)}const st=new T.Mesh(sph(.16),mat('#17191d'));st.scale.set(.85,.4,1.5);st.position.set(0,1.5,-.55);g.add(st)};
 const bikes=createBikes({things:bikeStands(HOUSES).map(p=>thing('bike',p,bikeG)),me,height:H});
+chunk(parkBench({part,merge,box:bx,cyl}),new T.MeshLambertMaterial({vertexColors:true}),BENCHES.map(c=>[c.x,c.z,c.ry]),(m,p)=>{m.position.set(p[0],H(p[0],p[1]),p[1]);m.rotation.y=p[2]},{far:130});for(const b of BENCHES)lowBox(b.x,b.z,BENCH.w,BENCH.d);
+// me.sit: my place on a bench
+const benchNear=()=>{const i=freeSpot(me,people.filter(p=>p!=me&&p.act==ACT.bench).map(p=>BENCH_SPOTS.findIndex(c=>dist(c,p)<.5)));return i>=0&&['Sit',()=>net?net.bench():sitOn(i)]},sitOn=i=>{const c=BENCH_SPOTS[i];me.sit=c||null;if(!c)return;lock=null;yaw=c.ry+Math.PI;beep(300,.07,'sine',.07);if(!net){me.x=c.x;me.z=c.z;me.ry=c.ry;me.sp=me.kx=me.kz=0}},standUp=()=>{const c=me.sit;if(!c)return;put(beforeBench(c));beep(380,.07,'sine',.07)};
 /* ---------- SONEX RIDERS: a blue bike under them, a box on their back, a package from hand to hand ---------- */
 const oneMesh=g=>{g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),L=[],del=[];g.traverse(m=>{if(m.isMesh){const e=m.geometry.clone();e.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,m.matrixWorld));L.push({g:e,c:m.material.color});del.push(m)}});for(const m of del)m.parent.remove(m);const q=new T.Mesh(merge(L),new T.MeshLambertMaterial({vertexColors:true}));q.castShadow=true;return q};
 const rideG=(()=>{const g=new T.Group();bikeG(g,'#1f56b5');const W=g.children.filter(w=>w.userData.w),out=new T.Group();for(const w of W){g.remove(w);const z=w.position.clone();w.position.set(0,0,0);const m=oneMesh(w);m.position.copy(z);m.userData.w=1;out.add(m)}out.add(oneMesh(g));return out})();
@@ -455,7 +459,7 @@ function gear(c,dt){if(c.bike){const on=c.act==ACT.ride,k=Math.min(1,dt*9),b=c.b
 // single player: the riders live here. Online they live on the server
 const FW={graph:G,height:H,near:cellOf,bump:(c,r)=>bump(c,r),blocked:()=>false,nearest,residenceAt:dormAt};let fleet=null,bodies=new Map(),order=null;
 function deliver(dt){if(!fleet){let n=0;fleet=createFleet(FW,R,()=>++n,3)}
- const who=people.filter(c=>c.kind=='student'&&c.st=='wander'&&!c.inside&&!c.err&&!c.down&&!c.held);for(const c of who)c.npc=true;me.still=me.sp<.1&&!me.ride;
+ const who=people.filter(c=>c.kind=='student'&&c.st=='wander'&&!c.inside&&!c.err&&!c.down&&!c.held);for(const c of who)c.npc=true;me.still=me.sp<.1&&!me.ride&&!me.sit;
  for(const{rider,to}of fleet.step(dt,who,[me]))if(to==me&&order&&order.rider==rider){const i=order.item;order=null;hp=Math.min(100,hp+i.health);handed(i,bodies.get(rider.id))}else if(to!=me&&dist(to,me)<30)say(to,pick(['Thank you!','That was fast!','Finally, food!']));
  if(order&&!fleet.riders.includes(order.rider))order=null;
  for(const r of fleet.riders){let c=bodies.get(r.id);if(!c){c=newRider();bodies.set(r.id,c);c.y=H(r.body.x,r.body.z)}const b=r.body;if(Math.hypot(b.x-c.x,b.z-c.z)>4)c.y=H(b.x,b.z);c.x=b.x;c.z=b.z;c.ry=b.ry;c.sp=b.sp;c.act=r.act}
@@ -498,7 +502,7 @@ const panel=(h,p,b,f)=>{mode='panel';$('panel').hidden=false;$('panel').children
 const choices=L=>{$('opts').innerHTML='';for(const[t,f,dim]of L){const b=document.createElement('button');b.className='go'+(dim?' dim':'');b.textContent=t;b.onclick=()=>{$('panel').hidden=true;mode='play';f&&f()};$('opts').append(b)}};
 const choice=(h,p,L)=>{mode='panel';$('panel').hidden=false;$('panel').children[0].textContent=h;$('panel').children[1].textContent=p;choices(L)};
 const fade=f=>{mode='fade';$('fade').style.opacity=1;setTimeout(()=>{mode='play';f();$('fade').style.opacity=0},420)};
-const put=(p)=>{me.x=p.x;me.z=p.z;me.kx=me.kz=0};
+const put=(p)=>{me.x=p.x;me.z=p.z;me.kx=me.kz=0;me.sit=null};
 const rep=n=>{S.rep=Math.max(0,S.rep+n)};
 
 /* ---------- CLASS MINIGAME ---------- */
@@ -534,11 +538,11 @@ const ITEMS=['Slingshot','Eggs','Crackers'];
 // the main door of a building, from outside and from inside. Online the server decides
 function doorway(){if(rooms.shown>=0&&me.z<roomCentre(rooms.shown).z-2)return['Help build',()=>{const back=mode;mode='panel';feedback.open(()=>{mode=back})}];const d=throughDoor(HOUSES,me.x,me.z);return d&&[d.room<0?'Go out':'Enter',()=>{if(net)return orderAt()?toast('Wait for your order outside'):net.door();if(tr>0)return toast('Not while a guard is after you');lock=null;fade(()=>{put(d);me.ry=d.ry;if(d.room<0)bump(me,.6)})}]}
 // the green button online
-const netAction=()=>me.ride?['Get off',()=>net.bike()]:doorway()||(bikes.near()&&['Ride',()=>net.bike()]);
+const netAction=()=>me.ride?['Get off',()=>net.bike()]:me.sit?['Stand up',()=>net.bench()]:doorway()||(bikes.near()&&['Ride',()=>net.bike()])||benchNear();
 // walking in or out: another place, another picture
 function placeNow(){const i=roomAt(me.x,me.z);if(i==rooms.shown)return;const inn=i>=0;if(!inn){const d=HOUSES[rooms.shown];yaw=Math.atan2(d.nx,d.nz)}else yaw=0;rooms.show(i);sky.visible=!inn;pit=inn?.34:.3;tilt=pit;me.y=camY=H(me.x,me.z);route=[];routeT=0;beep(inn?330:440,.12,'triangle',.08)}
 function action(){if(net)return; // the green button: whatever makes sense here
- if(me.hide)return['Get out',()=>{me.hide=null}];if(me.held||me.climb)return;
+ if(me.hide)return['Get out',()=>{me.hide=null}];if(me.held||me.climb)return;if(me.sit)return['Stand up',standUp];
  if(me.grab)return me.grab.hp<=me.grab.max*.4?['Finish',finish]:['Throw',throwHim];
  if(me.ride)return['Get off',dismount];if(rooms.shown>=0)return doorway();
  const m=M[S.m];if(m&&m.use&&!(S.m==1&&step==1)&&!(S.m==2&&step)&&!(S.m==4&&step)&&near(m.at(),S.m==4?9:3.4))return[S.m==3&&step?(step==1?'Take':'Drop it'):'Talk',m.use];
@@ -554,14 +558,14 @@ function action(){if(net)return; // the green button: whatever makes sense here
  if(['resto','r0','r1','r2','r3','r4'].some(k=>near(D[k]))&&hp<100)return['Eat',()=>fade(()=>{hp=100;S.t+=20;toast('Lentils again. Health full!')})];
  if(near(D[mine().off])&&S.abs>0)return['Excuse',()=>{if(S.rep<15)return toast('You need 15 respect for an excuse');rep(-15);S.abs--;save();toast('Absence excused. −15 respect')}];
  const w=climbable();if(w)return['Climb',()=>{me.climb={t:0,a:{x:me.x,z:me.z},b:w};lock=null}];
- if(foe)return['Grab',grab];return doorway()}
+ if(foe)return['Grab',grab];return doorway()||benchNear()}
 function shop(){const buy=(i,n,c)=>()=>{if(S.cash<c)toast('Not enough money');else{S.cash-=c;S.it[i]+=n;save();beep(900,.12,'triangle',.1)}shop()};choice('Kiosk',`You have ${S.cash} DA. Eggs: ${S.it[1]}. Crackers: ${S.it[2]}.`,[['5 eggs, 100 DA',buy(1,5,100)],['3 crackers, 150 DA',buy(2,3,150)],['Leave',null,1]])}
 function sleep(){fade(()=>{S.day++;S.t=465;S.done=[0,0];hp=100;tr=0;lock=null;E=null;me.ride=0;put(home());if(!(S.m==0))failM();save();toast(`${DAYS[S.day%5]}, week ${1+(S.day/5|0)}`)})}
 /* fighting */
 const foesNear=r=>people.filter(c=>c!=me&&c.kind!='friend'&&!c.down&&!c.inside&&!c.err&&dist(me,c)<r).sort((a,b)=>(a.st=='fight'?0:6)+dist(me,a)-(b.st=='fight'?0:6)-dist(me,b));
 const grabbable=()=>{const c=lock&&!lock.down&&lock.kind!='friend'?lock:foesNear(2.4)[0];return c&&c.kind!='guard'&&dist(c,me)<2.6*Math.max(1,c.size*.9)&&!me.grab?c:null};
 function strike(k){ // 0 quick punch, 1 heavy
- if(mode!='play'||me.cd>0||me.down||me.ride||me.hide||me.held||me.climb||me.stun)return;
+ if(mode!='play'||me.cd>0||me.down||me.sit||me.ride||me.hide||me.held||me.climb||me.stun)return;
  if(me.grab){me.cd=.38;me.atk=.24;me.mv=5;return hit(me.grab,1,0,1)}
  combo=comboT>0?combo+1:1;comboT=.8;const third=combo%3==0,heavy=k||third;me.cd=k?.6:.27;me.atk=k?.36:.25;me.mv=k?4:third?3:combo%2?1:2;
  const c=lock&&!lock.down&&dist(lock,me)<5&&lock.kind!='friend'?lock:foesNear(3.8)[0];
@@ -579,18 +583,18 @@ function ko(c,soft){c.down=c.tag?4:9;c.held=0;if(me.grab==c)me.grab=null;c.bar.v
  if(lock==c){lock=null;const n=foesNear(12).find(p=>p.st=='fight');if(n)lock=n}
  if(E&&E.foe==c)E.win();
  if(c.tag&&foes.length&&foes.every(f=>f.down)){if(S.m==1&&step==1){step=2;toast('You got the notes!')}else if(S.m==4)setTimeout(winM,900)}}
-function grab(){const c=grabbable();if(!c||me.cd>0)return;me.ry=Math.atan2(c.x-me.x,c.z-me.z);me.grab=c;c.held=me;c.wind=0;c.gt=4.2/c.size;me.cd=.25;lock=c;beep(220,.1);if(c.kind=='student'&&c.st!='fight'){trouble(16);S.fac[c.sch]=Math.max(0,S.fac[c.sch]-3);say(c,'Let go of me!')}}
+function grab(){const c=grabbable();if(!c||me.sit||me.cd>0)return;me.ry=Math.atan2(c.x-me.x,c.z-me.z);me.grab=c;c.held=me;c.wind=0;c.gt=4.2/c.size;me.cd=.25;lock=c;beep(220,.1);if(c.kind=='student'&&c.st!='fight'){trouble(16);S.fac[c.sch]=Math.max(0,S.fac[c.sch]-3);say(c,'Let go of me!')}}
 function letGo(t=.5){const c=me.grab;if(!c)return;me.grab=null;c.held=0;c.stun=t;if(c.kind=='bully')c.st='fight'}
 function throwHim(){const c=me.grab;if(!c)return;letGo(1.5);me.atk=.35;me.mv=6;me.cd=.5;c.down=0;hit(c,2,20,1);if(!c.down)c.stun=1.3;c.fall=1}
 function finish(){const c=me.grab;if(!c)return;const t=pick(['Forehead flick!','Hair messed up!','Tickled into surrender!','Shoelaces tied together!']);letGo(0);me.atk=.5;me.mv=7;me.cd=.8;c.hp=0;rep(3);if(c.kind=='student'){trouble(20);S.fac[c.sch]=Math.max(0,S.fac[c.sch]-6)}ko(c);say(c,'OK, OK! You win!');toast(t+' +3 respect')}
-function hurtMe(d,c){if(mode!='play'||me.hide||me.held||me.climb)return;const f=Math.abs(((Math.atan2(c.x-me.x,c.z-me.z)-me.ry+9.4248)%6.2832)-Math.PI)<1.2;
+function hurtMe(d,c){if(mode!='play'||me.hide||me.held||me.climb)return;standUp();const f=Math.abs(((Math.atan2(c.x-me.x,c.z-me.z)-me.ry+9.4248)%6.2832)-Math.PI)<1.2;
  if(me.blk&&f){hp-=d*.15;beep(260,.08);pop(me.x+Math.sin(me.ry),me.y+2,me.z+Math.cos(me.ry),'#dfe6ef');c.cd=Math.max(c.cd,1.1)}else{hp-=d;me.hurt=.28;me.stun=.12;const a=Math.atan2(me.x-c.x,me.z-c.z);me.kx=Math.sin(a)*6;me.kz=Math.cos(a)*6;pop(me.x,me.y+2,me.z);beep(90,.15);if(!calm)shake=.22;letGo(.2);if(me.ride)dismount()}
  if(!lock)lock=c;
  if(hp<=0){hp=0;const f=S.m==1&&step==1||S.m==4;fade(()=>{hp=60;S.t+=120;tr=0;lock=null;E=null;me.ride=0;put(home());if(f)failM();people.forEach(p=>{if(p.st=='fight'){p.st='wander';p.node=null}});toast(`Knocked out. You wake up at ${home().n}`)})}}
-function holdMe(c){me.held={c,n:0,t:2.8};letGo(0);if(me.ride)dismount();say(c,'Got you!');beep(140,.2)}
+function holdMe(c){standUp();me.held={c,n:0,t:2.8};letGo(0);if(me.ride)dismount();say(c,'Got you!');beep(140,.2)}
 function caught(){const lost=S.m==3&&step==2;me.held=null;letGo(0);fade(()=>{tr=0;lock=null;me.ride=0;{const b=me.intr;if(b){put({x:b.g[0]+b.o[0]*7,z:b.g[1]+b.o[1]*7});me.safe=3;me.intr=null}else put(D[mine().off])}S.t+=30;rep(-5);const f=Math.min(S.cash,100);S.cash-=f;S.it[1]=0;S.it[2]=0;if(lost)step=1;guards.forEach(g=>{g.x=g.home.x;g.z=g.home.z;g.node=null;g.yell=0});save();toast(`Busted! −5 respect, −${f} DA, eggs and crackers confiscated`)})}
 /* talking to the person you lock on to */
-function social(t){const c=lock;if(!c||dist(c,me)>9)return;me.ry=Math.atan2(c.x-me.x,c.z-me.z);me.atk=.5;me.mv=t?9:8;
+function social(t){const c=lock;if(!c||me.sit||dist(c,me)>9)return;me.ry=Math.atan2(c.x-me.x,c.z-me.z);me.atk=.5;me.mv=t?9:8;
  if(c.kind=='guard'){if(t){trouble(30);say(c,'What did you say?!')}else if(tr>=75)say(c,'Too late for sorry.');else if(tr>0&&!(c.sorry>S.t)){c.sorry=S.t+25;if(R()<.65){tr=Math.max(0,tr-45);c.yell=0;say(c,'Fine. Last warning.')}else say(c,'Do I look stupid?')}else say(c,pick(['Move along.','Good morning.']));return}
  if(c.kind=='friend')return say(c,c.st=='courier'?'Sonex! Order on your phone.':t?'Very funny.':pick(['Salam!','See you in class.','Labes?']));
  if(t){if(c.kind=='student')S.fac[c.sch]=Math.max(0,S.fac[c.sch]-3);if(c.kind=='bully'||R()<.45){c.st='fight';c.cd=.6;say(c,pick(['Say that again!','You are dead!']))}else{c.st='flee';c.wait=4;say(c,'Whatever.')}}
@@ -598,7 +602,7 @@ function social(t){const c=lock;if(!c||dist(c,me)>9)return;me.ry=Math.atan2(c.x-
  else{if(!(c.hi>S.t)){c.hi=S.t+60;S.fac[c.sch]=Math.min(100,S.fac[c.sch]+3)}c.stun=1.2;turn(c,Math.atan2(me.x-c.x,me.z-c.z),1);say(c,pick(['Salam!','Hey! Labes?','Did you do the TP?','Is the exam today?!','The queue is so long...','WiFi is dead again.']))}}
 function cycleLock(){if(lock){const L=people.filter(c=>c!=me&&!c.down&&!c.inside&&dist(c,me)<20).sort((a,b)=>dist(a,me)-dist(b,me)),i=L.indexOf(lock);lock=i>=0&&i<L.length-1&&i<4?L[i+1]:null}else lock=foesNear(20).find(c=>c.st=='fight')||people.filter(c=>c!=me&&!c.down&&!c.inside&&dist(c,me)<18).sort((a,b)=>dist(a,me)-dist(b,me))[0]||null;beep(lock?880:300,.05,'sine')}
 /* items */
-function fire(){if(mode!='play'||me.cd>0||me.hide||me.held||me.grab||me.climb||me.ride)return;const w=S.w;if(S.it[w]<=0)return toast(`No ${ITEMS[w].toLowerCase()} left. Buy more at the kiosk`);if(w)S.it[w]--;me.cd=w?.7:.55;me.atk=.35;me.mv=w?6:8;
+function fire(){if(mode!='play'||me.sit||me.cd>0||me.hide||me.held||me.grab||me.climb||me.ride)return;const w=S.w;if(S.it[w]<=0)return toast(`No ${ITEMS[w].toLowerCase()} left. Buy more at the kiosk`);if(w)S.it[w]--;me.cd=w?.7:.55;me.atk=.35;me.mv=w?6:8;
  const t=lock&&lock.kind!='friend'?lock:w==2?null:foesNear(26).find(c=>c.st=='fight');if(t)me.ry=Math.atan2(t.x-me.x,t.z-me.z);else me.ry=yaw+Math.PI;
  const m=new T.Mesh(sphG,mat(['#8a8f99','#fff4dd','#d81f33'][w]));m.scale.setScalar(w?.24:.14);m.position.set(me.x+Math.sin(me.ry)*.8,me.y+2.1,me.z+Math.cos(me.ry)*.8);sc.add(m);const v=w?20:42;shots.push({m,w,t:w==2?null:t,vx:Math.sin(me.ry)*v,vz:Math.cos(me.ry)*v,vy:w?5:.5,l:1.6});beep(w?300:620,.08,'triangle',.08)}
 const sphG=new T.SphereGeometry(1,8,6);
@@ -618,10 +622,10 @@ function ride(dt,x,y,l){const bike=me.ride=='bike',top=bike?18:15;let v=me.v||0;
  const h=(H(me.x+Math.sin(me.ry),me.z+Math.cos(me.ry))-H(me.x,me.z))*Math.sign(v||1);if(h>.15)v*=1-Math.min(.9,h*.5)*dt*2;const n=2;for(let i=0;i<n;i++){const s=v*dt/n,ox=me.x,oz=me.z;me.x+=Math.sin(me.ry)*s;me.z+=Math.cos(me.ry)*s;bump(me,.55);const got=(me.x-ox)*Math.sin(me.ry)+(me.z-oz)*Math.cos(me.ry);if(Math.abs(s)>.02&&got/s<.6){if(Math.abs(v)>9){beep(90,.08);if(!calm)shake=.12}v*=Math.max(.55,got/s);const px=me.x-(ox+Math.sin(me.ry)*s),pz=me.z-(oz+Math.cos(me.ry)*s),pl=Math.hypot(px,pz);if(pl>1e-4){let tx=-pz/pl,tz=px/pl,dt2=tx*Math.sin(me.ry)+tz*Math.cos(me.ry);if(Math.abs(dt2)<.05)dt2=me.sr<0?1:-1;if(dt2<0){tx=-tx;tz=-tz}const g=s>0?1:-1;turn(me,Math.atan2(tx*g*g,tz*g*g),dt*7)}}} // walls slow you down and you slide along them
  me.v=v;me.sp=Math.abs(v);if(lookT<=0){let d=(me.ry+Math.PI-yaw)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;yaw+=d*Math.min(1,dt*3.6);pit+=(.27-pit)*Math.min(1,dt*2)}}
 // me.cycle, not me.bike: a delivery rider's own bike is called that, see gear()
-function mountUp(t,u){if(mode!='play'||me.grab||me.held||me.hide||me.climb)return;if(me.ride)return dismount();lock=null;me.ride=t;me.v=Math.min(me.sp||3,8);me.sr=0;me.stun=0;if(u){me.cycle=u;me.x=u.x;me.z=u.z;me.ry=u.g.rotation.y}beep(330,.08,'triangle',.08)}
+function mountUp(t,u){if(mode!='play'||me.sit||me.grab||me.held||me.hide||me.climb)return;if(me.ride)return dismount();lock=null;me.ride=t;me.v=Math.min(me.sp||3,8);me.sr=0;me.stun=0;if(u){me.cycle=u;me.x=u.x;me.z=u.z;me.ry=u.g.rotation.y}beep(330,.08,'triangle',.08)}
 function dismount(){if(!me.ride)return;me.sr=0;if(me.ride=='bike'){me.cycle.g.rotation.z=.16;me.cycle.g.rotation.x=0;const u=me.cycle,p={x:me.x+Math.cos(me.ry)*1.2,z:me.z-Math.sin(me.ry)*1.2,size:1};u.x=me.x;u.z=me.z;u.g.rotation.x=0;me.x=p.x;me.z=p.z;bump(me,.6)}me.ride=0;me.v=0}
 function climbable(){for(const o of cellOf(me.x,me.z))if(o.climb){const e=edge(o.p,me.x,me.z);if(e.d<1.5&&e.L>1){const nx=(e.x-me.x)/(e.d||1),nz=(e.z-me.z)/(e.d||1),x=e.x+nx*1.5,z=e.z+nz*1.5;if(!cellOf(x,z).some(q=>!q.low&&inP(q.p,x,z)))return{x,z,h:o.h}}}}
-function jump(){if(me.jh>0||me.climb||me.held||me.hide||me.grab)return;me.vy=me.ride?8.5:8;me.jh=.01;beep(420,.07,'sine',.08)}
+function jump(){if(me.jh>0||me.sit||me.climb||me.held||me.hide||me.grab)return;me.vy=me.ride?8.5:8;me.jh=.01;beep(420,.07,'sine',.08)}
 function world(dt){ // returns false while normal movement is off
  if(me.jh>0){me.vy-=22*dt;me.jh+=me.vy*dt;if(me.jh<=0)me.jh=0}
  if(charge>0&&(charge+=dt)>.45){charge=0;me.cd=0;strike(1)}
@@ -630,7 +634,7 @@ function world(dt){ // returns false while normal movement is off
  me.safe=Math.max(0,(me.safe||0)-dt);let off=0;
  if(me.held){const h=me.held;h.t-=dt;$('mash').querySelector('i').style.width=Math.min(100,h.n/9*100)+'%';h.c.x=me.x-Math.sin(me.ry)*1.1;h.c.z=me.z-Math.cos(me.ry)*1.1;h.c.ry=me.ry;if(h.n>=9){me.held=null;me.safe=2;h.c.cd=2.6;h.c.stun=1.4;trouble(12);toast('You broke free. Run!')}else if(h.t<0)caught();off=1}
  if(me.climb){const c=me.climb;c.t+=dt*1.6;const t=Math.min(1,c.t);me.x=c.a.x+(c.b.x-c.a.x)*clamp((t-.35)*2.4,0,1);me.z=c.a.z+(c.b.z-c.a.z)*clamp((t-.35)*2.4,0,1);me.jh=Math.sin(Math.min(1,t)*Math.PI)*(c.b.h+.3);me.ry=Math.atan2(c.b.x-c.a.x,c.b.z-c.a.z);me.vy=0;if(t>=1){me.climb=null;me.jh=0}off=1}
- if(me.hide)off=1;
+ if(me.hide||me.sit)off=1;
  errands(dt);
  if(off&&mode=='play'){me.sp=0;me.cd-=dt;if(tr>0){seen+=dt;tr=Math.max(0,tr-dt*(me.hide?26:0));if(!tr&&me.hide)toast('They gave up. You can get out')}for(const c of[...people])if(c!=me&&mode=='play')think(c,dt)}
  return !off}
@@ -677,8 +681,8 @@ $('map').onclick=()=>bigMap();tap('bp',doP,endP);tap('ba',doA);tap('bj',doJ,endJ
 // button icons are drawn for this game
 const IC={kick:'<circle cx="7" cy="4.500" r="2"/><path d="M8 8l3 5 9-6M11 13l-3 3 1 6M8 8l-4 4M9 9l5-1"/>',fist:'<path d="M5 11V9a2 2 0 0 1 4 0V8a2 2 0 0 1 4 0 2 2 0 0 1 4 0v1a1.7 1.7 0 0 1 3 1v4a6 6 0 0 1-6 6h-3c-4 0-6-2.500-6-6zM5 13h7a2 2 0 0 1 0 4H9"/>',hand:'<path d="M8 12V5.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V6a1.500 1.500 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4.500-1.500-6-4l-2-3.500c-.6-1.200 1-2.200 2-1.200z"/>',jump:'<path d="M12 19V6M6.500 11.500 12 6l5.500 5.500M6 21h12"/>',shield:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',aim:'<circle cx="12" cy="12" r="6.500"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',board:'<path d="M3 9c1.500 2 3 2 4 2h10c1 0 2.500 0 4-2"/><circle cx="8" cy="15" r="1.700"/><circle cx="16" cy="15" r="1.700"/>',s0:'<path d="M12 21v-8M12 13 6 6M12 13l6-7M6 6c2 3 10 3 12 0"/>',s1:'<path d="M12 4c3 0 5.500 5 5.500 9a5.500 5.500 0 0 1-11 0c0-4 2.500-9 5.500-9z"/>',s2:'<path d="M8 10h6v10H8zM11 10c0-3 2-3 3-5M16 3l1 2M18.500 6h2M13 3.500l-1-1.500"/>',hi:'<path d="M4 5h16v11h-9l-4 4v-4H4zM9 9.500v.5M15 9.500v.5M9 12.500c2 1.500 4 1.500 6 0"/>',bad:'<path d="M4 5h16v11h-9l-4 4v-4H4zM8 8.500l2 1M16 8.500l-2 1M9 13.500c2-1.500 4-1.500 6 0"/>',next:'<path d="M5 9h12M13 5l4 4-4 4M19 15H7M11 11l-4 4 4 4"/>',go:'<path d="M5 12h13M13 6l6 6-6 6"/>'};
 const btn=(id,ic,t,show=1)=>{const b=$(id);b.hidden=!show;const k=ic+t;if(show&&b._k!==k){b._k=k;b.innerHTML=`<svg viewBox="0 0 24 24">${IC[ic]}</svg>${t?`<span>${t}</span>`:''}`}};
-function buttons(){const p=mode=='play',a=p&&action(),free=!me.hide&&!me.held&&!me.climb,n=lock?dist(lock,me):99;
- btn('bp',me.ride?'jump':me.held?'hand':'fist',me.held?'Tap!':me.ride?'Ollie':me.grab?'Hit':'Punch',!me.hide&&!me.climb);$('bp').classList.toggle('alert',!!me.held);
+function buttons(){const p=mode=='play',a=p&&action(),free=!me.hide&&!me.held&&!me.climb&&!me.sit,n=lock?dist(lock,me):99;
+ btn('bp',me.ride?'jump':me.held?'hand':'fist',me.held?'Tap!':me.ride?'Ollie':me.grab?'Hit':'Punch',!me.hide&&!me.climb&&!me.sit);$('bp').classList.toggle('alert',!!me.held);
  btn('ba',a&&(a[0]=='Grab'||a[0]=='Throw'||a[0]=='Finish')?'hand':'go',a?a[0]:'',!!a);$('ba').classList.toggle('on',!!a&&a[0]!='Grab');
  btn('bj',me.grab?'hand':lock&&n<9?'shield':'jump',me.grab?'Let go':lock&&n<9?'Block':'Jump',free&&!me.ride);
  btn('bl','aim',lock?'Next':'Lock',free&&!me.ride&&!me.grab);$('bl').classList.toggle('on',!!lock);
@@ -739,6 +743,7 @@ function pose(c,dt){
  const sh=!ti&&d<by3(14,26,36);if(c.shw!==sh){c.shw=sh;c.g.traverse(m=>{if(m.isMesh&&m!=c.bar)m.castShadow=sh&&!m.userData.face})}
  const p=PZ,t=performance.now()/1000;p.fill(0);p[13]=.1;
  if((c==me&&me.ride)||c.act==ACT.ride){const b=c!=me||me.ride=='bike';if(b){c.ph+=(c==me?me.v:c.sp)*dt*.55;const q=Math.sin(c.ph),k=Math.cos(c.ph);p[0]=p[2]=-1.02;p[1]=p[3]=-.42;p[8]=.42;p[13]=.02;p[4]=-1.02+q*.34;p[6]=-1.02-q*.34;p[5]=1.28-k*.3;p[7]=1.28+k*.3;p[11]=.36}else{p[9]=1.1;p[13]=.75;p[1]=p[3]=-.5;p[4]=-.45;p[6]=.35;p[5]=p[7]=.55;p[8]=.18;p[11]=.12}}
+ else if(c==me?me.sit&&mode!='look':c.act==ACT.bench){p[4]=p[6]=-1.55;p[5]=p[7]=1.52;p[11]=-.67;p[0]=p[2]=-.62;p[1]=p[3]=-.7;p[13]=.05;p[8]=-.03+Math.sin(t*2+c.ph)*.012;p[10]=Math.sin(t*.6+c.ph)*.16}
  else if(c.act>=POSTURE.sit&&c.act<=POSTURE.point&&c.act!=POSTURE.out){p[4]=p[6]=-2.05;p[5]=p[7]=2.35;p[11]=-1.28;p[0]=p[2]=-.95;p[1]=p[3]=-.55;p[13]=.04;p[8]=.1;p[10]=Math.sin(t*.8+c.ph)*.12;if(c.act==POSTURE.closed){p[0]=p[2]=-1.75;p[1]=p[3]=-2.15;p[13]=-.2;p[8]=.3;p[10]=0}if(c.act==POSTURE.point){p[2]=-1.5;p[3]=-.05;p[8]=.02}}
  else if(c.down||c.fall>0||c.act==POSTURE.out||c.act==ACT.down){p[12]=-1.5;p[11]=-1.25;p[0]=-.4;p[2]=.3;p[13]=.8;p[4]=-.25;p[5]=.5;p[7]=.2}
  else{
@@ -789,7 +794,7 @@ $('phoneb').onclick=()=>{if(mode=='play'||mode=='online')phone.toggle()};
 /* ---------- LOUP-GAROU: the circle between the Library and the Auditorium. Alone it runs here, online on the server ---------- */
 let ring8=null,cast=new Map(),ringT=0;
 const wolfUi=createWolfUi({send:m=>net?net.wolf(m):ring8&&ring8.message('me',{id:0,name:'You',body:me},m),actor:id=>net?net.actor(id):id==0?me:cast.get(id),
- near:()=>Math.hypot(me.x-CIRCLE.x,me.z-CIRCLE.z)<CIRCLE.join&&(mode=='wolf'||mode=='online'&&!me.ride||mode=='play'&&!me.ride&&!me.held&&!me.hide&&!me.climb&&!me.grab&&tr<40),
+ near:()=>Math.hypot(me.x-CIRCLE.x,me.z-CIRCLE.z)<CIRCLE.join&&(mode=='wolf'||mode=='online'&&!me.ride&&!me.sit||mode=='play'&&!me.sit&&!me.ride&&!me.held&&!me.hide&&!me.climb&&!me.grab&&tr<40),
  seated(i){phone.close();if(i==null){if(mode=='wolf')mode=net?'online':'play';me.act=0;return}mode='wolf';lock=null;jx=jy=0;const s=seatAt(i);yaw=s.ry+Math.PI;pit=.42;if(!net){me.sp=me.jh=0;me.kx=me.kz=0}},
  say:(c,t)=>say(c,t,3),beep:up=>beep(up?560:220,.09,'triangle',.08)});
 function circleStep(dt){if(!net&&mode!='title'){if(!ring8){let n=100;ring8=createCircle(R,()=>++n,{players:WOLF_BOTS,animator:ANIMATOR});for(const p of ring8.people){const c=person('friend',p.body.x,p.body.z,{name:p.look.name,fem:p.look.g=='f'?1:0,scarf:p.look.name=='Meriem'?'#8a5560':0,top:p.look.name==ANIMATOR?'#4a2f7d':pick(['#2f7de1','#14a88f','#e0a010','#7a4fd6','#c9603a','#55637d'])});c.st='wolf';cast.set(p.look.id,c)}}
@@ -900,9 +905,9 @@ async function online(p){const nm=$('nick').value.trim(),b=$('whogo');b.disabled
   hit(by,to,left,n){if(!to)return;const big=MOVES[n].damage>1,out=!left;to.max=HEALTH;to.hp=left;to.hitAt=performance.now();startFlight(to,n,out);for(let i=0;i<(out?3:1);i++)pop(to.x,to.y+2.2,to.z,out?pick(['#ffd23c','#ff5a1f','#ffffff']):undefined);word(pick(out?OUT_WORDS:HIT_WORDS),to.x,to.y+4.4,to.z,out||big);beep(big||out?95:170,.16);if((to==me||by==me)&&!calm)shake=out||big?.28:.12;
    if(out){beep(1200,1,'sine',.09);setTimeout(()=>beep(60,.3,'sawtooth'),1050);if(by)by.win=2.4;if(by==me)toast('Knocked out! The ambulance is coming.')}},
   stick(){const x=(K.d?1:0)-(K.a?1:0)+jx,y=(K.s?1:0)-(K.w?1:0)+jy,l=Math.min(1,Math.hypot(x,y));if(me.ride&&mode=='online'&&l>.12)return{a:Math.atan2(x,-y),l,x:0};return mode=='online'&&l>.12?{a:Math.atan2(x*Math.cos(yaw)+y*Math.sin(yaw),-x*Math.sin(yaw)+y*Math.cos(yaw)),l,x:x/Math.hypot(x,y)}:{a:0,l:0,x:0}},
-  bikes:bikes.set,ride(i){bikes.ride(i);beep(330,.08,'triangle',.08)},
+  sit(i){sitOn(i)},bikes:bikes.set,ride(i){bikes.ride(i);beep(330,.08,'triangle',.08)},
   look(dt,s){comboT-=dt;if(me.ride&&lookT<=0){let d=(me.ry+Math.PI-yaw)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;yaw+=d*Math.min(1,dt*3.6);pit+=(.27-pit)*Math.min(1,dt*2)}if(lookT<=0&&s.l)yaw-=s.x*dt*1.1;lookT-=dt},
-  hud(clock,l1,l2){S.t=clock;const t=clock|0;set(ck.children[0],`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);set(ck.children[1],'');set($('cash').children[0],'Online');set($('cash').children[1],'');set($('goal').children[0],l1);{const f=!(net&&net.hurt)&&goalAt();set($('goal').children[1],f?`Follow the orange line to ${f.name} (${f.distance} m).`:l2)}for(const i of['bl','bx','bs','bg','bt'])$(i).hidden=true;const u=net&&net.hurt,ko=u&&u[1];hp=u?u[0]/HEALTH*100:100;const inn=rooms.shown>=0,a=!ko&&mode=='online'&&netAction(),foot=!ko&&!inn&&!me.ride&&mode=='online';btn('ba','go',a?a[0]:'',!!a);$('ba').classList.toggle('on',!!a);btn('bj','jump','Jump',!ko);btn('bp','kick','Kick',foot);btn('bw','fist','Punch',foot);drawMap()},
+  hud(clock,l1,l2){S.t=clock;const t=clock|0;set(ck.children[0],`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);set(ck.children[1],'');set($('cash').children[0],'Online');set($('cash').children[1],'');set($('goal').children[0],l1);{const f=!(net&&net.hurt)&&goalAt();set($('goal').children[1],f?`Follow the orange line to ${f.name} (${f.distance} m).`:l2)}for(const i of['bl','bx','bs','bg','bt'])$(i).hidden=true;const u=net&&net.hurt,ko=u&&u[1];hp=u?u[0]/HEALTH*100:100;const inn=rooms.shown>=0,a=!ko&&mode=='online'&&netAction(),foot=!ko&&!inn&&!me.ride&&!me.sit&&mode=='online';btn('ba','go',a?a[0]:'',!!a);$('ba').classList.toggle('on',!!a);btn('bj','jump','Jump',!ko&&!me.sit);btn('bp','kick','Kick',foot);btn('bw','fist','Punch',foot);drawMap()},
   panel(t,txt,b,f){mode='panel';$('panel').hidden=false;$('panel').children[0].textContent=t;$('panel').children[1].textContent=txt;$('opts').innerHTML='';for(const[n,g]of[[b,f]].concat(t=='Online'?[['Change my look',changeLook],...(touch?[]:[['Keys and mouse',()=>controls.open()]]),['Ideas and bugs',()=>{mode='panel';feedback.open(()=>{mode='online'})}],['Leave',()=>location.reload()]]:[])){const e=document.createElement('button');e.className='go';e.textContent=n;e.onclick=()=>{$('panel').hidden=true;mode='online';g()};$('opts').append(e)}},
   circle:s=>wolfUi.update(s),voiceChanged(){voiceUi&&voiceUi.show()},
   delivered(id,c){handed(MENU.find(i=>i.id==id),c)},

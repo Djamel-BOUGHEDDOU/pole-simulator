@@ -30,6 +30,8 @@ export interface Hooks {
   bikes(l: BikeState[]): void;
   /** You are on this bike now, -1: on foot. */
   ride(bike: number): void;
+  /** You sit on this bench now, -1: you stand. */
+  sit(bench: number): void;
 }
 
 /** Other people are drawn a little in the past, between two known positions. The crowd is sent half as often. */
@@ -135,7 +137,7 @@ export async function netPlay(who: Who, h: Hooks) {
 
   const [sx, sz, sry] = welcome.spawn, body = (x: number, z: number, ry: number): Rider => onFoot({ x, z, ry, sp: 0, jh: 0, vy: 0 });
   let cur = body(sx, sz, sry), prev = { ...cur }, pending: InputMsg[] = [], seq = 0, acc = 0, ex = 0, ez = 0, wantJump = false;
-  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = -1, riding = -1, holding: ReturnType<typeof setTimeout> | undefined, pressed: HitButton | null = null;
+  let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = -1, riding = -1, bench = -1, sitting = -1, holding: ReturnType<typeof setTimeout> | undefined, pressed: HitButton | null = null;
   const run = (c: Rider, [, a, l, j]: InputMsg) => travel(w, c, { a: a / 1000, l: l / 100, j: j == 1 });
 
   /** The server is right. Take its state, then replay what it has not seen yet. */
@@ -181,6 +183,8 @@ export async function netPlay(who: Who, h: Hooks) {
     for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || ['courier', 'ambulance', 'medic'].includes(look.kind) ? DELAY_PLAYER : DELAY_CROWD });
     for (const p of s.p) place(p, t);
     for (const id of s.del ?? []) { const o = others.get(id); if (o) { h.remove(o.c); others.delete(id); } }
+    bench = s.bench ?? -1;
+    if (bench >= 0) pending = []; // the server threw them away too
     reconcile(s.ack, s.me, s.ride);
   }
 
@@ -194,7 +198,7 @@ export async function netPlay(who: Who, h: Hooks) {
   }
 
   function kick(move: number) {
-    if (inRoom(cur.z) || cur.bike >= 0) return; // nobody fights inside or on a bike
+    if (inRoom(cur.z) || cur.bike >= 0 || bench >= 0) return; // nobody fights inside, on a bike or on a bench
     const t = performance.now();
     if (down || gone || hurt?.[1] || t < cool) return;
     cool = t + MOVES[move].every * 1000;
@@ -209,7 +213,7 @@ export async function netPlay(who: Who, h: Hooks) {
     step(dt: number) {
       if (gone) return;
       for (const m of inbox.splice(0)) read(m);
-      const s = hurt?.[1] || performance.now() < leap ? { a: 0, l: 0, x: 0 } : h.stick();
+      const s = hurt?.[1] || bench >= 0 || performance.now() < leap ? { a: 0, l: 0, x: 0 } : h.stick();
       acc += dt;
       while (acc >= STEP) {
         acc -= STEP;
@@ -227,6 +231,7 @@ export async function netPlay(who: Who, h: Hooks) {
       me.x = mix(prev.x, cur.x, k) + ex; me.z = mix(prev.z, cur.z, k) + ez;
       me.ry = mixAngle(prev.ry, cur.ry, k); me.jh = mix(prev.jh, cur.jh, k); me.sp = cur.sp;
       if (cur.bike != riding) h.ride(riding = cur.bike);
+      if (bench != sitting) h.sit(sitting = bench);
       me.v = cur.v; me.sr = cur.sr;
       if (me.hold) me.hold = Math.max(0, me.hold - dt);
       me.act = hurt?.[1] ? ACT.down : me.hold ? ACT.hold : ACT.none;
@@ -240,6 +245,8 @@ export async function netPlay(who: Who, h: Hooks) {
     door() { if (!down) room.send('h'); },
     /** On the bike in front of me, or off. */
     bike() { if (!down) room.send('b'); },
+    /** On the bench in front of me, or up again. */
+    bench() { if (!down) room.send('c'); },
     order(item: string) { if (!down) room.send('o', item); },
     /** Where the rider with your order is. */
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },
@@ -260,7 +267,7 @@ export async function netPlay(who: Who, h: Hooks) {
       kick(last);
     },
     get hurt() { return hurt; },
-    jump() { if (!hurt?.[1] && !cur.jh && !wantJump) { wantJump = true; h.beep(); } },
+    jump() { if (!hurt?.[1] && bench < 0 && !cur.jh && !wantJump) { wantJump = true; h.beep(); } },
     hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < 0 ? 'Waiting for an ambulance…' : hurt[2] < 8 ? 'The medics are here' : `Ambulance on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     dress(hj: number, av: AvatarCode) { join.hj = hj ? 1 : 0; join.av = av; if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },

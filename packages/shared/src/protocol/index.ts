@@ -2,7 +2,7 @@ import { newAvatar, packAvatar, parseAvatar, type AvatarCode } from '../avatar.t
 import type { WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 export const ROOM = 'campus';
 export const PORT = 2567;
 /** The same game over https, which phones ask for before they give the microphone. */
@@ -28,7 +28,8 @@ export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'frie
 export type Pose = [id: number, x: number, z: number, ry: number, sp: number, jh: number, act: number];
 /** The exact state of your own body after input number ack, so that the phone can replay the rest. */
 export type Self = [x: number, z: number, ry: number, jh: number, vy: number];
-export interface Snapshot { t: number; clock: number; online: number; ack: number; me: Self; p: Pose[]; add?: Look[]; del?: number[]; order?: OrderState; hurt?: HurtState; ride?: RideState }
+export interface Snapshot { t: number; clock: number; online: number; ack: number; me: Self; p: Pose[]; add?: Look[]; del?: number[]; order?: OrderState; hurt?: HurtState; ride?: RideState; bench?: number }
+/** 'c' from the phone: on the bench in front of me, or up again. bench in the snapshot: the one you sit on, only while you do. */
 /** You are on a bike: its number, speed, handlebar. Sent only while you are. */
 export type RideState = [bike: number, v: number, sr: number];
 /** 'b' from the phone: on the bike in front of me, or off. 'b' to every phone, when something changed: x cm, z cm, facing in thousandths, and who rides it, 0 for nobody. */
