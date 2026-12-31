@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { doors, world as w } from '../../apps/server/src/world.ts';
-import { ACT, BODY, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt } from '../../packages/shared/src/index.ts';
+import { ACT, BODY, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen } from '../../packages/shared/src/index.ts';
 import { SNACKS } from '../../packages/content/src/index.ts';
 
 const k = kioskAt(doors), at = (front: number, side: number) => ({ x: k.x + Math.sin(k.ry) * front + Math.cos(k.ry) * side, z: k.z + Math.cos(k.ry) * front - Math.sin(k.ry) * side });
@@ -17,6 +17,10 @@ it('people buy at the counter, not from behind and not from far', () => {
   }
   expect(atKiosk(k, at(-2.6, 0), 0.6)).toBe(false);
   expect(atKiosk(k, at(7, 0), 0.6)).toBe(false);
+});
+it('the kiosk is open by day and closed at night', () => {
+  for (const h of [7, 8, 12, 20.99]) expect(kioskOpen(h * 60)).toBe(true);
+  for (const h of [0, 3, 6.99, 21, 23.9]) expect(kioskOpen(h * 60)).toBe(false);
 });
 it('every snack can be seen in the hands, and is finished before the next one', () => {
   const acts = SNACKS.map(s => EATING[s.id]);
