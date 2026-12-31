@@ -104,6 +104,7 @@ python tests/online/test_avatar.py            # looks and usernames, needs pnpm 
 python tests/online/test_perf.py              # FPS display, graphics levels, inspector, needs pnpm build
 python tests/online/test_voice.py             # voices of two players, needs pnpm build. GPU=1 is faster, for every test
 python tests/online/test_fight.py             # kicks, knock-out, ambulance, needs pnpm build
+python tests/online/test_nurses.py             # nurses on bicycles when both ambulances are busy, needs pnpm build
 python tests/online/test_feedback.py          # ideas and bugs, from the game to the inspector, needs pnpm build
 python tests/online/test_bike.py              # campus bikes of two players, needs pnpm build
 python tests/online/test_race.py              # races on foot and by bike, two players and alone, needs pnpm build

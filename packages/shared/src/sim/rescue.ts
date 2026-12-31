@@ -1,4 +1,4 @@
-import { ACT } from './courier.ts';
+import { ACT, createFleet, type Courier } from './courier.ts';
 import { createFoot, type Search } from './foot.ts';
 import type { Pt } from './geom.ts';
 import type { Rand } from './rng.ts';
@@ -10,6 +10,8 @@ import type { World } from './world.ts';
 /** What an ambulance is doing, sent as its act: the lights always flash, the siren stops once the person is up. */
 export const SIREN = 1, DOORS = 2;
 export const MAX_AMBULANCES = 2;
+/** When every ambulance is busy, one nurse on a bicycle goes to each person who still waits. */
+export const MAX_NURSES = 8;
 /** Everybody within this distance (units) is sent the ambulance: it is heard before it is seen. */
 export const HEAR_SIREN = 110;
 
@@ -31,10 +33,12 @@ const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.
 export interface Rescue {
   cars: Ambulance[];
   readonly medics: Medic[];
+  /** On their bicycles, alone. */
+  readonly nurses: Courier[];
   call(v: Victim): void;
   /** Left the game: nobody to help any more. */
   forget(v: Victim): void;
-  /** Units to the ambulance or the medics that come for this person. -1: waits for a free ambulance. */
+  /** Units to the ambulance, the medics or the nurse that come for this person. -1: waits for help. */
   distance(v: Victim): number;
   /** players: everybody who could see an ambulance. Returns who is back on their feet. */
   step(dt: number, players: { x: number; z: number }[]): Victim[];
@@ -124,12 +128,18 @@ export function createRescue(w: World, r: Roads, rand: Rand, newId: () => number
 
   function care(c: Ambulance, v: Victim, path: (i: number) => Pt[]) { c.to = v; c.phase = 'out'; c.act = SIREN | DOORS; c.t = 0; c.sp = 0; c.close = 0; c.crew.forEach((m, i) => { m.path = path(i); m.act = ACT.none; }); }
   function goBack(c: Ambulance) { c.phase = 'back'; c.t = 0; c.act = DOORS; c.crew.forEach((m, i) => { const way = along(c, c.way, i).reverse(), k = way.reduce((b, p, j) => (Math.hypot(p[0] - m.body.x, p[1] - m.body.z) < Math.hypot(way[b][0] - m.body.x, way[b][1] - m.body.z) ? j : b), 0); m.path = [...way.slice(k), [back(c, i).x, back(c, i).z]]; }); }
+  // a nurse kneels next to the chest, on the side that is free
+  const clear = (v: Victim, i: number) => { const p = beside(v, i), b = { x: p.x, z: p.z }; w.bump(b, BODY); return Math.hypot(b.x - p.x, b.z - p.z); };
+  const chest = (v: Victim) => { const p = lying(v, 0), s = clear(v, 0) < 0.1 ? 1 : -1; return { x: p.x + Math.cos(v.ry) * SIDE * s, z: p.z - Math.sin(v.ry) * SIDE * s }; };
+  const bikes = createFleet(w, rand, newId, 0, { at: chest, reach: 0.9, face: v => lying(v, 0), act: ACT.press, after: ACT.kneel, done: CARE, time: CARE + HELP_UP, package: false, again: 45 });
+  const busy = () => bikes.riders.filter(n => n.phase != 'leave').length;
   const take = (i: number) => queue.splice(i, 1)[0].v;
 
   return {
     cars,
     get medics() { return cars.flatMap(c => c.crew); },
-    call(v) { if (looking?.v != v && !queue.some(q => q.v == v) && !cars.some(c => c.to == v)) queue.push({ v, t: 0 }); },
+    nurses: bikes.riders,
+    call(v) { if (!bikes.riders.some(n => n.to == v && n.phase != 'leave' && n.act != ACT.kneel) && looking?.v != v && !queue.some(q => q.v == v) && !cars.some(c => c.to == v)) queue.push({ v, t: 0 }); },
     forget(v) {
       if (looking?.v == v) looking = null;
       const i = queue.findIndex(q => q.v == v);
@@ -138,7 +148,9 @@ export function createRescue(w: World, r: Roads, rand: Rand, newId: () => number
     },
     distance(v) {
       const c = cars.find(c => c.to == v);
-      return c ? Math.min(dist(c, v), ...c.crew.map(m => dist(m.body, v))) : -1;
+      if (c) return Math.min(dist(c, v), ...c.crew.map(m => dist(m.body, v)));
+      const n = bikes.riders.find(n => n.to == v);
+      return n ? dist(n.body, v) : -1;
     },
     step(dt, players) {
       const up: Victim[] = [];
@@ -148,6 +160,9 @@ export function createRescue(w: World, r: Roads, rand: Rand, newId: () => number
         const found = looking.search(LOOK_AT);
         if (found !== undefined) { send(looking.v, found, players); looking = null; }
       }
+      // one in each step: finding the way takes a moment
+      if (queue.length && cars.length >= MAX_AMBULANCES && busy() < MAX_NURSES) bikes.order(take(0));
+      for (const n of bikes.step(dt, [], players as Victim[])) up.push(n.to);
       while (queue.length && queue[0].t > GIVE_UP) up.push(take(0)); // too many people at once: gets up alone
       for (const c of [...cars]) {
         c.t += dt;

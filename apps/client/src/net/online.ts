@@ -208,7 +208,7 @@ export async function netPlay(who: Who, h: Hooks) {
       o.look = look;
       o.c = Object.assign(h.add({ ...look, rand: seeded(look.seed) }), { x, z, ry, y });
     }
-    for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || ['courier', 'ambulance', 'medic', 'waiter'].includes(look.kind) ? DELAY_PLAYER : DELAY_CROWD });
+    for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || ['courier', 'ambulance', 'medic', 'nurse', 'waiter'].includes(look.kind) ? DELAY_PLAYER : DELAY_CROWD });
     for (const p of s.p) place(p, t);
     for (const id of s.del ?? []) { const o = others.get(id); if (o) { h.remove(o.c); others.delete(id); } }
     h.meal(s.meal);
@@ -307,7 +307,7 @@ export async function netPlay(who: Who, h: Hooks) {
     },
     get hurt() { return hurt; },
     jump() { if (!hurt?.[1] && bench < 0 && !h.held() && !airborne(w, cur) && !wantJump) { wantJump = true; h.beep(); } },
-    hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < 0 ? 'Waiting for an ambulance…' : hurt[2] < 8 ? 'The medics are here' : `Ambulance on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
+    hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < 0 ? 'Waiting for help…' : hurt[2] < 8 ? 'Help is here' : `Help on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     dress(hj: number, av: AvatarCode) { join.hj = hj ? 1 : 0; join.av = av; if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
     /** For the tests. */

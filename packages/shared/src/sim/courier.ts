@@ -17,6 +17,9 @@ const OUT_OF_SIGHT = 58, FAR = 70;
 /** Seconds after which an order is brought next to the customer whatever happened on the road. */
 const LATE = 18;
 export const HOLD_TIME = 5;
+/** What a rider does once there. */
+export interface Job { /** Where to stop, and how close to it is close enough. */ at(to: Customer): { x: number; z: number }; reach: number; /** Where to look. */ face(to: Customer): { x: number; z: number }; /** The animation before it is done, and after. */ act: number; after: number; /** Seconds until it is done, and until they leave. */ done: number; time: number; /** The person holds a package afterwards. */ package: boolean; /** Somebody on the way home within this distance (units) goes, instead of one more rider. 0: never. */ again: number }
+const PARCEL: Job = { at: to => to, reach: REACH, face: to => to, act: ACT.give, after: ACT.gave, done: HAND_OVER, time: GIVE_TIME, package: true, again: 0 };
 /** Seconds between two ordinary riders, and how far apart (units) their customers are. */
 export const RIDER_GAP = [25, 55] as const, RIDERS_APART = 45;
 /** Two bikes never stand in each other. */
@@ -52,7 +55,7 @@ export interface Fleet {
 }
 
 /** count: how many ordinary riders there may be at the same time. Orders come on top. */
-export function createFleet(w: World, rand: Rand, newId: () => number, count: number): Fleet {
+export function createFleet(w: World, rand: Rand, newId: () => number, count: number, job: Job = PARCEL): Fleet {
   const G = w.graph, riders: Courier[] = [];
   let pause = 3 + rand() * 4;
   const add = (node: number, express: boolean): Courier => {
@@ -98,6 +101,8 @@ export function createFleet(w: World, rand: Rand, newId: () => number, count: nu
     riders,
     order(to) {
       if (riders.some(r => r.express && r.to == to && r.phase != 'leave')) return null;
+      const free = riders.filter(r => r.phase == 'leave' && dist(r.body, to) < job.again).sort((a, b) => dist(a.body, to) - dist(b.body, to))[0];
+      if (free) { send(free, to); return free; }
       const c = add(hidden(to), true);
       send(c, to);
       return c;
@@ -113,20 +118,20 @@ export function createFleet(w: World, rand: Rand, newId: () => number, count: nu
         if (to && !(c.express ? players : people).includes(to)) { // the customer went away
           c.to = null; c.age = 0; c.path = []; c.goal = -1; c.phase = 'leave'; c.act = ACT.ride;
         } else if (c.phase == 'ride' && to) {
-          const d = dist(b, to);
+          const spot = job.at(to), d = dist(b, spot);
           if (to.npc && d < 9) to.wait = Math.max(to.wait ?? 0, 0.4);
-          if (d < REACH) { c.phase = 'give'; c.t = 0; c.act = ACT.give; }
+          if (d < job.reach) { c.phase = 'give'; c.t = 0; c.act = job.act; }
           else if (c.age > (c.express ? LATE : 60)) {
-            if (c.express) { b.x = to.x + 2; b.z = to.z; w.bump(b, BODY); c.phase = 'give'; c.t = 0; c.act = ACT.give; } else { c.to = null; c.phase = 'leave'; c.age = 0; c.path = []; c.goal = -1; }
-          } else ride(c, dt, to);
+            if (c.express) { b.x = spot.x + (job.package ? 2 : 0); b.z = spot.z; w.bump(b, BODY); c.phase = 'give'; c.t = 0; c.act = job.act; } else { c.to = null; c.phase = 'leave'; c.age = 0; c.path = []; c.goal = -1; }
+          } else ride(c, dt, spot);
         } else if (c.phase == 'give' && to) {
-          const a = Math.atan2(to.x - b.x, to.z - b.z), before = c.t;
+          const look = job.face(to), a = Math.atan2(look.x - b.x, look.z - b.z), before = c.t;
           c.t += dt;
           turn(b, a, dt * 9);
           if (to.npc) { to.wait = Math.max(to.wait ?? 0, 0.6); }
           if (to.npc || to.still) turn(to, a + Math.PI, dt * 7);
-          if (before < HAND_OVER && c.t >= HAND_OVER) { c.act = ACT.gave; to.hold = HOLD_TIME; if (to.npc) to.wait = 2.5; out.push({ rider: c, to }); }
-          if (c.t > GIVE_TIME) { c.to = null; c.act = ACT.ride; c.phase = 'leave'; c.age = 0; c.goal = -1; c.path = []; }
+          if (before < job.done && c.t >= job.done) { c.act = job.after; if (job.package) to.hold = HOLD_TIME; if (to.npc) to.wait = 2.5; out.push({ rider: c, to }); }
+          if (c.t > job.time) { c.to = null; c.act = ACT.ride; c.phase = 'leave'; c.age = 0; c.goal = -1; c.path = []; }
         } else if (c.phase == 'leave') {
           if (!seen(b) || c.age > 40) { riders.splice(riders.indexOf(c), 1); continue; }
           if (c.path.length < 2) { c.goal = -1; c.path = []; b.last = hidden(players.reduce((x, y) => (dist(y, b) < dist(x, b) ? y : x))); }
