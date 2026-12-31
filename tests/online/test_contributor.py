@@ -4,7 +4,7 @@
 """
 import json,os,re,secrets,sqlite3,sys,pathlib,shutil,subprocess,tempfile,time,urllib.error,urllib.request
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[2];OUT=(sys.argv[1:] or [None])[0];PORT=2611;URL=f'http://localhost:{PORT}/';bad=[];DATA=tempfile.mkdtemp(prefix='pole-')
+ROOT=pathlib.Path(__file__).resolve().parents[2];OUT=(sys.argv[1:] or [None])[0];PORT=2615;URL=f'http://localhost:{PORT}/';bad=[];DATA=tempfile.mkdtemp(prefix='pole-')
 ENV={**os.environ,'PORT':str(PORT),'DATA_DIR':DATA,'ADMIN_HOST':'admin.localhost'}
 def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i if not ok else '',flush=True);ok or bad.append(n)
