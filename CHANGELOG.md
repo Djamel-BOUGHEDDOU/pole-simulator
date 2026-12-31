@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- A green light, a hopping arrow and a sign in front of every main door: this building can be entered, and it waits for somebody to build the inside. Red on the grounds of a residence where you do not live. The Enter button glows when the door opens for you.
+
 ## v0.6.0, 31 December 2026
 
 The first version with work from the community: bikes, benches, kiosk, guards, light and sound are by mohammed-el-amine-kichah.
