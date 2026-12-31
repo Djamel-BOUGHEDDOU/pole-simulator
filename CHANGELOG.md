@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Contributors: the owner can give somebody an account that reads what players ask for, and nothing else of the admin panel. They get a temporary password and choose their own.
 - The game is open source. The first screen and the banners inside the buildings lead to the code.
 - Every building can be entered by its main door. Inside is an empty hall with a banner that asks the community to build it. Friends in the same building see and hear each other.
 - Laptops: the mouse looks around without holding a button, left click punches, right click kicks. Every key can be changed, French keyboards show ZQSD, and the first screen shows the keys.
