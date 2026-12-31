@@ -9,8 +9,8 @@ import { createDaylight, linearLight } from './render/daylight.ts';
 import { createWind } from './render/wind.ts';
 import { GROUND, createAmbience } from './sound/ambience.ts';
 import { decodeGrid } from '@pole/map';
-import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, KIOSK, SNACKS, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE, GUARDS, RESIDENCES, mayEnter } from '@pole/content';
-import { ACT, BAT, BY_BAT, createGuards, guard, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, ACROSS, CURVES, GARDENS, onCurve, BENCH_SPOTS, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, floorOf, LEDGE, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
+import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, KIOSK, SNACKS, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE, GUARDS, DOG_WORDS, RESIDENCES, mayEnter } from '@pole/content';
+import { ACT, BAT, BITE, BY_BAT, BY_DOG, DOG, createDogs, createGuards, guard, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, ACROSS, CURVES, GARDENS, onCurve, BENCH_SPOTS, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, floorOf, LEDGE, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
 import { netPlay, seatKept } from './net/online.ts';
 import { LOGO, createPhone } from './ui/phone.ts';
 import { createPerf } from './ui/perf.ts';
@@ -22,6 +22,7 @@ import { createBench } from './ui/bench.ts';
 import { createControls } from './ui/controls.ts';
 import { createGates } from './ui/gates.ts';
 import { createVans } from './render/ambulance.ts';
+import { createDogBodies } from './render/dogs.ts';
 import { createBikes } from './render/bikes.ts';
 import { parkBench } from './render/benches.ts';
 import { createKiosk } from './render/kiosk.ts';
@@ -471,6 +472,13 @@ const doorMarks=createDoorMarks({T,scene:sc,doors:HOUSES,height:H,still:calm,bui
  callIn=a=>$('ba').classList.toggle('call',!!a&&a[0]=='Enter'&&!gates.closed()&&!(net?orderAt():tr>0));
 const rooms=createRooms({T,scene:sc,part,merge,box:bx,tex,doors:HOUSES,insides:INSIDES,colour:k=>COL[k]||COL[/^r/.test(k)?'resto':/^d\d/.test(k)?'dorm':'dir']});
 const vans=createVans({T,scene:sc,part,merge,box:bx,cyl,tex,height:H,ear:()=>me,audio:()=>ac,far:by3(60,80,105)});
+// two dogs. Alone they live here, online on the server
+const dogs=createDogBodies({T,scene:sc,part,merge,box:bx,cyl,sph,height:H,ear:()=>me,audio:()=>ac,far:by3(60,75,90),calm,on:()=>ambience.on});let pack=null,growled=0;const packBody=new Map();
+function dogStep(dt){if(!net&&mode=='play'){if(!pack){let n=0;pack=createDogs(FW,R,()=>++n);for(const d of pack.dogs)packBody.set(d.id,dogs.add(d.kind))}
+  for(const{dog}of pack.step(dt,me.hide||me.held||inRoom(me.z)?[]:[{body:me,bite:!me.sit&&!me.safe&&lift(me)<.8}])){word(pick(DOG_WORDS.bite),me.x,me.y+4.4,me.z);hurtMe(BATTED,packBody.get(dog.id))}
+  for(const d of pack.dogs)Object.assign(packBody.get(d.id),{x:d.body.x,z:d.body.z,ry:d.body.ry,sp:d.body.sp,act:d.act})}
+ if(mode=='play'||mode=='online')for(const d of dogs.dogs)if(d.act==DOG.growl&&dist(d,me)<10&&performance.now()>growled){growled=performance.now()+12e3;toast(DOG_WORDS.warn)}
+ dogs.step(dt,yaw)}
 // somebody moved by the server starts to punch, or gets up
 function acts(c){if(c.act!==c.was){if(c.was==ACT.down)c.hp=c.max;c.was=c.act;if(c!=me)startKick(c,c.act)}
  const ko=c.act==ACT.down&&!c.fly;if(ko&&!c.stars){c.stars=new T.Mesh(starG,starM);c.g.add(c.stars)}if(c.stars){c.stars.visible=ko;if(ko){c.stars.position.set(0,1.1+Math.sin(performance.now()/250)*.06,-2.6);c.stars.rotation.y=performance.now()/330}}}
@@ -912,7 +920,7 @@ function tickAll(dt){controls.frame();if(mode!='title'&&mode!='look')placeNow();
  if(innerWidth!=vw||innerHeight!=vh){vw=innerWidth;vh=innerHeight;rd.setSize(vw,vh,false);cam.aspect=vw/vh;cam.fov=vw<vh?68:58;cam.updateProjectionMatrix()}
  const x0=me.x,z0=me.z,was=mode;if(mode=='play')sim(dt);else if(mode=='title'||(mode=='wolf'||mode=='look')&&!net)for(const c of[...people])if(c!=me&&c.kind=='student'&&(mode=='title'||c.st=='wander'&&!c.err&&S.fac[c.sch]>=25))think(c,dt);else if(c!=me&&c.st!='wolf')c.sp=0;
  if(q){q.p+=q.v*dt;if(q.p>100||q.p<0){q.v*=-1;q.p=clamp(q.p,0,100)}$('pin').style.left=q.p+'%'}
- circleStep(dt);for(const c of people){if(net)acts(c);pose(c,dt);if(c.bike||c.act||c.pack||c.food)gear(c,dt)}if(was=='play'){if(mode=='play')deliver(dt);noTunnel(x0,z0);if(mode=='play')dorms(dt)}vans.step(dt);wordStep(dt);things(dt);selling(dt);if(net){bikes.step(dt,net.actor);if(mode=='online')dorms(dt)}
+ circleStep(dt);for(const c of people){if(net)acts(c);pose(c,dt);if(c.bike||c.act||c.pack||c.food)gear(c,dt)}if(was=='play'){if(mode=='play')deliver(dt);noTunnel(x0,z0);if(mode=='play')dorms(dt)}vans.step(dt);dogStep(dt);wordStep(dt);things(dt);selling(dt);if(net){bikes.step(dt,net.actor);if(mode=='online')dorms(dt)}
  for(let i=pops.length;i--;){const p=pops[i];p.t-=dt;p.vy-=20*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;if(p.t<0){sc.remove(p.m);pops.splice(i,1)}}
  const m=!net&&mode!='title'&&M[S.m];beam.visible=!!(m||E)&&mode!='title'&&mode!='look';if(beam.visible){const p=goalAt();beam.material.color.set(E?0x19c3e8:0xff5a1f);beam.position.set(p.x,H(p.x,p.z)+12,p.z);beam.material.opacity=clamp((dist(me,p)-5)/40,0,.36)}
  ringM.visible=S.m==2&&step==1;if(ringM.visible){const r=RACE[ring];ringM.position.set(r[0],H(r[0],r[1])+2.4,r[1]);ringM.rotation.y+=dt*2}
@@ -937,11 +945,11 @@ let voiceUi=null,voiceT=0;
 async function online(p){const nm=$('nick').value.trim(),b=$('whogo');b.disabled=true;b.textContent='Connecting…';try{localStorage.setItem('polelife-name',nm)}catch(e){}
  try{const n=await netPlay({...p,name:nm},{
   // same seed, same face and clothes on every phone
-  add(l){if(l.kind=='ambulance')return vans.add();const x=0,z=0;rnd.f=l.rand;const c=l.kind=='courier'?newRider():l.kind=='medic'?person('friend',x,z,MEDIC):person(l.kind,x,z,l.kind=='guard'?cop:l.kind=='friend'?{...FRIEND[l.name],name:l.name}:l.kind=='player'?{...wear(l.av,l.sch,l.g,l.hj),name:l.name}:{sch:l.sch,name:l.name,fem:l.g=='f',bag:R()<.6?pick(['#14213a','#7a2230','#2c4a6e','#4b5a3a']):0});rnd.f=Math.random;c.st='net';c.angry=0;return c},
-  remove:c=>c.van?vans.remove(c):drop(c),
+  add(l){if(l.kind=='ambulance')return vans.add();if(l.kind=='dog')return dogs.add(l.seed);const x=0,z=0;rnd.f=l.rand;const c=l.kind=='courier'?newRider():l.kind=='medic'?person('friend',x,z,MEDIC):person(l.kind,x,z,l.kind=='guard'?cop:l.kind=='friend'?{...FRIEND[l.name],name:l.name}:l.kind=='player'?{...wear(l.av,l.sch,l.g,l.hj),name:l.name}:{sch:l.sch,name:l.name,fem:l.g=='f',bag:R()<.6?pick(['#14213a','#7a2230','#2c4a6e','#4b5a3a']):0});rnd.f=Math.random;c.st='net';c.angry=0;return c},
+  remove:c=>c.van?vans.remove(c):c.dog?dogs.remove(c):drop(c),
   kick(n){const big=MOVES[n].damage>1;startKick(me,MOVES[n].act);comboT=2;beep(big?820:560,big?.4:.2,'sine',.07)},
-  hit(by,to,left,n){if(!to)return;const m=n==BY_BAT?BAT:MOVES[n],big=m.damage>1,out=!left;if(m==BAT&&by){if(!by.move)startKick(by,BAT.act);if(by.move)by.move.t=Math.max(by.move.t,BAT.hit-.06);if(to==me)say(by,pick(GUARDS.hit),1.4)}to.max=HEALTH;to.hp=left;to.hitAt=performance.now();startFlight(to,n,out);for(let i=0;i<(out?3:1);i++)pop(to.x,to.y+2.2,to.z,out?pick(['#ffd23c','#ff5a1f','#ffffff']):undefined);word(pick(out?OUT_WORDS:HIT_WORDS),to.x,to.y+4.4,to.z,out||big);beep(big||out?95:170,.16);if((to==me||by==me)&&!calm)shake=out||big?.28:.12;
-   if(out){beep(1200,1,'sine',.09);setTimeout(()=>beep(60,.3,'sawtooth'),1050);if(by&&m!=BAT)by.win=2.4;if(by==me)toast('Knocked out! The ambulance is coming.')}},
+  hit(by,to,left,n){if(!to)return;const m=n==BY_BAT?BAT:n==BY_DOG?BITE:MOVES[n],big=m.damage>1,out=!left;if(m==BAT&&by){if(!by.move)startKick(by,BAT.act);if(by.move)by.move.t=Math.max(by.move.t,BAT.hit-.06);if(to==me)say(by,pick(GUARDS.hit),1.4)}to.max=HEALTH;to.hp=left;to.hitAt=performance.now();startFlight(to,n,out);for(let i=0;i<(out?3:1);i++)pop(to.x,to.y+2.2,to.z,out?pick(['#ffd23c','#ff5a1f','#ffffff']):undefined);word(pick(out?OUT_WORDS:n==BY_DOG?DOG_WORDS.bite:HIT_WORDS),to.x,to.y+4.4,to.z,out||big);beep(big||out?95:170,.16);if((to==me||by==me)&&!calm)shake=out||big?.28:.12;
+   if(out){beep(1200,1,'sine',.09);setTimeout(()=>beep(60,.3,'sawtooth'),1050);if(by&&n>=0)by.win=2.4;if(by==me)toast('Knocked out! The ambulance is coming.')}},
   stick(){const x=(K.d?1:0)-(K.a?1:0)+jx,y=(K.s?1:0)-(K.w?1:0)+jy,l=Math.min(1,Math.hypot(x,y));if(me.ride&&mode=='online'&&l>.12)return{a:Math.atan2(x,-y),l,x:0};return mode=='online'&&l>.12?{a:Math.atan2(x*Math.cos(yaw)+y*Math.sin(yaw),-x*Math.sin(yaw)+y*Math.cos(yaw)),l,x:x/Math.hypot(x,y)}:{a:0,l:0,x:0}},
   sit(i){sitOn(i)},bought,bikes:bikes.set,ride(i){bikes.ride(i);beep(330,.08,'triangle',.08)},
   look(dt,s){comboT-=dt;if(me.ride&&lookT<=0){let d=(me.ry+Math.PI-yaw)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;yaw+=d*Math.min(1,dt*3.6);pit+=(.27-pit)*Math.min(1,dt*2)}if(lookT<=0&&s.l)yaw-=s.x*dt*1.1;lookT-=dt},
@@ -950,10 +958,10 @@ async function online(p){const nm=$('nick').value.trim(),b=$('whogo');b.disabled
   circle:s=>wolfUi.update(s),voiceChanged(){voiceUi&&voiceUi.show()},
   delivered(id,c){handed(MENU.find(i=>i.id==id),c)},
   beep:()=>beep(420,.07,'sine',.08),toast,me});
-  begin(null,p,1);net=n;nick=nm;voiceUi=createVoiceUi({voice:n.voice,muted:n.muted,near:n.near,report:id=>n.room.send('v',['report',id]),toast});if(!touch)controls.hints(true);for(const c of[...people])if(c!=me&&c!=seller)drop(c);bodies.clear();fleet=order=ring8=null;cast.clear();for(const g of guards)g.inside=1;tr=0;lock=null;E=null;comboT=-9;const[x,z,ry]=n.spawn;put({x,z});me.ry=ry;yaw=ry-Math.PI;camY=H(x,z);route=[];mode='online'}
+  begin(null,p,1);net=n;nick=nm;voiceUi=createVoiceUi({voice:n.voice,muted:n.muted,near:n.near,report:id=>n.room.send('v',['report',id]),toast});if(!touch)controls.hints(true);for(const c of[...people])if(c!=me&&c!=seller)drop(c);bodies.clear();for(const d of[...dogs.dogs])dogs.remove(d);packBody.clear();fleet=order=ring8=pack=null;cast.clear();for(const g of guards)g.inside=1;tr=0;lock=null;E=null;comboT=-9;const[x,z,ry]=n.spawn;put({x,z});me.ry=ry;yaw=ry-Math.PI;camY=H(x,z);route=[];mode='online'}
  catch(e){$('lives').textContent=e&&e.message||'Could not reach the server.';b.disabled=false;b.textContent='Join'}}
 const h=window.claude?.hot;h?.snapshot?.(()=>({S}));h?.ready?h.ready(boot):boot(h?.data??{});
 performance.mark('built');
-window.game={doorMarks,mayGoIn,zones,ambience,groundAt,controls,rooms,HOUSES,doorway,vans,startKick,startFlight,MOVES,packAll(){while(packing)packing(1e9)},get packed(){return!packing},perf,ease,get eased(){return[...eased]},cam,eye,openWardrobe,changeLook,wolfUi,CIRCLE,phone,get fleet(){return fleet},get order(){return order},get net(){return net},get voiceUi(){return voiceUi},pathLen:(a,b)=>field(nearest(b.x,b.z))[nearest(a.x,a.z)],DM,RES,dormAt,home,school,Q,joy(a,b){jx=a;jy=b},shot(x,z,y,X,Z,Y){const v=me.g.visible;me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);cull();rd.render(sc,cam);rd.render(sc,cam);me.g.visible=v},quiet(){rd.render=()=>{}},closeup(x,z,y,X,Z,Y){me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);window.requestAnimationFrame=()=>0;rd.render(sc,cam);rd.render(sc,cam)},music,info:()=>rd.info.render,mem:()=>({...rd.info.memory,programs:rd.info.programs.length,keys:rd.info.programs.map(p=>p.cacheKey)}),get tr(){return tr},set tr(v){tr=v},get lock(){return lock},set lock(v){lock=v},get E(){return E},USE,grab,doA,doP,doJ,fire,social,startErrand,mountUp,top(){sky.visible=false;for(const c of CH)c.q.visible=true;sc.fog.far=9e3;sc.fog.near=8e3;cam.position.set(20,560,8.1);cam.up.set(0,0,-1);cam.fov=48;cam.updateProjectionMatrix();cam.lookAt(20,0,8);rd.render(sc,cam)},H,D,G,solid,inP,SPOT,RACE,bigMap,people,wallAt,setYaw(y,p){yaw=y;pit=p??pit},get S(){return S},me,people,M,tick:tickAll,strike,action,door,get mode(){return mode},get step(){return step},get foes(){return foes},get hp(){return hp},set hp(v){hp=v}};
+window.game={dogs,get pack(){return pack},doorMarks,mayGoIn,zones,ambience,groundAt,controls,rooms,HOUSES,doorway,vans,startKick,startFlight,MOVES,packAll(){while(packing)packing(1e9)},get packed(){return!packing},perf,ease,get eased(){return[...eased]},cam,eye,openWardrobe,changeLook,wolfUi,CIRCLE,phone,get fleet(){return fleet},get order(){return order},get net(){return net},get voiceUi(){return voiceUi},pathLen:(a,b)=>field(nearest(b.x,b.z))[nearest(a.x,a.z)],DM,RES,dormAt,home,school,Q,joy(a,b){jx=a;jy=b},shot(x,z,y,X,Z,Y){const v=me.g.visible;me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);cull();rd.render(sc,cam);rd.render(sc,cam);me.g.visible=v},quiet(){rd.render=()=>{}},closeup(x,z,y,X,Z,Y){me.g.visible=false;cam.position.set(x,H(x,z)+y,z);cam.lookAt(X,H(X,Z)+Y,Z);window.requestAnimationFrame=()=>0;rd.render(sc,cam);rd.render(sc,cam)},music,info:()=>rd.info.render,mem:()=>({...rd.info.memory,programs:rd.info.programs.length,keys:rd.info.programs.map(p=>p.cacheKey)}),get tr(){return tr},set tr(v){tr=v},get lock(){return lock},set lock(v){lock=v},get E(){return E},USE,grab,doA,doP,doJ,fire,social,startErrand,mountUp,top(){sky.visible=false;for(const c of CH)c.q.visible=true;sc.fog.far=9e3;sc.fog.near=8e3;cam.position.set(20,560,8.1);cam.up.set(0,0,-1);cam.fov=48;cam.updateProjectionMatrix();cam.lookAt(20,0,8);rd.render(sc,cam)},H,D,G,solid,inP,SPOT,RACE,bigMap,people,wallAt,setYaw(y,p){yaw=y;pit=p??pit},get S(){return S},me,people,M,tick:tickAll,strike,action,door,get mode(){return mode},get step(){return step},get foes(){return foes},get hp(){return hp},set hp(v){hp=v}};
 requestAnimationFrame(frame);
 }}
