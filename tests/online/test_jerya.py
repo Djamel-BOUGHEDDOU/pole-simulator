@@ -57,8 +57,8 @@ try:
             o.wait_for_selector('#jyrun:not([hidden])');check('a friend next to me sees the invitation',"Join Ali's run" in o.inner_text('#jyrun'),o.inner_text('#jyrun'));shot(o,'j06_invited');o.click('#jyrun')
             o.wait_for_function('!!game.jerya.now');a.wait_for_function('game.jerya.now.with.length==1');check('both are in the same group',a.evaluate('game.jerya.now.with[0][0]')=='Omar')
             a.wait_for_function('!game.phone.isOpen');a.wait_for_timeout(1200);check('the clock waits for the first step',a.evaluate('game.jerya.now.s')==0)
-            # my own count of the way, to compare
-            a.evaluate("()=>{let x=game.me.x,z=game.me.z;window.way=0;setInterval(()=>{window.way+=2*Math.hypot(game.me.x-x,game.me.z-z);x=game.me.x;z=game.me.z},50)}")
+            # my own count of the way, to compare. Not more often: the small corrections of the picture would count as way
+            a.evaluate("()=>{let x=game.me.x,z=game.me.z;window.way=0;setInterval(()=>{window.way+=2*Math.hypot(game.me.x-x,game.me.z-z);x=game.me.x;z=game.me.z},200)}")
             for g in(a,o):g.evaluate(DRIVE)
             a.wait_for_timeout(9000);shot(a,'j07_pill');check('it goes on with the phone put away',a.is_visible('#jyrun') and a.evaluate(M)>100,a.inner_text('#jyrun'))
             a.click('#jyrun');a.wait_for_selector('.jy .clock');a.wait_for_timeout(2600);shot(a,'j08_live');check('the page shows the way so far, and the friend','Omar' in a.inner_text('.jy .pals'))

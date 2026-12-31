@@ -69,7 +69,7 @@ export function openActivities(folder = DATA, now: () => number = Date.now, kept
   const together = <T>(f: () => T): T => { db.exec('BEGIN IMMEDIATE'); try { const r = f(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
   const ago = (at: number) => Math.max(0, Math.round((now() - at) / 1000));
 
-  /** False when it was the last one for today. */
+  /** False when those of today are used up. */
   function spend(author: string, what: 'uploads' | 'comments', most: number): boolean {
     const day = Math.floor(now() / DAY);
     db.prepare('DELETE FROM jerya_day WHERE day < ?').run(day);
