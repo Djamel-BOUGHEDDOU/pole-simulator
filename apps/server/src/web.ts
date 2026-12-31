@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import express, { type Application, type Request } from 'express';
 import { feedbackRoutes } from './feedback/web.ts';
 import type { Store } from './feedback/store.ts';
+import { activities } from './jerya/index.ts';
+import { jeryaRoutes } from './jerya/web.ts';
 import { relayed } from './secure.ts';
 import { MAX_PLAYERS } from './limits.ts';
 import { report, type PlayerRow } from './systems/meter.ts';
@@ -40,6 +42,7 @@ export function web(app: Application, players: () => PlayerRow[], reports: () =>
   });
   app.get('/inspector/logs/:day', (q, s) => { const day = String(q.params.day); if (DAY.test(day)) s.download(`${LOGS}/${day}.jsonl`, `pole-simulator-${day}.jsonl`, e => { if (e && !s.headersSent) s.status(404).end(); }); else s.status(404).end(); });
   feedbackRoutes(app, store, owner);
+  jeryaRoutes(app, activities, owner);
   app.post('/inspector/remove/:id', owner, (q, s) => { ban(Number(q.params.id)); s.json({}); });
 
   const older = keepAssets(CLIENT);

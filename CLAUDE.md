@@ -105,6 +105,7 @@ python tests/online/test_fight.py             # kicks, knock-out, ambulance, nee
 python tests/online/test_feedback.py          # ideas and bugs, from the game to the inspector, needs pnpm build
 python tests/online/test_bike.py              # campus bikes of two players, needs pnpm build
 python tests/online/test_benches.py            # sitting on the benches, online and alone, needs pnpm build
+python tests/online/test_jerya.py              # Jerya, the running app: two players, feed, limits, alone, needs pnpm build
 python tests/online/test_kiosk.py              # buying food at the kiosk, online and alone, needs pnpm build
 python tests/online/test_walls.py              # low walls and people in the way, online and alone, needs pnpm build
 python tests/online/test_ambience.py           # steps, campus sounds, wind, alone, needs pnpm build

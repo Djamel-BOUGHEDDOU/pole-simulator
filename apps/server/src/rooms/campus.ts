@@ -5,6 +5,8 @@ import { ACT, BAT, BODY, BY_BAT, createGuards, harm, EATING, EAT_EVERY, EAT_TIME
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
 import { log } from '../systems/log.ts';
+import { activities } from '../jerya/index.ts';
+import { createRuns, type Runner } from '../jerya/runs.ts';
 import { lastTime, saveSeats, takeSeat, type Seat } from '../systems/seats.ts';
 import { createVoice, type Report } from '../systems/voice.ts';
 import { MAX_PLAYERS, TOO_BUSY } from '../limits.ts';
@@ -26,7 +28,7 @@ const USE_EVERY = TICK_RATE / 2;
 /** Only for tests: everybody starts at this place, "x,z". */
 const TEST_SPAWN = process.env.TEST_SPAWN?.split(',').map(Number);
 
-interface Player { ticket: string; f: Fighter; look: Look; dressed: number; body: Rider & Customer; used: number; bench: number; eat: number; snack: number; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; /** players shown at once */ most: number; since: number; bytes: [number, number, number, number, number] }
+interface Player { run: Runner; ticket: string; f: Fighter; look: Look; dressed: number; body: Rider & Customer; used: number; bench: number; eat: number; snack: number; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; /** players shown at once */ most: number; since: number; bytes: [number, number, number, number, number] }
 
 const pose = (id: number, b: { x: number; z: number; ry: number; sp: number; jh?: number; hold?: number }, act?: number): Pose =>
   [id, Math.round(b.x * 100), Math.round(b.z * 100), Math.round((b.ry % 6.2832) * 1000), Math.round(b.sp * 10), Math.round((b.jh ?? 0) * 100), act ?? (b.hold ? ACT.hold : ACT.none)];
@@ -64,6 +66,8 @@ export class CampusRoom extends Room {
   private bikes = createBikes(world, bikeStands(doors));
   private rescue = createRescue(world, roads, seeded(118), () => ++this.ids);
   private helpLook = new Map<number, Look>();
+  /** Jerya: runs and rides that are being measured. */
+  private runs = createRuns(activities);
   private riderLook = new Map<number, Look>();
   private loop?: NodeJS.Timeout;
   private ids = 0;
@@ -148,6 +152,7 @@ export class CampusRoom extends Room {
       p.f.kx = p.f.kz = 0;
       log('door', { id: p.look.id, door: to.room < 0 ? 'out' : doors[to.room].key });
     });
+    this.onMessage('y', (client: Client, m: unknown) => { const p = this.players.get(client.sessionId); if (p) this.runs.message(p.run, m); });
     this.onMessage('o', (client: Client, id: unknown) => {
       const p = this.players.get(client.sessionId);
       if (!p || p.order || inRoom(p.body.z) || typeof id != 'string' || !ITEMS.some(i => i.id == id)) return;
@@ -180,7 +185,7 @@ export class CampusRoom extends Room {
 
   save() {
     if (this.over) return; // the new version has them now
-    saveSeats(this.clockMin, this.ids, Object.fromEntries([...this.players.values()].map(p => [p.ticket, { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }), ...(this.voice.state(p.look.id) == 'removed' && { silenced: true as const }) } satisfies Seat])));
+    saveSeats(this.clockMin, this.ids, Object.fromEntries([...this.players.values()].map(p => [p.ticket, { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }), ...(this.voice.state(p.look.id) == 'removed' && { silenced: true as const }), run: this.runs.keep(p.run) } satisfies Seat])));
   }
 
   /** Returns how many players are still here. tell false: the server stops, and the phones notice by themselves. */
@@ -218,7 +223,7 @@ export class CampusRoom extends Room {
     let seat: Seat | null = null;
     if (twin) { // the same phone, back before its old line was given up
       const [key, p] = twin;
-      seat = { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }) };
+      seat = { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }), run: this.runs.keep(p.run) };
       this.gone(key);
       p.client.leave(4001);
     } else if (j.from) {
@@ -229,7 +234,9 @@ export class CampusRoom extends Room {
     const [x, z, ry] = seat ? seat.at : TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = seat?.look.id ?? ++this.ids, side = seat ? 0 : [0, 1.6, -1.6, 3.2, -3.2][id % 5];
     const body = onFoot({ x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 });
     world.bump(body, BODY);
-    this.players.set(client.sessionId, { ticket, f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(seat?.look.name ?? j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, used: 0, bench: -1, eat: 0, snack: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, most: MAX_SEEN, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
+    const run = this.runs.join({ id, name: () => me.look.name!, at: () => ({ x: body.x, z: body.z, h: world.height(body.x, body.z), bike: body.bike >= 0, out: me.f.down ? 'down' : inRoom(body.z) ? 'inside' : null }), send: m => me.client.send('y', m) }, seat?.run);
+    this.players.set(client.sessionId, { run, ticket, f: fighter(), look: { id, kind: 'player', seed: id * 7919, name: freeName(seat?.look.name ?? j.name, [...this.players.values()].map(p => p.look.name!)), g: j.g, sch: j.sch, hj: j.hj, av: j.av }, dressed: 0, used: 0, bench: -1, eat: 0, snack: 0, body, client, order: null, queue: [], ack: 0, credit: BURST, idle: 0, sees: new Set(), again: true, perf: null, loaded: false, most: MAX_SEEN, since: performance.now(), bytes: [performance.now(), 0, 0, 0, 0] });
+    const me = this.players.get(client.sessionId)!;
     // coming back is no new start: not safe again, no second meal. The same fighter, so a kick on its way still lands
     if (before) Object.assign(this.players.get(client.sessionId)!, { f: Object.assign(before.f, { move: -1, aim: null }), eat: before.eat, snack: before.snack, used: before.used });
     client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry], ticket } satisfies Welcome);
@@ -252,7 +259,7 @@ export class CampusRoom extends Room {
 
   onReconnect(client: Client) {
     const p = this.players.get(client.sessionId);
-    if (p) { p.client = client; p.sees.clear(); p.again = true; this.voice.again(p.look.id); log('back', { id: p.look.id }); }
+    if (p) { p.client = client; p.sees.clear(); p.again = true; this.voice.again(p.look.id); this.runs.again(p.run); log('back', { id: p.look.id }); }
   }
 
   onLeave(client: Client) { if (this.players.has(client.sessionId)) this.gone(client.sessionId); }
@@ -261,7 +268,7 @@ export class CampusRoom extends Room {
     const p = this.players.get(key);
     this.circle.forget(key);
     this.players.delete(key);
-    if (p) this.bikes.getOff(p.body);
+    if (p) { this.bikes.getOff(p.body); this.runs.leave(p.run); }
     if (p) { this.voice.forget(p.look.id); this.rescue.forget(p.body); log('leave', { id: p.look.id, minutes: Math.round((performance.now() - p.since) / 6e4), online: this.players.size }); }
     if (p) console.log(`- player ${p.look.id} (${this.players.size} online)`);
   }
@@ -292,6 +299,7 @@ export class CampusRoom extends Room {
       const p = [...this.players.values()].find(p => p.body == v);
       if (p) { revive(p.f); log('up', { id: p.look.id }); }
     }
+    measure('Jerya', () => this.runs.step());
     for (const id of this.helpLook.keys()) if (![...this.rescue.cars, ...this.rescue.medics].some(c => c.id == id)) this.helpLook.delete(id);
     for (const p of this.players.values()) if (p.order && !this.fleet.riders.includes(p.order.rider)) p.order = null;
     for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);

@@ -3,7 +3,7 @@ import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { HOUSES } from '../places.ts';
 import { worldData } from '@pole/map';
-import { onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
+import { onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RunMsg, type RunNews } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
@@ -32,6 +32,10 @@ export interface Hooks {
   ride(bike: number): void;
   /** You sit on this bench now, -1: you stand. */
   sit(bench: number): void;
+  /** Jerya: what the server measured. */
+  run(m: RunNews): void;
+  /** The secret key of this phone for Jerya, '' when it was never used. */
+  runKey(): string;
   /** The seller gave you this. */
   bought(snack: string): void;
 }
@@ -96,6 +100,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('m', (m: Roster) => { roster = m; });
     r.onMessage('v', (m: VoiceNews) => { void voice.news(m); });
     r.onMessage('g', (s: WolfState) => h.circle(s));
+    r.onMessage('y', (m: RunNews) => { if (r == room) h.run(m); });
     r.onMessage('k', (id: string) => h.bought(id));
     r.onMessage('b', (l: BikeState[]) => h.bikes(l));
     r.onMessage('u', () => { if (r == room) void move(); });
@@ -104,6 +109,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onLeave(() => { if (r == room && !gone && !moving) void move(); });
     try { welcome = await hello; } catch (e) { void r.leave(); throw e; }
     room = r;
+    if (h.runKey()) r.send('y', ['hello', h.runKey()]);
   }
 
   /** The server was updated, or is gone: take the same place in the one that answers now. */
@@ -253,6 +259,8 @@ export async function netPlay(who: Who, h: Hooks) {
     bike() { if (!down) room.send('b'); },
     /** On the bench in front of me, or up again. */
     bench() { if (!down) room.send('c'); },
+    /** Jerya: start, pause, finish, upload. */
+    run(m: RunMsg) { if (!down && !gone) room.send('y', m); },
     /** A snack from the kiosk. */
     snack(id: string) { if (!down) room.send('k', id); },
     order(item: string) { if (!down) room.send('o', item); },
