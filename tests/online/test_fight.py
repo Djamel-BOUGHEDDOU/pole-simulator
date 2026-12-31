@@ -57,6 +57,8 @@ try:
         B.wait_for_timeout(500);b0=B.evaluate('[game.net.info.x,game.net.info.z]');B.evaluate('game.joy(0,-1)');B.wait_for_timeout(700);b1=B.evaluate('[game.net.info.x,game.net.info.z]');B.evaluate('game.joy(0,0)')
         check('who is knocked out cannot walk',abs(b0[0]-b1[0])+abs(b0[1]-b1[1])<.3,(b0,b1))
         check('the other phone sees them on the ground',A.evaluate("game.people.some(p=>p.name=='Omar'&&p.act==11)"));shot(A,'2-out',b1)
+        for g,who in((A,"game.people.find(p=>p.name=='Omar')"),(B,'game.me')):
+            y=g.evaluate("()=>{const c="+who+";return[c.head,c.tor,...c.J].map(b=>+(b.getWorldPosition(b.position.clone()).y-c.y).toFixed(2))}");check('lies on the ground, not under it',min(y)>-.05 and max(y)<1.3,y)
         v=until(A,f'(()=>{{const v={VANS};return v.length&&v[0].x?v:0}})()',4);far=v and ((v[0]['x']-b1[0])**2+(v[0]['z']-b1[1])**2)**.5
         check('one ambulance comes, from far, with its siren',v and len(v)==1 and far>55 and v[0]['act']&1 and v[0]['sound'],(v,far and round(far)));print('    on the screen:',B.inner_text('#goal').replace('\n',' | '))
         v=until(A,f'(()=>{{const v={VANS}[0];return v&&v.seen&&Math.hypot(v.x-game.me.x,v.z-game.me.z)<26?v:0}})()',30);check('it gets close by road',bool(v),v);v and shot(A,'3-coming',[v['x'],v['z']])

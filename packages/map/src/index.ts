@@ -22,6 +22,6 @@ export interface Places { spawn: Record<string, [number, number, number]>; peopl
 /** The roads a car can use. t: 0 road, 1 footway, 2 highway outside. */
 export const roadLines = (campus: any): Pt[][] => campus.r.filter((q: any) => q.t == 0).map((q: any) => q.p); // any: generated JSON
 
-/** Everything the simulation needs, from the JSON files. The town only gives the heights outside the campus. */
-export const worldData = (campus: any, townHeights: any, solids: any) => // any: generated JSON, too large to type usefully
-  ({ ground: decodeGrid(campus.h), around: decodeGrid(townHeights), graph: campus.g as GraphNode[], residences: campus.dm as Residence[], solids: [...decodeSolids(solids), ...benchSolids()] });
+/** Everything the simulation needs, from the JSON files. The town only gives the heights outside the campus. more: obstacles that do not come from the map, like the restaurants. */
+export const worldData = (campus: any, townHeights: any, solids: any, more: Solid[] = []) => // any: generated JSON, too large to type usefully
+  ({ ground: decodeGrid(campus.h), around: decodeGrid(townHeights), graph: campus.g as GraphNode[], residences: campus.dm as Residence[], solids: [...decodeSolids(solids), ...benchSolids(), ...more] });

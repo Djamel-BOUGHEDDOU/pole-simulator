@@ -27,7 +27,9 @@ describe('structure', () => {
     const of = new Map<string, string>();
     for (const c of readdirSync('places', { withFileTypes: true }).filter(d => d.isDirectory())) for (const p of readdirSync(`places/${c.name}`)) {
       if (p.startsWith('_')) continue;
-      const dir = `places/${c.name}/${p}`, j = JSON.parse(readFileSync(`${dir}/place.json`, 'utf8'));
+      const dir = `places/${c.name}/${p}`;
+      if (existsSync(`${dir}/restaurant.json`)) { expect(readdirSync(dir), `${dir}: a restaurant is only its restaurant.json`).toEqual(['restaurant.json']); continue; }
+      const j = JSON.parse(readFileSync(`${dir}/place.json`, 'utf8'));
       expect(typeof j.name, dir).toBe('string');
       expect(Array.isArray(j.builders), dir).toBe(true);
       if (existsSync(`${dir}/inside.js`) || existsSync(`${dir}/inside.ts`)) expect(j.room, `${dir}: inside.js needs a "room" in place.json`).toBeTruthy();

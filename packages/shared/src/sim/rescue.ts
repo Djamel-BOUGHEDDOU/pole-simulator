@@ -17,9 +17,11 @@ export interface Victim { x: number; z: number; ry: number }
 export interface Medic { id: number; act: number; body: Stroller; path: Pt[] }
 export interface Ambulance { id: number; x: number; z: number; ry: number; sp: number; act: number; phase: 'come' | 'out' | 'care' | 'back' | 'leave'; to: Victim | null; path: Pt[]; park: number; from: number; /** From the ambulance to the person. */ way: Pt[]; crew: Medic[]; t: number; close: number }
 
-const TOP = 15, CREW = 2, RUN = 9.5, LANE = 0.75, SIDE = 1.5;
+const TOP = 15, CREW = 2, RUN = 9.5, LANE = 0.75, SIDE = 1.4;
+/** They kneel next to the chest and the head: a person who is knocked out lies on the back, the head behind. */
+const CHEST = 0.5, HEAD = 1.6;
 /** Seconds. */
-const CARE = 4.5, LATE_ON_FOOT = 25, LATE_BACK = 14, LATE_ON_ROAD = 45, GIVE_UP = 75;
+const CARE = 4.5, HELP_UP = 1.6, LATE_ON_FOOT = 25, LATE_BACK = 14, LATE_ON_ROAD = 45, GIVE_UP = 75;
 /** Squares of ground looked at in one step. A whole search in one step once stopped the game for more than a second. */
 const LOOK_AT = 1500, LOOK_NEXT_DOOR = 2500;
 /** Beyond this distance (units) nobody sees it appear or disappear. */
@@ -90,7 +92,8 @@ export function createRescue(w: World, r: Roads, rand: Rand, newId: () => number
   }
 
   const back = (c: Ambulance, i: number) => ({ x: c.x - Math.sin(c.ry) * 5 + Math.cos(c.ry) * (i ? -0.8 : 0.8), z: c.z - Math.cos(c.ry) * 5 - Math.sin(c.ry) * (i ? -0.8 : 0.8) });
-  const beside = (v: Victim, i: number) => { const s = i ? -SIDE : SIDE; return { x: v.x + Math.cos(v.ry) * s, z: v.z - Math.sin(v.ry) * s }; };
+  const lying = (v: Victim, i: number) => { const b = i ? HEAD : CHEST; return { x: v.x - Math.sin(v.ry) * b, z: v.z - Math.cos(v.ry) * b }; };
+  const beside = (v: Victim, i: number) => { const s = i ? -SIDE : SIDE, p = lying(v, i); return { x: p.x + Math.cos(v.ry) * s, z: p.z - Math.sin(v.ry) * s }; };
   /** Along the path, then to the exact place. */
   function walkTo(m: Medic, to: { x: number; z: number }, dt: number) {
     const b = m.body, near = (p: Pt, d: number) => Math.hypot(p[0] - b.x, p[1] - b.z) < d;
@@ -167,10 +170,11 @@ export function createRescue(w: World, r: Roads, rand: Rand, newId: () => number
           if (c.crew.every(m => dist(m.body, v) < 3)) c.close += dt;
           if (c.close > 1.2 || c.crew.every((m, i) => dist(m.body, beside(v, i)) < 0.9 || dist(m.body, v) < 1.4)) { c.phase = 'care'; c.t = 0; c.crew[0].act = ACT.press; c.crew[1].act = ACT.kneel; }
         } else if (c.phase == 'care') {
-          if (v) for (const m of c.crew) turn(m.body, Math.atan2(v.x - m.body.x, v.z - m.body.z), dt * 9);
+          if (v) c.crew.forEach((m, i) => { const p = lying(v, i); turn(m.body, Math.atan2(p.x - m.body.x, p.z - m.body.z), dt * 9); });
           if (v && c.t < CARE) continue;
-          if (v) up.push(v);
-          c.to = null;
+          // the person sits up and stands: the medics stay next to them for a moment
+          if (v) { up.push(v); c.to = null; c.act = DOORS; c.t = CARE; c.crew[0].act = ACT.kneel; continue; }
+          if (c.t < CARE + HELP_UP && c.act == DOORS) continue;
           for (const m of c.crew) m.act = ACT.none;
           // somebody else is lying right here: no need to go back to the ambulance first
           const near = looking ? -1 : queue.findIndex(q => dist(q.v, c.crew[0].body) < NEXT_DOOR);
