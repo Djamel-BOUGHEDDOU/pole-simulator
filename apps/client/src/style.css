@@ -38,7 +38,7 @@ canvas{display:block}[hidden]{display:none!important}
 #hud button:active{background:#fff5;transform:scale(.94)}#hud button[hidden]{display:none!important}
 #btns{position:absolute;right:0;bottom:0}
 #bp{right:14px;bottom:22px;width:86px;height:86px}#bp svg{width:38px;height:38px}
-#bj{right:112px;bottom:16px;width:66px;height:66px}#ba{right:92px;bottom:92px;width:68px;height:68px}
+#bj{right:112px;bottom:16px;width:66px;height:66px}#ba{right:102px;bottom:92px;width:68px;height:68px}
 #bw{right:18px;bottom:122px;width:66px;height:66px}#bl{right:92px;bottom:170px;width:58px;height:58px}
 #bx{right:22px;bottom:196px;width:44px;height:44px}
 #ba.on{background:#19a866cc;border-color:#fff}#bp.alert{background:#e0452acc}#bl.on{background:#ffb400b0}
