@@ -20,6 +20,7 @@ export * from './sim/track.ts';
 export * from './sim/race.ts';
 export * from './tables/table.ts';
 export * from './avatar.ts';
+export * from './sport.ts';
 export * from './protocol/index.ts';
 export * from './protocol/perf.ts';
 export * from './protocol/problem.ts';

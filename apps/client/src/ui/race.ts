@@ -1,5 +1,5 @@
 import { COURSES, RACE_WORDS, type CourseInfo } from '@pole/content';
-import { ACT, RACE, along, markAt, measure, progress, type Heading, type Look, type RaceMsg, type RaceSetup, type RaceState, type RaceView, type Track, type World } from '@pole/shared';
+import { ACT, RACE, SPORT_TIME, along, markAt, measure, progress, type Heading, type Look, type RaceMsg, type RaceSetup, type RaceState, type RaceView, type Track, type World } from '@pole/shared';
 import { createAlone } from '../race/alone.ts';
 import { createRaceScene } from '../render/race.ts';
 import './race.css';
@@ -37,7 +37,8 @@ export interface RaceUiHooks {
 const el = (h: string) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild as HTMLElement; };
 const make = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 const set = (e: Element, t: string) => { if (e.textContent != t) e.textContent = t; };
-export const clockText = (s: number, exact = true) => { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${(exact ? (Math.floor(r * 100) / 100).toFixed(2) : String(Math.floor(r))).padStart(exact ? 5 : 2, '0')}`; };
+/** Seconds of play as sport time, the only place where they are changed. digits: 0 to 2 after the second. */
+export const clockText = (played: number, digits = 2) => { const f = 10 ** digits, n = Math.floor(played * SPORT_TIME * f + 1e-6), m = Math.floor(n / f / 60); return `${m}:${((n - m * 60 * f) / f).toFixed(digits).padStart(digits ? 3 + digits : 2, '0')}`; };
 export const lengthText = (m: number) => (m < 995 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 const nth = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
@@ -203,8 +204,8 @@ export function createRaceUi(h: RaceUiHooks) {
       scene.step(dt, h.me, { track: t, s, end: Math.min(end, Math.floor((me.next - 1) / t.marks) * t.length + t.length), next: m, after: me.next < last ? markAt(t, me.next + 1) : null, last: me.next == last });
       const rank = v.order.indexOf(v.you) + 1, left = Math.max(0, end - s) * 2, time = v.phase == 'racing' ? Math.max(0, c) : 0;
       if (rank != place) { place = rank; q(hud, '.place').innerHTML = `${rank}<small>/${v.rows.length}</small>`; }
-      set(q(hud, '.time'), clockText(time, false) + (v.phase == 'racing' ? '.' + Math.floor(time * 10) % 10 : ''));
-      set(q(hud, '.mark'), v.limit - time < 30 ? `Hurry! ${Math.max(0, Math.ceil(v.limit - time))} s left` : `Checkpoint ${me.next}/${last}${v.setup.laps > 1 ? ` · Lap ${Math.floor((me.next - 1) / t.marks) + 1}/${v.setup.laps}` : ''}`);
+      set(q(hud, '.time'), clockText(time, v.phase == 'racing' ? 1 : 0));
+      set(q(hud, '.mark'), v.limit - time < 30 ? `Hurry! ${clockText(Math.max(0, v.limit - time), 0)} left` : `Checkpoint ${me.next}/${last}${v.setup.laps > 1 ? ` · Lap ${Math.floor((me.next - 1) / t.marks) + 1}/${v.setup.laps}` : ''}`);
       set(q(hud, '.left'), `${left < 995 ? Math.round(left) + ' m' : (left / 1000).toFixed(2) + ' km'} to go`);
       q(hud, '.way i').style.width = 100 * s / end + '%';
       const dx = m.x - h.me.x, dz = m.z - h.me.z, y = h.yaw(), a = Math.atan2(dx * Math.cos(y) - dz * Math.sin(y), -dx * Math.sin(y) - dz * Math.cos(y));
