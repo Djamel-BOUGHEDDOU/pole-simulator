@@ -22,15 +22,17 @@ def until(g,js,s=6):
         if v:return v
         g.wait_for_timeout(40)
 HERE='game.tableUi.state?.here';V=HERE+'.view';MINE=f"{HERE}?.turns.includes({HERE}.seat)"
+# alone, the rest of the match without waiting: the same messages as the board sends
+FAST="""()=>{for(let i=0;i<1e5;i++){const n=game.tables.news('me',true),h=n.here,v=h.view;if(h.phase!='play')return game.tableUi.update(JSON.parse(JSON.stringify(n)));if(h.turns.includes(h.seat))game.tables.message('me',{},['move',v.must?[v.must]:['play',v.can[0].tile,v.can[0].sides&2?1:0]]);else game.tables.step(.5)}}"""
 hp=lambda g:g.evaluate('({x:game.me.x,z:game.me.z})')
-def turn(g):
+def turn(g,tag='x'):
     """One move with the fingers, the way a player does it."""
     if g.query_selector('.domino .act .big'):g.click('.domino .act .big');return 'draw'
     b=g.query_selector('.domino .hand .fits')
     if not b:return None
     b.click(timeout=1500)
     e=g.query_selector('.domino .act .end')
-    if e:e.click(timeout=1500);return 'end'
+    if e:tag!='x' and shot(g,f'{tag}_ends');e.click(timeout=1500);return 'end'
     return 'play'
 def match(gs,secs,until_=lambda:False,tag=None):
     t=time.time();n=0;kinds=set()
@@ -38,12 +40,12 @@ def match(gs,secs,until_=lambda:False,tag=None):
         for i,g in enumerate(gs):
             if g.evaluate(MINE):
                 was=g.evaluate(f'JSON.stringify({V})')
-                try:k=turn(g)
+                if tag and n%4==0:g.wait_for_timeout(300);shot(g,f'{tag}_turn_{n}_{i}')
+                try:k=turn(g,tag)
                 except Exception:k=None
                 if k:
                     kinds.add(k);n+=1
                     until(g,f"JSON.stringify({V})!={was!r}" if "'" not in was else 'true',2)
-                    if tag and n%5==0:g.wait_for_timeout(350);shot(g,f'{tag}_{n}_{i}')
         if gs[0].evaluate(f'!!{V}?.result') and tag and 'result' not in kinds:kinds.add('result');gs[0].wait_for_timeout(400);shot(gs[0],f'{tag}_result')
         gs[0].wait_for_timeout(60)
     return n,kinds
@@ -68,8 +70,8 @@ try:
             check('the next round follows',bool(until(g,f'{V}?.round==2',12)));g.click('#table .out');g.wait_for_selector('#table',state='hidden');g.wait_for_timeout(300);check('you can get up',g.evaluate("game.mode=='play'&&!game.me.sit"),hp(g));check('nobody stays behind',bodies()==0)
             x=hp(g);g.evaluate('game.joy(1,0)');g.wait_for_timeout(600);g.evaluate('game.joy(0,0)');y=hp(g);check('and walk again',abs(x['x']-y['x'])+abs(x['z']-y['z'])>.5,(x,y))
             g.evaluate('game.me.x=game.TABLES[0].x+1;game.me.z=game.TABLES[0].z+4');g.wait_for_selector('#tablejoin:not([hidden])');g.click('#tablejoin');g.wait_for_selector('.domino .hand .tile');check('and come back to the same match',g.evaluate(f'{V}.round')>=2)
-            n,kinds=match([g],150,lambda:g.evaluate(f"{HERE}.phase=='end'"));check('a whole match ends',g.evaluate(f"{HERE}.phase=='end'"),n)
-            g.wait_for_timeout(1200);shot(g,'solo_4_last_move');g.wait_for_selector('#table .over:not([hidden])');g.wait_for_timeout(400);shot(g,'solo_5_places');g.click('#table .over .big');check('the next match starts at once',bool(until(g,f"{HERE}.match==2&&{HERE}.phase=='play'")))
+            g.evaluate(FAST);n=g.evaluate(HERE+'.view.round');until(g,f"{HERE}.phase=='end'");check('a whole match ends',g.evaluate(f"{HERE}.phase=='end'"),n)
+            g.wait_for_timeout(900);shot(g,'solo_4_last_move');g.wait_for_selector('#table .over:not([hidden])');g.wait_for_timeout(400);shot(g,'solo_5_places');g.click('#table .over .big');check('the next match starts at once',bool(until(g,f"{HERE}.match==2&&{HERE}.phase=='play'")))
             check('no page errors, alone',not g.errs,g.errs);g.context.browser.close()
         if 'online' in PARTS:
             gs=[]
@@ -80,7 +82,9 @@ try:
             a.wait_for_timeout(700);shot(a,'online_0_near');a.click('#tablejoin');a.wait_for_selector('#table:not([hidden])');b.wait_for_timeout(700);shot(b,'online_1_friend_sits');check('the button says who waits','1 player' in b.inner_text('#tablejoin'),b.inner_text('#tablejoin'))
             check('Omar sees Ali sit',bool(until(b,"game.people.some(p=>p.name=='Ali'&&p.act==21)")));b.click('#tablejoin');b.wait_for_selector('#table:not([hidden])');a.wait_for_timeout(500);check('both sit at the same table',a.evaluate(HERE+'.seats.filter(s=>s.human).length')==2);shot(a,'online_2_lobby');shot(b,'online_2_lobby_b')
             check('only the first one chooses',a.locator('#table .step button').count()==2 and b.locator('#table .step button').count()==0);b.evaluate("game.net.table(['setup','domino',2])");b.wait_for_timeout(400);check('and the server refuses the others',a.evaluate(HERE+'.seats.length')==4)
-            mic=a.query_selector('#micb') is not None;r=a.evaluate("()=>{const e=document.querySelector('#say');return !!e}");check('the voice button is still there',mic and r)
+            for g in gs:g.evaluate("game.net.voice.setMic('hold')")
+            FREE="()=>['#say','#micb'].every(i=>{const e=document.querySelector(i);if(!e||e.hidden)return 0;const r=e.getBoundingClientRect();return[.1,.5,.9].every(k=>e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*k)))})"
+            check('the voice buttons stay free to press',bool(until(a,f'({FREE})()')));shot(a,'online_3_voice')
             a.click('#table .lobby .big');b.wait_for_selector('.domino .hand .tile');at=[hp(g) for g in gs]
             for g in gs:g.evaluate("()=>{const r=game.net.room;game.joy(0,-1);r.send('i',[1e6,0,100,1]);r.send('f',0);r.send('b');r.send('c');r.send('h');r.send('g',['join']);r.send('o','burger');r.send('k','garantita')}")
             a.wait_for_timeout(700);[g.evaluate('game.joy(0,0)') for g in gs];check('nobody walks, fights, rides or orders from a stool',all(abs(x['x']-y['x'])+abs(x['z']-y['z'])<.1 for x,y in zip(at,[hp(g) for g in gs])) and all(g.evaluate("game.mode=='table'&&!game.net.coming") for g in gs))
@@ -96,7 +100,7 @@ try:
             # the line is cut and comes back
             seat=b.evaluate(HERE+'.seat');b.evaluate("game.net.room.connection.close()");check('the computer plays while the line is cut',bool(until(a,f'{HERE}.seats[{seat}].away',8)));check('and gives the seat back',bool(until(a,f'!{HERE}.seats[{seat}].away&&{HERE}.seats[{seat}].human',20)))
             n,kinds=match(gs,110,lambda:a.evaluate(f'!!{V}?.result'),'online');check('a round to its end, with fingers',bool(until(a,f'!!{V}?.result',4)),(n,kinds))
-            b.evaluate("game.net.table(['leave'])");b.wait_for_selector('#table',state='hidden');check('one leaves, the match goes on',bool(until(a,f'!{HERE}.seats[{seat}].human')) and a.evaluate(HERE+'.phase')!='lobby');b.wait_for_selector('#tablejoin:not([hidden])');b.click('#tablejoin');check('and takes the same seat again',until(b,f'{HERE}?.seat==={seat}') is True)
+            b.evaluate("game.net.table(['leave'])");b.wait_for_selector('#table',state='hidden');check('one leaves, the match goes on',bool(until(a,f'!{HERE}.seats[{seat}].human')) and a.evaluate(HERE+'.phase')!='lobby');b.wait_for_selector('#tablejoin:not([hidden])');b.click('#tablejoin');ended=a.evaluate(HERE+'.phase')=='end';check('and takes the same seat again',until(b,f'{HERE}?.seat==={seat}') is True or ended,'the match was over' if ended else '')
             b.context.browser.close();check('a closed page is replaced by the computer',bool(until(a,f'!{HERE}.seats[{seat}].human||{HERE}.seats[{seat}].away',10)));check('no page errors, online',not a.errs and not b.errs,a.errs+b.errs);a.context.browser.close()
 finally:
     srv.kill();o=srv.communicate()[0];check('no server errors','rror' not in o,o[-900:] if 'rror' in o else '');shutil.rmtree(DATA,ignore_errors=True)

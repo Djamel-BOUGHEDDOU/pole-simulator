@@ -17,6 +17,6 @@
 #table .sheet>.over ol{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:5px;max-height:240px;overflow-y:auto;touch-action:pan-y}#table .sheet>.over li.me{background:#ffe08a}#table .sheet>.over ol li{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 12px;border-radius:12px;background:#efe9d8;font-size:16px}#table .sheet>.over ol i{width:26px;text-align:center;font-style:normal;font-size:20px}#table .sheet>.over ol b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#table .sheet>.over ol span{font-size:13px;color:#0f6e42}
 #table .over>.row{display:flex;gap:10px}#table .over>.row>*{flex:1;margin:0}#table .over>.row p{align-self:center;text-align:center}#table .over>.row .big{padding:0 8px;font-size:20px}
 #table .sheet>.rules ul{margin:10px 0 16px;padding-left:22px;font-size:16px;max-height:46vh;overflow-y:auto;touch-action:pan-y}#table .sheet>.rules li{margin-bottom:7px}#table .sheet>.rules .big{width:100%}
-body.attable #say{top:46px;width:68px;height:68px}body.attable #speaking{top:12px;right:12px}
-@media(max-height:700px){#table{--strip:96px}body.attable #say{top:20px}#table .lobby .games button{min-height:76px}}
-@media(max-height:560px){#tablejoin{bottom:20px}#table{--strip:0px}#table .sheet{border-radius:0;padding-top:6px}#table .sheet>.now{margin:2px 0 4px}body.attable #say{top:auto;bottom:16px;right:16px}}
+body.attable.seated #say{top:8px;width:68px;height:68px}body.attable #micb{top:80px;right:24px}body.attable #speaking{top:12px;right:90px}
+@media(max-height:700px){#table{--strip:96px}body.attable.seated #say{top:14px}body.attable #micb{top:22px;right:88px}#table .lobby .games button{min-height:76px}}
+@media(max-height:560px){#tablejoin{bottom:20px}#table{--strip:0px}#table .sheet{border-radius:0;padding-top:6px}#table .sheet>.now{margin:2px 0 4px}body.attable.seated #say{top:auto;bottom:16px;right:16px}body.attable #micb{top:auto;bottom:96px;right:26px}}
