@@ -18,3 +18,4 @@ Things the game shows, or leaves out, without proof.
 - **Mahelma 6.** For foreign students. Nobody is sent there yet, and anyone may enter.
 - **Insides of all buildings.** Nothing is known about them. Every door leads to the same made-up hall, and the banner in it says so.
 - **Benches on the central square.** Made up for the game. The shape follows a picture of a park bench chosen by a contributor, not a photo of the campus.
+- **Kiosk and its seller.** Made up for the game. The food is drawn by hand after a picture, the picture itself is not in the game.

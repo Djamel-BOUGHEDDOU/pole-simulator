@@ -6,7 +6,7 @@ import { worldData } from '@pole/map';
 import { onMap, inRoom, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
-interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; v?: number; sr?: number }
+interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
 interface Stick { a: number; l: number; x: number }
 /** What the game lets this file do. */
 export interface Hooks {
@@ -32,6 +32,8 @@ export interface Hooks {
   ride(bike: number): void;
   /** You sit on this bench now, -1: you stand. */
   sit(bench: number): void;
+  /** The seller gave you this. */
+  bought(snack: string): void;
 }
 
 /** Other people are drawn a little in the past, between two known positions. The crowd is sent half as often. */
@@ -94,6 +96,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('m', (m: Roster) => { roster = m; });
     r.onMessage('v', (m: VoiceNews) => { void voice.news(m); });
     r.onMessage('g', (s: WolfState) => h.circle(s));
+    r.onMessage('k', (id: string) => h.bought(id));
     r.onMessage('b', (l: BikeState[]) => h.bikes(l));
     r.onMessage('u', () => { if (r == room) void move(); });
     r.onDrop(() => { if (r != room || moving) return; down = true; h.toast('Connection lost. Trying again…'); });
@@ -234,7 +237,7 @@ export async function netPlay(who: Who, h: Hooks) {
       if (bench != sitting) h.sit(sitting = bench);
       me.v = cur.v; me.sr = cur.sr;
       if (me.hold) me.hold = Math.max(0, me.hold - dt);
-      me.act = hurt?.[1] ? ACT.down : me.hold ? ACT.hold : ACT.none;
+      me.act = hurt?.[1] ? ACT.down : me.hold ? ACT.hold : me.eat && cur.bike < 0 ? me.snack : ACT.none;
       const now = performance.now();
       for (const o of others.values()) draw(o, now);
       h.look(dt, s);
@@ -247,6 +250,8 @@ export async function netPlay(who: Who, h: Hooks) {
     bike() { if (!down) room.send('b'); },
     /** On the bench in front of me, or up again. */
     bench() { if (!down) room.send('c'); },
+    /** A snack from the kiosk. */
+    snack(id: string) { if (!down) room.send('k', id); },
     order(item: string) { if (!down) room.send('o', item); },
     /** Where the rider with your order is. */
     get coming() { return order && { distance: order[1] * 2, at: others.get(order[0])?.c }; },

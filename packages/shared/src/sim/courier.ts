@@ -4,7 +4,7 @@ import { BODY, turn } from './walk.ts';
 import type { World } from './world.ts';
 
 /** What somebody is doing. Sent to every phone, which picks the animation. 5 to 8 are the POSTURE of the Loup-Garou circle. */
-export const ACT = { none: 0, ride: 1, give: 2, gave: 3, hold: 4, spin: 9, flip: 10, down: 11, kneel: 12, press: 13, wheel: 14, fly: 15, drop: 16, upper: 17, mill: 18, flurry: 19, rocket: 20, bench: 21 } as const;
+export const ACT = { none: 0, ride: 1, give: 2, gave: 3, hold: 4, spin: 9, flip: 10, down: 11, kneel: 12, press: 13, wheel: 14, fly: 15, drop: 16, upper: 17, mill: 18, flurry: 19, rocket: 20, bench: 21, garantita: 22, pizza: 23 } as const;
 
 /** Somebody who can receive a package. npc: stops for the rider. still: stands, so turns to the rider to take the package. */
 export interface Customer { x: number; z: number; ry: number; wait?: number; hold?: number; npc?: boolean; still?: boolean }

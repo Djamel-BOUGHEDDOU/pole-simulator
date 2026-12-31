@@ -7,6 +7,7 @@ export * from './sim/bike.ts';
 export * from './sim/benches.ts';
 export * from './sim/stroll.ts';
 export * from './sim/courier.ts';
+export * from './sim/kiosk.ts';
 export * from './sim/fight.ts';
 export * from './sim/foot.ts';
 export * from './sim/roads.ts';

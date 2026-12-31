@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- The kiosk next to the Library is open, alone and online. Senkouchi stands behind the counter and sells garantita and pizza carré. Eating gives energy back, and everybody sees what you eat.
 - Six wooden benches with metal frames on the central square: three on each side of the palm trees, facing each other. Three people fit on each. Stand next to one and press Sit, alone and online.
 - Campus bikes online. Stand next to one and press Ride. The five bikes are shared: everybody sees who rides which, a bike stays where it is left, and goes back to its stand when it is forgotten and nobody is near. No fighting from the saddle, and whoever is hit falls off.
 - The game is open source. The first screen and the banners inside the buildings lead to the code.

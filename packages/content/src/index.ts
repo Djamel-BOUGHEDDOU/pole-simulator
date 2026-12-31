@@ -16,3 +16,4 @@ export * from './avatar.ts';
 export * from './ambulance.ts';
 export * from './fight.ts';
 export * from './places.ts';
+export * from './kiosk.ts';
