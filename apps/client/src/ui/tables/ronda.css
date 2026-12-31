@@ -8,7 +8,7 @@
 #table .ronda .won{margin-left:auto;font-size:13px;color:#dfe7f7}
 #table .ronda .bar{display:block;height:4px;margin:4px 0 5px;border-radius:2px;background:#0d1728;overflow:hidden}
 #table .ronda .bar i{display:block;height:100%;background:var(--gold);transition:width .6s}
-#table .ronda .who{display:flex;align-items:center;gap:5px;min-height:22px;margin:1px -5px;padding:0 5px;border-radius:8px}
+#table .ronda .who{display:flex;align-items:center;gap:5px;min-height:21px;margin:0 -5px;padding:0 5px;border-radius:8px}
 #table .ronda .who.now{background:var(--gold);color:#1c1503;font-weight:800}
 #table .ronda .who .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #table .ronda .three .who{flex-wrap:wrap;row-gap:1px;padding-bottom:2px}#table .ronda .three .who .name{flex-basis:100%}#table .ronda .three .backs{margin-left:auto;min-height:18px;align-items:center}
@@ -32,16 +32,16 @@
 #table .ronda .ghost svg>rect:first-child{stroke:var(--gold);stroke-width:7}
 #table .ronda .ghost.over{z-index:4;margin:12px -8px -12px 8px}
 #table .ronda .laid{z-index:2;animation:ronda-lay .35s ease-out}
-#table .ronda .news{min-height:20px;margin:0;text-align:center;font-size:15px;text-wrap:balance}
+#table .ronda .news{display:grid;place-items:center;height:36px;margin:0;text-align:center;font-size:15px;line-height:1.2;text-wrap:balance}
 #table .ronda .news.good{color:var(--gold);font-weight:800}
-#table .ronda .hand{display:flex;justify-content:center;gap:10px;min-height:150px;padding-top:12px}
-#table .ronda .hand button{position:relative;flex:none;width:92px;height:138px;margin:0;padding:0;border:0;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;filter:drop-shadow(0 3px 4px #0008);transition:transform .15s;touch-action:manipulation}
+#table .ronda .hand{display:flex;justify-content:center;gap:10px;min-height:142px;padding-top:16px}
+#table .ronda .hand button{position:relative;flex:none;width:84px;height:126px;margin:0;padding:0;border:0;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;filter:drop-shadow(0 3px 4px #0008);transition:transform .15s;touch-action:manipulation}
 #table .ronda .hand button:disabled{filter:brightness(.82);cursor:default}
 #table .ronda .hand button:not(:disabled):active,#table .ronda .hand button.sent{transform:translateY(-10px)}
 #table .ronda .hand button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #table .ronda .hand .dealt{animation:ronda-deal .4s ease-out backwards}
 #table .ronda .hand .dealt:nth-child(2){animation-delay:.08s}#table .ronda .hand .dealt:nth-child(3){animation-delay:.16s}
-#table .ronda .takes{position:absolute;left:50%;top:-11px;transform:translateX(-50%);padding:2px 8px;border-radius:10px;background:#1d7a44;border:2px solid #fff;color:#fff;font-size:13px;font-weight:800;white-space:nowrap}
+#table .ronda .takes{position:absolute;left:50%;top:-20px;transform:translateX(-50%);padding:2px 8px;border-radius:10px;background:#1d7a44;border:2px solid #fff;color:#fff;font-size:13px;font-weight:800;white-space:nowrap}
 #table .ronda .takes.hot{background:#d2362b}
 #table .ronda .empty{align-self:center;color:#c5d0e6;font-size:15px}
 #table .ronda .sum{position:absolute;inset:8px;z-index:6;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px;border-radius:12px;background:#fffaf0f5;color:#14213a;animation:ronda-in .3s}

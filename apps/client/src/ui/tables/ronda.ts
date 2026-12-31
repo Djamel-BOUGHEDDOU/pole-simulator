@@ -66,8 +66,8 @@ function make(): Pick<Board, 'mount' | 'draw'> {
   function news(v: RondaView, who: (i: number) => string, seat: number | null) {
     const p = v.last;
     if (v.calls.length && v.paid && (v.phase == 'deal' || (v.phase == 'end' && !p?.points))) {
-      const all = v.calls.map(c => `${who(c.seat)}: ${c.kind}${c.rank === undefined ? '' : ' of ' + rondaNumber(c.rank)}`).join(', '), to = v.paid ? v.paid.flatMap((n, i) => (n ? [`${team(v, i, who, seat)} +${n}`] : [])) : [];
-      return `${all}. ${to.join(', ')}`;
+      const to = v.paid.flatMap((n, i) => (n ? [`${team(v, i, who, seat)} +${n}`] : []));
+      return `${v.calls.some(c => c.kind == 'tringla') ? 'Tringla' : 'Ronda'}: ${to.join(', ') || 'shared, no points'}`;
     }
     if (v.phase == 'count') return '';
     if (!p) return v.calls.length ? '' : 'Same number takes the card, and all that follow.';
@@ -96,7 +96,7 @@ function make(): Pick<Board, 'mount' | 'draw'> {
           const row = node('who' + (turns.includes(p) ? ' now' : '')), call = v.calls.find(c => c.seat == p), backs = node('backs');
           for (let k = 0; k < v.left[p]; k++) backs.append(node('back'));
           backs.setAttribute('aria-label', `${v.left[p]} cards in the hand`);
-          row.append(node('name', who(p)), call ? node('call', call.kind == 'ronda' ? 'Ronda' : 'Tringla') : '', backs);
+          row.append(node('name', who(p)), call ? node('call', (call.kind == 'ronda' ? 'Ronda' : 'Tringla') + (call.rank === undefined ? '' : ' ' + rondaNumber(call.rank))) : '', backs);
           box.append(row);
         }
         return box;
