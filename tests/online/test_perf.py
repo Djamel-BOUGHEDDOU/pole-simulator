@@ -19,7 +19,7 @@ try:
     for _ in range(50):
         try:urllib.request.urlopen(URL,timeout=1);break
         except Exception:time.sleep(.2)
-    js=next(p for p in (ROOT/'apps/client/dist/assets').glob('index*.js'))
+    js=next(p for p in (pathlib.Path(os.environ.get('CLIENT_DIR') or ROOT/'apps/client/dist')/'assets').glob('index*.js'))
     for enc in('br','gzip','identity'):
         c,h,b=get('assets/'+js.name,**{'Accept-Encoding':enc});check(f'the code is sent as {enc}',c==200 and h.get('Content-Encoding','identity')==enc and (len(b)<js.stat().st_size*.45)==(enc!='identity') and 'javascript' in h['Content-Type'],len(b))
     check('the inspector opens on this computer',get('inspector')[0]==200)
