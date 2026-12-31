@@ -57,7 +57,7 @@ function make(): Pick<Board, 'mount' | 'draw'> {
       q('.people').style.setProperty('--columns', String(columns));
       q('.people').replaceChildren(...names.slice(0, v.points.length).map((_, i) => {
         const p = node('p' + (i == seat ? ' me' : '') + (r ? (r.gains[i] ? ' good' : ' bad') : v.answered[i] ? ' done' : ' now'));
-        p.append(node('name', who(i)), node('pts', r && columns > 3 ? '' : String(v.points[i])), node('st', r ? (r.gains[i] ? `+${r.gains[i]}` : '✗') : v.answered[i] ? '✓' : '…'));
+        p.append(node('name', who(i).replace(/^Student (\d\d)$/, 'Stud. $1')), node('pts', r && columns > 3 ? '' : String(v.points[i])), node('st', r ? (r.gains[i] ? `+${r.gains[i]}` : '✗') : v.answered[i] ? '✓' : '…'));
         return p;
       }));
 
