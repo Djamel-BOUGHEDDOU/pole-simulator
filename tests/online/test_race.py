@@ -31,23 +31,25 @@ PILOT="""effort=>{clearInterval(window.pilot);window.pilot=setInterval(()=>{cons
 far=lambda a,b:math.hypot(a['x']-b['x'],a['z']-b['z'])
 seconds=lambda t:int(t.split(':')[0])*60+float(t.split(':')[1]) if ':' in t else 999
 def together(new,bike):
-    k='bike' if bike else 'foot';A=join(new(),'Ali');B=join(new(),'Omar');A.wait_for_timeout(700)
+    k='bike' if bike else 'foot';ali,omar=('Ziad','Nadir') if bike else('Ali','Omar') # the first two may still be on the campus for some seconds
+    ALI=f"game.people.find(p=>p.name=='{ali}')";A=join(new(),ali);B=join(new(),omar);A.wait_for_timeout(700)
     check(f'{k}: the button at the line offers a race',bool(until(A,"!document.querySelector('#racejoin').hidden")) and A.is_visible('#racejoin'));shot(A,f'{k}-1-line')
-    A.click('#racejoin');until(A,ME);check(f'{k}: Omar sees that Ali waits',bool(until(B,"document.querySelector('#racejoin').innerText.includes('Ali waiting')")),B.inner_text('#racejoin'));shot(B,f'{k}-2-ali-waits')
+    A.click('#racejoin');until(A,ME);check(f'{k}: Omar sees that Ali waits',bool(until(B,"document.querySelector('#racejoin').innerText.includes('"+ali+" waiting')")),B.inner_text('#racejoin'));shot(B,f'{k}-2-ali-waits')
     B.click('#racejoin');check(f'{k}: both are in the group',bool(until(A,f'{ME}.n==2')) and bool(until(B,f'({ME}||{{}}).n==2')))
     check(f'{k}: only Ali chooses',B.locator('#racebox .go').count()==0 and B.locator('#racebox .courses button').first.is_disabled())
     if bike:A.click('#racebox .seg2 button:nth-child(2)');until(B,'game.raceUi.state.race.setup.bike')
     A.wait_for_timeout(250);shot(A,f'{k}-3-group');shot(B,f'{k}-3-group-omar')
     A.click('#racebox .go');check(f'{k}: the countdown runs for both',bool(until(A,f"{ME}.phase=='countdown'")) and bool(until(B,f"{ME}.phase=='countdown'")))
     A.wait_for_timeout(500);x=A.evaluate(AT);A.evaluate("()=>{window.kept=Object.getOwnPropertyDescriptor(game.raceUi,'held');Object.defineProperty(game.raceUi,'held',{get:()=>false,configurable:true});game.joy(0,-1)}");A.wait_for_timeout(700);shot(A,f'{k}-4-countdown')
-    y=B.evaluate("(()=>{const p=game.people.find(p=>p.name=='Ali');return{x:p.x,z:p.z}})()");check(f'{k}: nobody moves before the start, not even with a modified client',far(x,y)<.2,(x,y))
+    y=B.evaluate("(()=>{const p="+ALI+";return{x:p.x,z:p.z}})()");check(f'{k}: nobody moves before the start, not even with a modified client',far(x,y)<.2,(x,y))
     A.evaluate("()=>{game.joy(0,0);Object.defineProperty(game.raceUi,'held',kept)}");A.wait_for_timeout(500);check(f'{k}: and his own phone brings him back',far(x,A.evaluate(AT))<.1,A.evaluate(AT))
+    A.evaluate('game.net.measure()') # going to the line was a jump, from here he moves by himself
     for g,e in((A,1),(B,.8)):g.evaluate(PILOT,e)
     check(f'{k}: they start',bool(until(A,f"{ME}.phase=='racing'",8)));A.wait_for_timeout(1800);shot(A,f'{k}-5-start')
-    if bike:check('bike: both are on a race bike, the bikes of the campus stay',A.evaluate("game.me.ride=='bike'") and B.evaluate("(()=>{const p=game.people.find(p=>p.name=='Ali');return p.act==1&&!!p.bike})()"))
+    if bike:check('bike: both are on a race bike, the bikes of the campus stay',A.evaluate("game.me.ride=='bike'") and B.evaluate("(()=>{const p="+ALI+";return p.act==1&&!!p.bike})()"))
     A.evaluate("()=>{const r=game.net.room;r.send('f',0);r.send('b');r.send('o','coffee');r.send('c')}");T=[];t=time.time();cut=False
     while time.time()-t<45 and A.evaluate('game.raceUi.on'):
-        A.wait_for_timeout(100);T.append((time.time(),B.evaluate("(()=>{const p=game.people.find(p=>p.name=='Ali');return p?{x:p.x,z:p.z}:null})()")))
+        A.wait_for_timeout(100);T.append((time.time(),B.evaluate("(()=>{const p="+ALI+";return p?{x:p.x,z:p.z}:null})()")))
         if len(T)==20:shot(B,f'{k}-6-behind')
         if len(T)==45:shot(A,f'{k}-7-middle')
         if len(T)==50:check(f'{k}: no fight, no bike to get off, no order on the way',not A.is_visible('#bp') and not A.is_visible('#ba') and not A.is_visible('#phoneb') and A.evaluate("!game.net.coming") and A.evaluate('!!game.me.ride')==bike)
@@ -56,12 +58,13 @@ def together(new,bike):
     me=A.evaluate(ME);check(f'{k}: Ali is first',bool(me) and me['place']==1 and 10<me['seconds']<60,me);A.wait_for_timeout(500);shot(A,f'{k}-8-finish')
     if cut:check('foot: he went on after a lost connection',me['place']==1)
     q=[(b[0]-a[0],far(a[1],b[1])) for a,b in zip(T,T[1:]) if a[1] and b[1]];check(f'{k}: on the other phone he moves without jumps',sum(d>max(4,t*32) for t,d in q)<=(2 if cut else 0),round(max(d for _,d in q),1))
-    e=A.evaluate('game.net.info.biggestError');check(f'{k}: the phone guessed the way right',cut or e<(3 if not bike else 3),round(e,2))
+    e=A.evaluate('game.net.info.biggestError');check(f'{k}: the phone guessed the way right',cut or e<1,round(e,2))
     check(f'{k}: Omar is second',bool(until(B,f'({ME}||{{}}).place==2',25)),B.evaluate(ME));check(f'{k}: Ali sees the whole list',bool(until(A,"document.querySelectorAll('#racebox li').length==2&&!document.querySelector('#racebox').innerText.includes('On the way')")),A.inner_text('#racebox'));shot(B,f'{k}-9-second')
     t=[seconds(v) for v in A.locator('#racebox li time').all_inner_texts()];check(f'{k}: times in order',len(t)==2 and t[0]<t[1],t);A.wait_for_timeout(1800)
-    check(f'{k}: on foot again',A.evaluate('!game.me.ride') and B.evaluate("!game.people.find(p=>p.name=='Ali')||!game.people.find(p=>p.name=='Ali').bike"))
+    check(f'{k}: on foot again',A.evaluate('!game.me.ride') and B.evaluate(f'!{ALI}||!{ALI}.bike'))
     A.click('#racebox .alt2');check(f'{k}: the list closes and he walks again',bool(until(A,"game.mode=='online'&&document.querySelector('#racebox').hidden")));a=A.evaluate(AT);A.evaluate('clearInterval(pilot)');A.evaluate('game.joy(0,-1)');A.wait_for_timeout(600);A.evaluate('game.joy(0,0)');check(f'{k}: walks',far(a,A.evaluate(AT))>1)
-    d=sqlite3.connect(DATA+'/pole.db');rows=d.execute('SELECT course,laps,bike,name,seconds FROM race_best WHERE bike=? ORDER BY seconds',(int(bike),)).fetchall();d.close();check(f'{k}: the times are kept',[r[3] for r in rows]==['Ali','Omar'],rows)
+    d=sqlite3.connect(DATA+'/pole.db');rows=d.execute('SELECT course,laps,bike,name,seconds FROM race_best WHERE bike=? ORDER BY seconds',(int(bike),)).fetchall();d.close();check(f'{k}: the times are kept',[r[3] for r in rows]==[ali,omar],rows)
+    check(f'{k}: the list shows sport time, six seconds for each second of play',all(abs(v-r[4]*6)<.02 for v,r in zip(t,rows)),(t,[r[4] for r in rows]))
     check(f'{k}: no page errors',not A.errs and not B.errs,A.errs+B.errs);A.context.browser.close();B.context.browser.close()
 def alone(new):
     g=page(new());g.click('#play');g.click('[data-k=g][data-v=m]');g.click('[data-v=ai]');g.click('#whogo');g.wait_for_timeout(600)

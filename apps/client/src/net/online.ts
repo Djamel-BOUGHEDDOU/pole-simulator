@@ -287,6 +287,8 @@ export async function netPlay(who: Who, h: Hooks) {
     dress(hj: number, av: AvatarCode) { join.hj = hj ? 1 : 0; join.av = av; if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
     /** For the tests. */
+    /** For the tests: measure the errors of the prediction from now on. */
+    measure() { biggest = 0; },
     get info() { return { online, tick, others: [...others.values()].map(o => ({ ...o.look, x: o.c.x, z: o.c.z, jh: o.c.jh })), pending: pending.length, biggestError: biggest, x: cur.x, z: cur.z }; },
     get room() { return room; },
   };

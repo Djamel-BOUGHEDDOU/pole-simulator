@@ -75,7 +75,7 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 | 2 | Rules and boards of **Last Card, Ludo, Four in a row** | `feat/table-games-1` | |
 | 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | |
 | 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | |
-| 5 | **Races** on foot and by bike | `feat/races` | |
+| 5 | **Races** on foot and by bike | `feat/races` | done, waits for task 6. `onResult` in `apps/server/src/rooms/campus.ts` is where Jerya connects |
 | 6 | Bring 1 to 5 together, one protocol number, whole test list, screenshots, changelog, inspector pages to remove comments | `feat/games-and-runs` | |
 | 7 | Live update, with a copy of the database first | owner says yes | |
 
