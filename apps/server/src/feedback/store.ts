@@ -57,11 +57,11 @@ export function openStore(folder = DATA) {
     list: (status?: Status) => (status ? db.prepare(ALL + ' WHERE f.status = ? ORDER BY f.priority DESC, f.id DESC LIMIT 500').all(status) : db.prepare(ALL + ' ORDER BY f.priority DESC, f.id DESC LIMIT 500').all()).map(read),
     history: (id: number) => db.prepare('SELECT at, who, change FROM feedback_history WHERE feedback_id = ? ORDER BY id').all(id) as { at: string; who: Who; change: string }[],
     /** Returns what is wrong, or null when it is saved. */
-    change(id: number, c: Change, who: Who): string | null {
+    change(id: number, c: Change, who: Who, allowed = false): string | null { // allowed: the owner told the agent to decide this one. The history says so
       const e = get(id);
       if (!e) return `There is no entry ${id}.`;
-      if (c.status && c.status != e.status && who == 'agent' && !AGENT[e.status]?.includes(c.status)) return `Only the owner can move it from ${e.status} to ${c.status}.`;
-      if (who == 'agent' && c.priority != null) return 'Only the owner sets the priority.';
+      if (c.status && c.status != e.status && who == 'agent' && !allowed && !AGENT[e.status]?.includes(c.status)) return `Only the owner can move it from ${e.status} to ${c.status}.`;
+      if (who == 'agent' && !allowed && c.priority != null) return 'Only the owner sets the priority.';
       if (c.status == 'duplicate' && (!c.duplicate_of || c.duplicate_of == id || !get(c.duplicate_of))) return 'A duplicate needs the number of the first entry.';
       const n: Change = { status: c.status ?? e.status, priority: c.priority ?? e.priority, feasible: c.feasible ?? e.feasible ?? undefined, plan: c.plan ?? e.plan, duplicate_of: c.status && c.status != 'duplicate' ? undefined : c.duplicate_of ?? e.duplicate_of ?? undefined };
       const said = (['status', 'priority', 'feasible', 'plan'] as const).filter(k => (n[k] ?? null) !== (e[k] ?? null)).map(k => k == 'plan' ? 'plan written' : `${k}: ${e[k] ?? 'none'} -> ${n[k]}`);
@@ -69,7 +69,7 @@ export function openStore(folder = DATA) {
       db.exec('BEGIN');
       try {
         db.prepare('UPDATE feedback SET status = ?, priority = ?, feasible = ?, plan = ?, duplicate_of = ?, updated_at = ? WHERE id = ?').run(n.status!, n.priority!, n.feasible ?? null, n.plan!, n.duplicate_of ?? null, now(), id);
-        db.prepare('INSERT INTO feedback_history (feedback_id, at, who, change) VALUES (?, ?, ?, ?)').run(id, now(), who, said.join(', '));
+        db.prepare('INSERT INTO feedback_history (feedback_id, at, who, change) VALUES (?, ?, ?, ?)').run(id, now(), who, said.join(', ') + (allowed ? ' (allowed by the owner)' : ''));
         db.exec('COMMIT');
       } catch (x) { db.exec('ROLLBACK'); return (x as Error).message; }
       return null;

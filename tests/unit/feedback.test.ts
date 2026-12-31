@@ -26,6 +26,9 @@ describe('the list', () => {
     expect(s.change(id, { status: 'approved' }, 'agent')).toMatch(/owner/);
     expect(s.change(id, { status: 'building' }, 'agent')).toMatch(/owner/);
     expect(s.change(id, { priority: 3 }, 'agent')).toMatch(/owner/);
+    const other = s.add({ kind: 'bug', text: 'Already repaired', name: 'Ali', context: s.get(id)!.context });
+    expect(s.change(other, { status: 'done' }, 'agent', true)).toBeNull();
+    expect(s.history(other)[0]).toMatchObject({ who: 'agent', change: 'status: new -> done (allowed by the owner)' });
     expect(s.change(id, { feasible: 'easy', plan: 'One table, two seats.' }, 'agent')).toBeNull();
     expect(s.change(id, { status: 'approved', priority: 2 }, 'owner')).toBeNull();
     expect(s.change(id, { status: 'building' }, 'agent')).toBeNull();
