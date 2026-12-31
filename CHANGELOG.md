@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.0, 31 December 2026
 
 ### Changed
 - Updates no longer disconnect anybody. The new version starts next to the old one, and every player keeps their place, name, health and voice. After a crash of the server, phones come back by themselves.
