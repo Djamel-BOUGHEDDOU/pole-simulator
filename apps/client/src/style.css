@@ -41,7 +41,7 @@ canvas{display:block}[hidden]{display:none!important}
 #bj{right:112px;bottom:16px;width:66px;height:66px}#ba{right:102px;bottom:92px;width:68px;height:68px}
 #bw{right:18px;bottom:122px;width:66px;height:66px}#bl{right:92px;bottom:170px;width:58px;height:58px}
 #bx{right:22px;bottom:196px;width:44px;height:44px}
-#ba.on{background:#19a866cc;border-color:#fff}#bp.alert{background:#e0452acc}#bl.on{background:#ffb400b0}
+#ba.on{background:#19a866cc;border-color:#fff}#ba.call::after{content:'';position:absolute;inset:-12px;border-radius:50%;border:9px solid #2ee58a;opacity:.2;pointer-events:none;animation:call 1.1s ease-in-out infinite}@keyframes call{50%{opacity:.75}}@media(prefers-reduced-motion:reduce){#ba.call::after{animation:none;opacity:.5}}#bp.alert{background:#e0452acc}#bl.on{background:#ffb400b0}
 #lbtns{position:absolute;left:0;bottom:0}#bs{left:20px;bottom:172px;width:58px;height:58px}#bg{left:20px;bottom:240px;width:62px;height:62px}#bt{left:92px;bottom:240px;width:62px;height:62px}#bg{background:#1b8f58b8!important}#bt{background:#b8372ab8!important}
 #stick{position:absolute;width:120px;height:120px;border-radius:50%;background:#0c132255;border:2px solid #ffffff70;left:20px;bottom:30px}
 #stick i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#ffffffb0}
