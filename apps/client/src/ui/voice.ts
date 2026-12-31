@@ -72,8 +72,7 @@ export function createVoiceUi({ voice, muted, near, report, toast }: Setup) {
   say.onpointerup = say.onpointercancel = say.onlostpointercapture = () => press(false);
   say.onclick = () => { if (voice.mic == 'open') void mic('off'); };
   say.oncontextmenu = e => e.preventDefault(); // a long press must not open the menu of the browser
-  addEventListener('keydown', e => { if (e.key == 'v' && !(e.target instanceof HTMLInputElement)) press(true); if (e.key == 'Escape') close(); });
-  addEventListener('keyup', e => { if (e.key == 'v') press(false); });
+  addEventListener('keydown', e => { if (e.key == 'Escape') close(); });
   addEventListener('blur', () => press(false));
   document.addEventListener('visibilitychange', () => { if (document.hidden) press(false); });
 
@@ -82,7 +81,7 @@ export function createVoiceUi({ voice, muted, near, report, toast }: Setup) {
   voice.hear = heard;
   show();
   return {
-    show,
+    show, press,
     get isOpen() { return !sheet.hidden; },
     /** A few times a second. */
     update() {

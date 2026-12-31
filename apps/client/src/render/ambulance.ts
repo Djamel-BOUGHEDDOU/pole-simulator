@@ -7,7 +7,7 @@ export interface Van { van: true; x: number; z: number; y: number; ry: number; s
 interface Tools { T: any; scene: any; part: any; merge: any; box: any; cyl: any; tex: any; height(x: number, z: number): number; ear(): { x: number; z: number }; audio(): AudioContext | null; far: number }
 
 /** The van is drawn 1.35 times its real size, like the people and cars around it. */
-const SIZE = 1.35, HI = 580, LO = 435, TONE = 0.55, LOUD = 0.05;
+const SIZE = 1.35, HI = 580, LO = 435, TONE = 0.55, LOUD = 0.0225;
 
 export function createVans(k: Tools) {
   const { T } = k, vans: Van[] = [];

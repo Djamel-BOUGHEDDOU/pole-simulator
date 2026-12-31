@@ -15,6 +15,7 @@ canvas{display:block}[hidden]{display:none!important}
 #title .card{background:var(--paper);border-radius:20px;padding:18px;width:min(440px,100%)}
 .go{display:block;width:100%;min-height:56px;border-radius:14px;background:var(--hot);color:#fff;font:400 24px "Lilita One",Impact,sans-serif;box-shadow:0 5px 0 #b83708}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #b83708}
+.go.live{margin-top:14px;background:#19a866;box-shadow:0 5px 0 #0f6e42}
 .alt{display:block;width:100%;min-height:44px;background:none;text-decoration:underline;margin-top:8px}
 #who h2{font-size:28px}#who h3{font:400 18px "Lilita One",Impact,sans-serif;margin:12px 0 6px}
 .seg{display:flex;gap:8px;margin-top:10px}.seg button{flex:1}.seg button,#slist button{min-height:48px;border-radius:12px;background:#e6eaf2;border:3px solid transparent}
