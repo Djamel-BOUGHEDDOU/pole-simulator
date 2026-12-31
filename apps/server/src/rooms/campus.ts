@@ -93,6 +93,8 @@ export class CampusRoom extends Room {
   private riderLook = new Map<number, Look>();
   private loop?: NodeJS.Timeout;
   private ids = 0;
+  /** New players, to start each a little beside the last one. Not their id: that also counts dogs, riders and computer players. The tests know this order: 3.2 west, on the spot, 1.6 east... */
+  private arrived = 3;
   private tick = 0;
   private clockMin = TEST_CLOCK;
   private rand = seeded(20261230);
@@ -276,7 +278,7 @@ export class CampusRoom extends Room {
       if (s) { seat = s.seat; if (this.players.size == 0) this.clockMin = s.clock; }
     }
     const home = Object.keys(RESIDENCES).find(n => RESIDENCES[+n].g == j.g && RESIDENCES[+n].schools.includes(j.sch))!;
-    const [x, z, ry] = seat ? seat.at : TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = seat?.look.id ?? ++this.ids, side = seat ? 0 : [0, 1.6, -1.6, 3.2, -3.2][id % 5];
+    const [x, z, ry] = seat ? seat.at : TEST_SPAWN ? [TEST_SPAWN[0], TEST_SPAWN[1], 0] : places.spawn[home], id = seat?.look.id ?? ++this.ids, side = seat ? 0 : [0, 1.6, -1.6, 3.2, -3.2][++this.arrived % 5];
     const body = onFoot({ x: x + Math.cos(ry) * side, z: z - Math.sin(ry) * side, ry, sp: 0, jh: 0, vy: 0 });
     world.bump(body, BODY);
     const run = this.runs.join({ id, name: () => me.look.name!, at: () => ({ x: body.x, z: body.z, h: world.height(body.x, body.z), bike: body.bike >= 0, out: me.f.down ? 'down' : inRoom(body.z) ? 'inside' : null }), send: m => me.client.send('y', m) }, seat?.run);

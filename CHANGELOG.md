@@ -1,19 +1,20 @@
 # Changelog
 
-## Unreleased
+## v0.7.0, 31 December 2026
+
+Games to play together, runs and races, a chat, and three restaurants. The restaurants, the kiosk at night and the new rescue are by mohammed-el-amine-kichah.
 
 ### Added
 - A green light, a hopping arrow and a sign in front of every main door: this building can be entered, and it waits for somebody to build the inside. Red on the grounds of a residence where you do not live. The Enter button glows when the door opens for you.
-
 - Jerya, a running app on the phone in the game. Start a run or a ride, alone or in a group with friends who stand near you; the server measures time, distance, pace and climb, and draws the way on the map. Its clock runs 6 times faster than a real one, so that paces look like those of real runners while everybody still crosses the campus quickly. Upload it with a title, see what others did, give a bravo, comment, look at each 500 m and at your own sums. Alone it keeps your best times on the phone. What players write can be reported, and the owner removes it in the inspector.
 - Loup-Garou with more cards: Voyante, Sorcière, Cupidon and Ancien join the Loups, the Chasseur, the Salvateur and the villagers. The first player who sits down chooses how many people play, from 5 to 12, how many wolves, and which cards. The circle grows and shrinks, and grows by itself when more friends sit down.
 - Lookmah, a pink pastry shop on the grass behind ENSCS and ENSTSA. Go in, look at the food, order at the counter, sit at a round table outside, and a waiter brings it. Alone you pay, online it is on the house. Every restaurant is one `restaurant.json`: name, colour, menu and place, no code. See `places/README.md`. Phones and server need the same version: protocol 14.
 - Two more restaurants. Karim Jijli is a simple place with loubia, brochettes and roz. شاي تيميمون is a tent of the desert with tea, peanuts, mint and sweets, and a menu in Arabic. A `restaurant.json` can now also choose a style (`shop`, `simple`, `tent`) and how the staff look. After ordering, the chairs next to the door offer Sit, not Enter.
 - Two dogs live on the campus: a light shepherd between the residences and the ring road, and a small nervous one on the square. Mostly they are friendly: they follow you, bow, run circles around you. Now and then one growls, barks and runs after you: walk away in time, or it bites. Then it goes to do something else. Alone and online.
 - The kiosk closes at night, from 21:00 to 07:00, alone and online. The shutter is down and Senkouchi sleeps on cardboard at the corner, next to a note.
-- Four tables with stools near the Loup-Garou circle, to play games together. Whoever sits down first chooses the game and how many people play, the computer takes the free seats, and a friend who loses the connection finds their seat again. The first game is Domino, for 2 to 4 people, first to 50 points.
-
+- Four tables with stools near the Loup-Garou circle, to play games together. Whoever sits down first chooses the game and how many people play, the computer takes the free seats, and a friend who loses the connection finds their seat again. Six games: domino, Last Card, ludo, ronda, four in a row and a quiz.
 - Chat, an app on the phone: what you write reaches everybody online at once. Ready messages, places to meet with the way to them, Arabic and Latin. New messages show at the edge of the screen while you play, which can be switched off, and the last 50 wait for whoever arrives. Links, phone numbers and insults are covered. Players can hide somebody or report a message, and the owner removes it or stops the writer in the inspector. It is closed for the people in a Loup-Garou match until the match ends.
+- Races on foot and by bike: go to the start line on the ring road, choose the course and the laps, alone against the computer or with up to 12 people. Best times are kept, and a finished race can go to Jerya with its place.
 
 ### Changed
 - The two medics are a man and a woman in white tunics with a green cross; one carries a first aid case. They kneel at the chest and the head, and stay a moment while the person sits up, a hand on the head, and stands.
@@ -29,6 +30,11 @@
 - A group cannot close a narrow passage, and nobody hangs in the air when their phone goes quiet. Whoever is knocked out on a wall falls to the ground.
 - The ambulance says معالمة 3, as it should.
 - Admin panel: strangers with wrong passwords no longer keep out a browser that has logged in before, no other website can read an answer, and a flood of new entries hides nothing from contributors.
+- Coming back on the same phone keeps your name, without a number behind it.
+
+### Known
+- Not tried on many real phones yet. The computer's riders may be hard to beat.
+- The places of two restaurants and some prices are guesses, see `docs/unknowns.md`.
 
 ## v0.6.0, 31 December 2026
 

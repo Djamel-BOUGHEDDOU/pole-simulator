@@ -88,12 +88,12 @@ Asked for on 31 December 2026: "from the phone of the game, a message reaches al
 | 0 | Loup-Garou, names, students, riders | `feat/loup-garou-roles` | done, in `main` (#8) |
 | 0b | Two dogs | `feat/dogs` | done |
 | 1 | Table system: server, alone, screen, tables on the campus, and **Domino**, whole | `feat/tables` | done |
-| 2 | Rules and boards of **Last Card, Ludo, Four in a row** | `feat/table-games-1` | |
-| 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | |
-| 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | done, waits for task 6 |
-| 5 | **Races** on foot and by bike | `feat/races` | done, waits for task 6. `onResult` in `apps/server/src/rooms/campus.ts` is where Jerya connects |
-| 8 | **Chat** for everybody online | `feat/chat` | done, to bring together |
-| 6 | Bring 1 to 5 and 8 together, one protocol number, whole test list, screenshots, changelog, inspector pages to remove comments | `feat/games-and-runs` | |
+| 2 | Rules and boards of **Last Card, Ludo, Four in a row** | `feat/table-games-1` | done |
+| 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | done |
+| 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | done |
+| 5 | **Races** on foot and by bike | `feat/races` | done |
+| 8 | **Chat** for everybody online | `feat/chat` | done |
+| 6 | Bring 1 to 5 and 8 together, one protocol number, whole test list, screenshots, changelog, inspector pages to remove comments | `feat/games-and-runs` | done, `v0.7.0` |
 | 7 | Live update, with a copy of the database first | owner says yes | |
 
 ## Rules for everybody working on this at the same time

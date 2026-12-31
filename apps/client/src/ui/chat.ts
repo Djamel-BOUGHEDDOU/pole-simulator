@@ -193,7 +193,7 @@ export function createChat(h: Setup) {
       scr.append(root);
       sheet.hidden = true;
       edge.replaceChildren();
-      lock(); draw(); grow(); seen();
+      lock(); draw(); grow(); seen(); update();
       eye?.addEventListener('resize', fit); eye?.addEventListener('scroll', fit);
       if (!state && matchMedia('(hover:hover) and (pointer:fine)').matches) box.focus(); // on a phone the keyboard would cover what others wrote
     },
