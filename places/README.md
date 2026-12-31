@@ -69,6 +69,32 @@ export default ({ T, group, part, merge, box, room, text, tex, flat }) => {
 
 **4. Limits, so that a cheap phone can follow:** 20 objects after merging, 30 000 triangles, 4 pictures of 1024 pixels at most.
 
+## Open a restaurant
+
+A restaurant is one file and no code. Make a folder with only a `restaurant.json` in it. The shop, the room, the terrace, the cook, the waiter and the orders come from the same code for all of them:
+
+```json
+{
+  "name": "Lookmah",
+  "kind": "Pastry",
+  "color": "#f48fb1",
+  "at": [-111, 69],
+  "facing": 105,
+  "tables": 4,
+  "menu": [
+    { "name": "Millefeuille", "price": 50, "look": "slice" },
+    { "name": "Cake", "price": 600, "look": "cake" }
+  ]
+}
+```
+
+- `at`: the middle of the shop, `[x, z]` in units, not metres. `facing`: where the door looks, in degrees: 0 south, 90 east, 180 north, 270 west. The terrace lies in front of the door.
+- `tables`: 1 to 8, four chairs each. The ground it takes is 10.2 wide. From the back wall to the end of the terrace it is 13.3 long with 1 or 2 tables, and 5.2 more for every 2 tables after that.
+- `menu`: 1 to 8 dishes, prices in DA. `look` is the model on the plate: `slice`, `cake` or `drink`.
+- A new kind of food needs three things: a name in `DISH_LOOKS` (`packages/shared/src/sim/restaurant.ts`), a line in `DISHES` (`packages/content/src/restaurant.ts`) and a model in `apps/client/src/render/dishes.ts`. After that every restaurant can sell it.
+- `pnpm test` refuses a place on a road, on something that stands there, or on steep ground, and says where. Mistakes in the file stop the server with a clear message.
+- If it does not exist in reality, write it in `docs/unknowns.md`.
+
 ## Change how a building looks from outside
 
 `door.js` draws the front: `(kit, door, group, building) => distance`. `+z` points away from the wall, and the number is how far from the wall people stand. The five schools share one front in `_shared/`. To give yours its own, write it in your folder instead of calling the shared one.
