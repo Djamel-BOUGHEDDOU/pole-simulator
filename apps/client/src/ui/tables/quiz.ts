@@ -49,13 +49,15 @@ function make(): Pick<Board, 'mount' | 'draw'> {
         const place = r.gains.filter(g => g > r.gains[seat]).length;
         news = r.gains[seat] ? `Right! +${r.gains[seat]}${place ? '' : ', and the fastest'}` : v.mine < 0 ? `No answer. It is ${letter}.` : `Not this time. It is ${letter}.`;
       } else if (r) news = `The answer is ${letter}.`;
-      else news = may ? 'Your turn: tap the right answer. Faster is worth more.' : `Waiting for ${wait == 1 ? who(v.answered.indexOf(false)) : `${wait} people`}`;
+      else news = may ? 'Tap the right answer. Faster is worth more.' : `Waiting for ${wait == 1 ? who(v.answered.indexOf(false)) : `${wait} people`}`;
       const line = q('.news'); line.textContent = news; line.className = 'news' + (r && seat !== null ? (r.gains[seat] ? ' good' : ' bad') : may ? ' may' : '');
       if (r && told != v.n && seat !== null && !end) { told = v.n; h.beep(r.gains[seat] > 0); }
 
+      const count = v.points.length, columns = count < 6 ? count : count < 7 ? 3 : count < 9 ? 4 : 5;
+      q('.people').style.setProperty('--columns', String(columns));
       q('.people').replaceChildren(...names.slice(0, v.points.length).map((_, i) => {
         const p = node('p' + (i == seat ? ' me' : '') + (r ? (r.gains[i] ? ' good' : ' bad') : v.answered[i] ? ' done' : ' now'));
-        p.append(node('name', who(i)), node('pts', String(v.points[i])), node('st', r ? (r.gains[i] ? `+${r.gains[i]}` : '✗') : v.answered[i] ? '✓' : '…'));
+        p.append(node('name', who(i)), node('pts', r && columns > 3 ? '' : String(v.points[i])), node('st', r ? (r.gains[i] ? `+${r.gains[i]}` : '✗') : v.answered[i] ? '✓' : '…'));
         return p;
       }));
 

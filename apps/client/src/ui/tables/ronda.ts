@@ -29,8 +29,8 @@ const name = (c: number) => `${rondaNumber(rondaRank(c))} of ${RONDA_SUITS[Math.
 
 function face(c: number) {
   const suit = Math.floor(c / 10), rank = rondaRank(c), n = rondaNumber(rank), ink = INK[suit];
-  const body = rank > 6 ? figure(rank, ink) + at(suit, 80, 104, 1.05) : PIPS[rank].map(([x, y]) => at(suit, x, y, rank ? (rank < 3 ? 1.25 : 1) : 2.7)).join('');
-  const corner = `<text x="7" y="31" textLength="${n > 9 ? 27 : 16}" lengthAdjust="spacingAndGlyphs">${n}</text>`;
+  const body = rank > 6 ? figure(rank, ink) + at(suit, 19, 124, 1.05) : PIPS[rank].map(([x, y]) => at(suit, x, y, rank ? [0, 1.35, 1.05, 1.2][rank] ?? 1 : 2.7)).join('');
+  const corner = `<text x="7" y="31" ${n > 9 ? 'textLength="27" lengthAdjust="spacingAndGlyphs"' : ''}>${n}</text>`;
   return `<svg viewBox="0 0 100 150" role="img" aria-label="${name(c)}"><rect x="1" y="1" width="98" height="148" rx="10" fill="#fffaf0" stroke="#3a2c16" stroke-width="2"/><rect x="5" y="5" width="90" height="140" rx="7" fill="none" stroke="${ink}" stroke-width="1.200" opacity=".55"/>${body}<g class="n" fill="${ink}">${corner}<g transform="rotate(180 50 75)">${corner}</g></g></svg>`;
 }
 
@@ -65,14 +65,15 @@ function make(): Pick<Board, 'mount' | 'draw'> {
 
   function news(v: RondaView, who: (i: number) => string, seat: number | null) {
     const p = v.last;
-    if (v.phase == 'deal' && v.calls.length) {
+    if (v.calls.length && v.paid && (v.phase == 'deal' || (v.phase == 'end' && !p?.points))) {
       const all = v.calls.map(c => `${who(c.seat)}: ${c.kind}${c.rank === undefined ? '' : ' of ' + rondaNumber(c.rank)}`).join(', '), to = v.paid ? v.paid.flatMap((n, i) => (n ? [`${team(v, i, who, seat)} +${n}`] : [])) : [];
       return `${all}. ${to.join(', ')}`;
     }
+    if (v.phase == 'count') return '';
     if (!p) return v.calls.length ? '' : 'Same number takes the card, and all that follow.';
     if (p.n == 1) return `${who(p.seat)} laid down a ${rondaNumber(rondaRank(p.card))}.`;
     const say = ['', '', 'Wahed!', 'Khamsa!', 'Achra!'][p.n];
-    return [`${who(p.seat)} ${p.n > 2 ? 'took them all back' : `took ${p.took.length + 1} cards`}.`, say, p.missa ? 'Missa!' : '', p.points ? `+${p.points}` : ''].filter(Boolean).join(' ');
+    return [`${who(p.seat)} ${p.n > 2 ? 'took them all back' : `took ${p.took.map(c => rondaNumber(rondaRank(c))).join(', ')}`}.`, say, p.missa ? 'Missa!' : '', p.points ? `+${p.points}` : ''].filter(Boolean).join(' ');
   }
   const team = (v: RondaView, side: number, who: (i: number) => string, seat: number | null) => v.side.flatMap((s, i) => (s == side ? [i] : [])).sort((a, b) => +(b == seat) - +(a == seat)).map(who).join(' + ');
 
@@ -85,6 +86,7 @@ function make(): Pick<Board, 'mount' | 'draw'> {
       const v = view as RondaView, who = (i: number) => (i == seat ? 'You' : names[i] ?? `Seat ${i + 1}`), mine = seat !== null && turns.includes(seat), my = seat === null ? 0 : v.side[seat];
       const sides = v.scores.map((_, i) => (i + my) % v.scores.length);
 
+      q('.sides').classList.toggle('three', sides.length == 3);
       q('.sides').replaceChildren(...sides.map(i => {
         const box = document.createElement('div'); box.className = 'side'; box.classList.toggle('me', seat !== null && i == my);
         const top = node('score'); top.append(node('pts', String(v.scores[i])), node('of', `/ ${v.target}`), node('won', `${v.cards[i]} cards`)); top.querySelector('.won')!.setAttribute('aria-label', `${v.cards[i]} cards taken`);
@@ -119,7 +121,7 @@ function make(): Pick<Board, 'mount' | 'draw'> {
       seen = key; first = false;
 
       const line = q('.turn'); line.classList.toggle('mine', mine);
-      (line.firstElementChild as HTMLElement).textContent = v.phase == 'end' ? 'The match is over' : v.phase == 'count' ? 'The pack is empty: count the cards' : v.phase == 'deal' ? 'Three new cards' : mine ? 'Your turn: tap a card' : `${who(v.turn)} plays`;
+      (line.firstElementChild as HTMLElement).textContent = v.phase == 'end' ? 'The match is over' : v.phase == 'count' ? 'The pack is empty: count the cards' : v.phase == 'deal' ? `Three new cards, ${v.deck} left in the pack` : mine ? 'Your turn: tap a card' : `${who(v.turn)} plays`;
       clock(v.phase == 'play' ? left : 0);
       q('.news').textContent = news(v, who, seat);
       q('.news').classList.toggle('good', !!v.last?.points && v.phase == 'play');
