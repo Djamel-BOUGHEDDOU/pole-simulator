@@ -1,9 +1,9 @@
 import { createVoice } from './voice.ts';
 import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
-import { HOUSES } from '../places.ts';
+import { HOUSES, RESTAURANTS } from '../places.ts';
 import { worldData } from '@pole/map';
-import { onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews } from '@pole/shared';
+import { restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
@@ -41,6 +41,10 @@ export interface Hooks {
   run(m: RunNews): void;
   /** The secret key of this phone for Jerya, '' when it was never used. */
   runKey(): string;
+  /** What stands on the tables of the restaurants. */
+  plates(l: PlatesMsg): void;
+  /** What you ordered in a restaurant, with every snapshot. */
+  meal(m?: MealMsg): void;
   /** The seller gave you this. */
   bought(snack: string): void;
 }
@@ -78,7 +82,7 @@ export function seatKept(): Who | null {
 
 export async function netPlay(who: Who, h: Hooks) {
   const [{ Client }, { default: solids }] = await Promise.all([import('@colyseus/sdk'), import('@pole/map/solids.json')]);
-  const w = createWorld(worldData(CAMPUS, TOWN.h, solids), HOUSES);
+  const w = createWorld(worldData(CAMPUS, TOWN.h, solids, restaurantSolids(RESTAURANTS)), HOUSES);
   const client = new Client(`${location.protocol == 'https:' ? 'wss' : 'ws'}://${import.meta.env.DEV ? location.hostname + ':' + PORT : location.host}`);
   const join: JoinOptions = { v: PROTOCOL_VERSION, name: who.name, g: who.g, sch: who.sch, hj: who.hj ? 1 : 0, av: who.av };
   let room!: Awaited<ReturnType<typeof enter>>, welcome!: Welcome;
@@ -108,6 +112,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('r', (s: RaceState) => h.race(s));
     r.onMessage('y', (m: RunNews) => { if (r == room) h.run(m); });
     r.onMessage('k', (id: string) => h.bought(id));
+    r.onMessage('q', (l: PlatesMsg) => h.plates(l));
     r.onMessage('b', (l: BikeState[]) => h.bikes(l));
     r.onMessage('u', () => { if (r == room) void move(); });
     r.onDrop(() => { if (r != room || moving) return; down = true; h.toast('Connection lost. Trying again…'); });
@@ -154,7 +159,7 @@ export async function netPlay(who: Who, h: Hooks) {
   let cur = body(sx, sz, sry), prev = { ...cur }, pending: InputMsg[] = [], seq = 0, acc = 0, ex = 0, ez = 0, wantJump = false;
   let offset = Infinity, clock = 480, tick = 0, order: OrderState | null = null, online = 1, biggest = 0, hurt: HurtState | null = null, cool = 0, leap = 0, last = -1, riding = -1, bench = -1, sitting = -1, holding: ReturnType<typeof setTimeout> | undefined, pressed: HitButton | null = null;
   /** Players on their feet, as drawn: the same people the server makes me walk around, a moment ago. The difference is small and slides away. */
-  const LOW: number[] = [ACT.down, ACT.ride, ACT.bench, ...Object.values(POSTURE)];
+  const LOW: number[] = [ACT.down, ACT.ride, ACT.bench, ACT.dine, ...Object.values(POSTURE)];
   const standing = () => h.racing(welcome.id) ? [] : [...others.values()].filter(o => o.look.kind == 'player' && !h.racing(o.look.id) && !LOW.includes(o.c.act ?? ACT.none) && Math.abs(o.c.x - cur.x) < 6 && Math.abs(o.c.z - cur.z) < 6).map(o => o.c);
   const run = (c: Rider, [, a, l, j]: InputMsg, people: { x: number; z: number; jh?: number }[]) => travel(w, c, { a: a / 1000, l: l / 100, j: j == 1 }, people);
 
@@ -198,9 +203,10 @@ export async function netPlay(who: Who, h: Hooks) {
       o.look = look;
       o.c = Object.assign(h.add({ ...look, rand: seeded(look.seed) }), { x, z, ry, y });
     }
-    for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || ['courier', 'ambulance', 'medic'].includes(look.kind) ? DELAY_PLAYER : DELAY_CROWD });
+    for (const look of s.add ?? []) if (!others.has(look.id)) others.set(look.id, { look, c: h.add({ ...look, rand: seeded(look.seed) }), buf: [], delay: look.kind == 'player' || ['courier', 'ambulance', 'medic', 'waiter'].includes(look.kind) ? DELAY_PLAYER : DELAY_CROWD });
     for (const p of s.p) place(p, t);
     for (const id of s.del ?? []) { const o = others.get(id); if (o) { h.remove(o.c); others.delete(id); } }
+    h.meal(s.meal);
     bench = s.bench ?? -1;
     if (bench >= 0) pending = []; // the server threw them away too
     reconcile(s.ack, s.me, s.ride);
@@ -268,6 +274,8 @@ export async function netPlay(who: Who, h: Hooks) {
     bench() { if (!down) room.send('c'); },
     /** Jerya: start, pause, finish, upload. */
     run(m: RunMsg) { if (!down && !gone) room.send('y', m); },
+    /** A dish, at the counter of a restaurant. */
+    meal(dish: number) { if (!down) room.send('q', dish); },
     /** A snack from the kiosk. */
     snack(id: string) { if (!down) room.send('k', id); },
     order(item: string) { if (!down) room.send('o', item); },

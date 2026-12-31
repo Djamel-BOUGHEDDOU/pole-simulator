@@ -7,14 +7,20 @@
 
 - Jerya, a running app on the phone in the game. Start a run or a ride, alone or in a group with friends who stand near you; the server measures time, distance, pace and climb, and draws the way on the map. Its clock runs 6 times faster than a real one, so that paces look like those of real runners while everybody still crosses the campus quickly. Upload it with a title, see what others did, give a bravo, comment, look at each 500 m and at your own sums. Alone it keeps your best times on the phone. What players write can be reported, and the owner removes it in the inspector.
 - Loup-Garou with more cards: Voyante, Sorcière, Cupidon and Ancien join the Loups, the Chasseur, the Salvateur and the villagers. The first player who sits down chooses how many people play, from 5 to 12, how many wolves, and which cards. The circle grows and shrinks, and grows by itself when more friends sit down.
+- Lookmah, a pink pastry shop on the grass behind ENSCS and ENSTSA. Go in, look at the food, order at the counter, sit at a round table outside, and a waiter brings it. Alone you pay, online it is on the house. Every restaurant is one `restaurant.json`: name, colour, menu and place, no code. See `places/README.md`. Phones and server need the same version: protocol 14.
+- Two more restaurants. Karim Jijli is a simple place with loubia, brochettes and roz. شاي تيميمون is a tent of the desert with tea, peanuts, mint and sweets, and a menu in Arabic. A `restaurant.json` can now also choose a style (`shop`, `simple`, `tent`) and how the staff look. After ordering, the chairs next to the door offer Sit, not Enter.
 - Two dogs live on the campus: a light shepherd between the residences and the ring road, and a small nervous one on the square. Mostly they are friendly: they follow you, bow, run circles around you. Now and then one growls, barks and runs after you: walk away in time, or it bites. Then it goes to do something else. Alone and online.
+- The kiosk closes at night, from 21:00 to 07:00, alone and online. The shutter is down and Senkouchi sleeps on cardboard at the corner, next to a note.
 
 ### Changed
+- The two medics are a man and a woman in white tunics with a green cross; one carries a first aid case. They kneel at the chest and the head, and stay a moment while the person sits up, a hand on the head, and stands.
+- Whoever is knocked out lands on their back with a thud, breathes, and moves under the hands of the medic.
 - Only real players have a name above their head. The students moved by the computer have none; in the Loup-Garou circle they get a number while you play.
 - Fewer students moved by the computer: 14 instead of 30 on the campus, 6 instead of 8 in the circle.
 - Sonex riders come by now and then instead of all the time, and never two together. Two people who order side by side get two riders who keep their distance.
 
 ### Fixed
+- Whoever is knocked out lies on the ground, along its slope, and no longer half under it.
 - Joining again with the same ticket no longer protects a player or gives them another meal.
 - Campus bikes come back to their stands on a full campus too, after 5 minutes. Whoever only sits on one for a minute and a half gets off.
 - A group cannot close a narrow passage, and nobody hangs in the air when their phone goes quiet. Whoever is knocked out on a wall falls to the ground.

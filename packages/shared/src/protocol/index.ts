@@ -1,8 +1,9 @@
 import { newAvatar, packAvatar, parseAvatar, type AvatarCode } from '../avatar.ts';
+import type { Plate } from '../sim/restaurant.ts';
 import { SPECIALS, goodSetup, type Special, type WolfSetup, type WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 export const ROOM = 'campus';
 export const PORT = 2567;
 /** The same game over https, which phones ask for before they give the microphone. */
@@ -23,14 +24,18 @@ export interface JoinOptions { from?: string; v: number; name: string; g: Gender
 export type InputMsg = [seq: number, a: number, l: number, j: 0 | 1];
 
 /** How to draw somebody. seed makes every phone draw the same face, hair and clothes. */
-export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'friend' | 'courier' | 'ambulance' | 'medic' | 'dog'; /** For a dog: which one. */ seed: number; name?: string; g?: Gender; sch?: School; hj?: 0 | 1; av?: AvatarCode }
+export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'friend' | 'courier' | 'ambulance' | 'medic' | 'dog' | 'waiter'; /** For a dog: which one. For a waiter: the number of the restaurant. */ seed: number; name?: string; g?: Gender; sch?: School; hj?: 0 | 1; av?: AvatarCode }
 /** id, x cm, z cm, facing in thousandths, speed x 10, jump height cm, what they are doing (ACT) */
 export type Pose = [id: number, x: number, z: number, ry: number, sp: number, jh: number, act: number];
 /** The exact state of your own body after input number ack, so that the phone can replay the rest. */
 export type Self = [x: number, z: number, ry: number, jh: number, vy: number];
-export interface Snapshot { t: number; clock: number; online: number; ack: number; me: Self; p: Pose[]; add?: Look[]; del?: number[]; order?: OrderState; hurt?: HurtState; ride?: RideState; bench?: number }
+export interface Snapshot { t: number; clock: number; online: number; ack: number; me: Self; p: Pose[]; add?: Look[]; del?: number[]; order?: OrderState; hurt?: HurtState; ride?: RideState; bench?: number; meal?: MealMsg }
 /** 'k' from the phone: the id of a snack at the kiosk. 'k' back: the same id, once it was handed over. */
 /** 'c' from the phone: on the bench in front of me, or up again. bench in the snapshot: the one you sit on, only while you do. */
+/** 'q' from the phone: the number of a dish, at the counter of a restaurant. 'q' to every phone, when something changed: what stands on the tables. */
+export type PlatesMsg = Plate[];
+/** What you ordered: restaurant, dish, its number in MEAL_STATES, seconds left. Sent only while there is something. */
+export type MealMsg = [of: number, dish: number, state: number, left: number];
 /** You are on a bike: its number, speed, handlebar. Sent only while you are. */
 export type RideState = [bike: number, v: number, sr: number];
 /** 'b' from the phone: on the bike in front of me, or off. 'b' to every phone, when something changed: x cm, z cm, facing in thousandths, and who rides it, 0 for nobody. */

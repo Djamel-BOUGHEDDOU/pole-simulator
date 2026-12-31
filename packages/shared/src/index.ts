@@ -9,6 +9,7 @@ export * from './sim/benches.ts';
 export * from './sim/stroll.ts';
 export * from './sim/courier.ts';
 export * from './sim/kiosk.ts';
+export * from './sim/restaurant.ts';
 export * from './sim/fight.ts';
 export * from './sim/guards.ts';
 export * from './sim/dogs.ts';

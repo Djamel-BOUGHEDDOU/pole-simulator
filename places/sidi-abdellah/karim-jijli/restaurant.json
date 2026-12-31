@@ -1,0 +1,14 @@
+{
+  "name": "Karim Jijli",
+  "kind": "Restaurant",
+  "color": "#2f8f5b",
+  "style": "simple",
+  "at": [20, -36],
+  "facing": 120,
+  "tables": 4,
+  "menu": [
+    { "name": "Loubia", "price": 200, "look": "beans" },
+    { "name": "Brochette", "price": 60, "look": "skewer" },
+    { "name": "Roz", "price": 100, "look": "rice" }
+  ]
+}

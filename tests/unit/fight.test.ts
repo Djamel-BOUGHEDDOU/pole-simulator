@@ -113,6 +113,18 @@ describe('ambulances', () => {
     expect(r).toEqual(whole);
     expect(r!.goal).toBe(7);
   });
+  it('stay next to the person who gets up, for a moment, without the siren', () => {
+    let id = 0, after = -1;
+    const v = { x: spots[0][0], z: spots[0][1], ry: 1 }, s = createRescue(w, roads, seeded(2), () => ++id);
+    s.call(v);
+    for (let t = 0; t < 90 && after < 1; t += STEP) {
+      if (s.step(STEP, [v]).length) after = 0; else if (after >= 0) after += STEP;
+      if (after >= 0) { expect(s.cars[0].phase).toBe('care'); expect(s.cars[0].act & SIREN).toBe(0); expect(s.medics.every(m => Math.hypot(m.body.x - v.x, m.body.z - v.z) < 3)).toBe(true); }
+    }
+    expect(after).toBeGreaterThanOrEqual(1);
+    for (let t = 0; t < 3; t += STEP) s.step(STEP, [v]);
+    expect(s.cars[0].phase).not.toBe('care');
+  });
   it('go home when the person leaves the game', () => {
     let id = 0;
     const s = createRescue(w, roads, seeded(1), () => ++id), v = { x: 0, z: 0, ry: 0 };

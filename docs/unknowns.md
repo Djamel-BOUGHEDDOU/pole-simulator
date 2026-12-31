@@ -17,6 +17,8 @@ Things the game shows, or leaves out, without proof.
 - **Ambulance.** A made-up white van, no real service. The text on its side is the owner's.
 - **Insides of all buildings.** Nothing is known about them. Every door leads to the same made-up hall, and the banner in it says so.
 - **Benches on the central square.** Made up for the game. The shape follows a picture of a park bench chosen by a contributor, not a photo of the campus.
-- **Kiosk and its seller.** Made up for the game. The food is drawn by hand after a picture, the picture itself is not in the game.
+- **Lookmah, the pastry shop behind ENSCS and ENSTSA.** The name, colour, menu and place are the owner's. The building, the terrace, the room and the staff are made up for the game: there is no photo. The same is true for every place with a `restaurant.json`.
+- **Karim Jijli and شاي تيميمون.** The names, the dishes, the style and the prices of loubia and brochette are the owner's. The places, the price of roz and all four prices of شاي تيميمون are guesses, to be confirmed. The buildings are made up.
+- **Kiosk and its seller.** Made up for the game, with its hours and the seller's nights outside. The food is drawn by hand after a picture, the picture itself is not in the game.
 - **Times of the races.** Players cross the campus faster than people can, so the times shown count 6 seconds for each second of play (`packages/shared/src/sport.ts`). The distances are those of the map.
 - **Start arch of the races.** Made up for the game, like the finish arch, the light columns and the arrows on the road: no race is known to start on the ring road. The courses follow real roads of the map. Whether all of them are open to the public, and in which direction cars drive there, was not checked.

@@ -11,6 +11,7 @@ Read `docs/ARCHITECTURE.md` before any structural work. It holds the target layo
 | Path | Content |
 |---|---|
 | `places/<campus>/<building>/` | One folder for each building, found automatically. Rules for contributors: `places/README.md`, `CONTRIBUTING.md`, `AGENTS.md` |
+| `places/<campus>/<name>/restaurant.json` | A restaurant: name, colour, menu, place. One file, no code, see `places/README.md` |
 | `apps/client/src/game.js` | The old heart of the game, being emptied step by step: move code out, do not add |
 | `apps/server`, `packages/shared`, `packages/content` | The server, the rules both sides run, names and texts |
 | `packages/map/data`, `web/campus.js`, `web/town.js` | Generated map data. Never edit by hand |
@@ -108,6 +109,7 @@ python tests/online/test_race.py              # races on foot and by bike, two p
 python tests/online/test_benches.py            # sitting on the benches, online and alone, needs pnpm build
 python tests/online/test_jerya.py              # Jerya, the running app: two players, feed, limits, alone, needs pnpm build
 python tests/online/test_kiosk.py              # buying food at the kiosk, online and alone, needs pnpm build
+python tests/online/test_restaurant.py         # order, sit outside, the waiter. `online` or `alone` runs one half, needs pnpm build
 python tests/online/test_walls.py              # low walls and people in the way, online and alone, needs pnpm build
 python tests/online/test_ambience.py           # steps, campus sounds, wind, alone, needs pnpm build
 python tests/online/test_zones.py              # detail that loads near the player, needs pnpm build

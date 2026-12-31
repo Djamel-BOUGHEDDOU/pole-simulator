@@ -17,6 +17,10 @@ export function atKiosk(k: Stall, b: Body, slack = 0): boolean {
   return Math.hypot(x, z) < REACH + slack && x * Math.sin(k.ry) + z * Math.cos(k.ry) > BEHIND - slack;
 }
 
+/** Open from 7 in the morning until 9 in the evening. Minutes of the day. */
+export const OPENS = 7 * 60, CLOSES = 21 * 60;
+export const kioskOpen = (minute: number) => minute >= OPENS && minute < CLOSES;
+
 /** Eating takes this long, and nobody buys the next one before EAT_EVERY. Seconds. */
 export const EAT_TIME = 6, EAT_EVERY = 8;
 /** What eating each snack looks like. */

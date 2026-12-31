@@ -1,7 +1,8 @@
 import type { Body, Solid } from './world.ts';
 
 /** Where people sit on the central square: wooden benches in two rows and the curved stone benches of the oval gardens. Units. */
-export interface Spot { x: number; z: number; ry: number }
+/** back: whoever gets up steps back, because there is a table in front. */
+export interface Spot { x: number; z: number; ry: number; back?: true }
 /** Length and depth of a wooden bench. They stand in two straight rows, one on each side of the rectangle with the palm trees, facing each other. */
 export const BENCH = { w: 4.2, d: 1.1 };
 /** From the middle of one bench to the next: 3 units free in between. */
@@ -43,12 +44,12 @@ const FRONT = 1.2;
 export const benchSolids = (): Solid[] => BENCHES.map(({ x, z }) => ({ low: 1, x, z, w: BENCH.w, d: BENCH.d, x0: x - BENCH.w / 2, x1: x + BENCH.w / 2, z0: z - BENCH.d / 2, z1: z + BENCH.d / 2 }));
 
 /** The nearest place in reach where nobody sits, -1 for none. */
-export function freeSpot(b: Body, taken: Iterable<number>, reach = BENCH_REACH): number {
+export function freeSpot(b: Body, taken: Iterable<number>, reach = BENCH_REACH, spots: readonly Spot[] = BENCH_SPOTS): number {
   const no = new Set(taken);
   let best = -1, near = reach;
-  BENCH_SPOTS.forEach((c, i) => { const d = Math.hypot(c.x - b.x, c.z - b.z); if (d < near && !no.has(i)) { near = d; best = i; } });
+  spots.forEach((c, i) => { const d = Math.hypot(c.x - b.x, c.z - b.z); if (d < near && !no.has(i)) { near = d; best = i; } });
   return best;
 }
 
 /** Where you stand after getting up. */
-export const beforeBench = (c: Spot): Spot => ({ x: c.x + Math.sin(c.ry) * FRONT, z: c.z + Math.cos(c.ry) * FRONT, ry: c.ry });
+export const beforeBench = (c: Spot): Spot => { const d = c.back ? -FRONT : FRONT; return { x: c.x + Math.sin(c.ry) * d, z: c.z + Math.cos(c.ry) * d, ry: c.ry }; };

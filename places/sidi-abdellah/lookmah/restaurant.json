@@ -1,0 +1,13 @@
+{
+  "name": "Lookmah",
+  "kind": "Pastry",
+  "color": "#f48fb1",
+  "at": [-111, 69],
+  "facing": 105,
+  "tables": 4,
+  "menu": [
+    { "name": "Millefeuille", "price": 50, "look": "slice" },
+    { "name": "Cake", "price": 600, "look": "cake" },
+    { "name": "Jus", "price": 80, "look": "drink" }
+  ]
+}
