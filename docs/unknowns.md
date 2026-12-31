@@ -17,4 +17,5 @@ Things the game shows, or leaves out, without proof.
 - **Ambulance.** A made-up white van, no real service. The text on its side is the owner's.
 - **Insides of all buildings.** Nothing is known about them. Every door leads to the same made-up hall, and the banner in it says so.
 - **Benches on the central square.** Made up for the game. The shape follows a picture of a park bench chosen by a contributor, not a photo of the campus.
+- **Lookmah, the pastry shop behind ENSCS and ENSTSA.** The name, colour, menu and place are the owner's. The building, the terrace, the room and the staff are made up for the game: there is no photo. The same is true for every place with a `restaurant.json`.
 - **Kiosk and its seller.** Made up for the game. The food is drawn by hand after a picture, the picture itself is not in the game.
