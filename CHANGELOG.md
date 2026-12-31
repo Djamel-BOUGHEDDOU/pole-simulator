@@ -5,6 +5,7 @@
 ### Added
 - A green light, a hopping arrow and a sign in front of every main door: this building can be entered, and it waits for somebody to build the inside. Red on the grounds of a residence where you do not live. The Enter button glows when the door opens for you.
 
+- Jerya, a running app on the phone in the game. Start a run or a ride, alone or in a group with friends who stand near you; the server measures time, distance, pace and climb, and draws the way on the map. Upload it with a title, see what others did, give a bravo, comment, look at each 500 m and at your own sums. Alone it keeps your best times on the phone. What players write can be reported, and the owner removes it in the inspector.
 - Loup-Garou with more cards: Voyante, Sorcière, Cupidon and Ancien join the Loups, the Chasseur, the Salvateur and the villagers. The first player who sits down chooses how many people play, from 5 to 12, how many wolves, and which cards. The circle grows and shrinks, and grows by itself when more friends sit down.
 
 ### Changed

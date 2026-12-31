@@ -112,7 +112,7 @@ export function createJerya(h: Setup) {
 
   /* ---------- the feed ---------- */
   function card(a: Activity): HTMLElement {
-    const map = el('canvas', 'way'), like = button('act', () => void cheer(a, like), pic(ICON.bravo), el('span'));
+    const map = el('canvas', 'map'), like = button('act', () => void cheer(a, like), pic(ICON.bravo), el('span'));
     map.setAttribute('role', 'img');
     map.setAttribute('aria-label', 'The way on the map');
     bravo(like, a);
@@ -169,7 +169,7 @@ export function createJerya(h: Setup) {
     open = id;
     show();
     await load(body, () => ask<ActivityMore & { talk: RunComment[] }>(`a/${id}`), a => {
-      const map = el('canvas', 'way tall'), like = button('act', () => void cheer(a, like), pic(ICON.bravo), el('span')), list = el('div', 'talk'), text = el('input');
+      const map = el('canvas', 'map tall'), like = button('act', () => void cheer(a, like), pic(ICON.bravo), el('span')), list = el('div', 'talk'), text = el('input');
       bravo(like, a);
       body.append(el('article', a.sport,
         el('div', 'who', el('b', '', a.mine ? `${a.by} (you)` : a.by), el('span', '', ago(a.ago))), el('h2', '', a.title), a.race && medal(a), map, stats(a),
@@ -245,7 +245,7 @@ export function createJerya(h: Setup) {
   /* ---------- while it runs ---------- */
   function livePage() {
     if (!me) return go('start');
-    const map = el('canvas', 'way tall'), note = el('p', 'state'), clock = el('div', 'clock'), nums = el('div', 'stats'), splits = el('div', 'lap'), pals = el('div', 'pals'), keys = el('div', 'keys');
+    const map = el('canvas', 'map tall'), note = el('p', 'state'), clock = el('div', 'clock'), nums = el('div', 'stats'), splits = el('div', 'lap'), pals = el('div', 'pals'), keys = el('div', 'keys');
     let was = '';
     body.append(note, clock, nums, keys, map, splits, pals);
     note.setAttribute('role', 'status');
@@ -276,7 +276,7 @@ export function createJerya(h: Setup) {
   /* ---------- the end ---------- */
   function donePage() {
     if (!got || !me) return go(me ? 'live' : 'start');
-    const r = got, few = tooLittle(r), t = h.hour(), part = t < 5 ? 'Night' : t < 12 ? 'Morning' : t < 17 ? 'Afternoon' : t < 21 ? 'Evening' : 'Night', input = el('input'), map = el('canvas', 'way tall'), wrong = el('p', 'wrong');
+    const r = got, few = tooLittle(r), t = h.hour(), part = t < 5 ? 'Night' : t < 12 ? 'Morning' : t < 17 ? 'Afternoon' : t < 21 ? 'Evening' : 'Night', input = el('input'), map = el('canvas', 'map tall'), wrong = el('p', 'wrong');
     wrong.setAttribute('role', 'alert');
     input.maxLength = TITLE_MAX;
     input.value = title ??= `${part} ${VERB[r.sport]}`;
@@ -366,8 +366,8 @@ export function createJerya(h: Setup) {
       leave() { shown = false; token++; clearTimeout(away); root.remove(); (document.activeElement as HTMLElement | null)?.blur?.(); pillNow(); },
     },
     news,
-    /** Opens on what is running now, or on the feed. */
-    front() { page = me ? 'live' : 'feed'; },
+    /** Before something is uploaded from elsewhere, a race for example: the server must know whose it is. */
+    hello() { say(['hello', key(true)]); },
     /** Once per frame. Measures when somebody plays alone. */
     step(dt: number) { if (!online()) alone.step(dt); },
     /** Once per HUD refresh. */

@@ -64,8 +64,9 @@ export function jeryaRoutes(app: Application, activities: Activities, owner: Req
     if (!w || !Number.isSafeInteger(id) || !activities.report(w, id, s.locals.me)) return no(s, 400, 'This is gone.');
     s.json({});
   });
-  // taking back your own words works without being in the game
-  app.delete('/jerya/:what/:id', writes, (q, s) => {
+  // taking back your own words always works: without being in the game, and after too many messages
+  app.delete('/jerya/:what/:id', reads, (q, s) => {
+    if (!s.locals.me) return no(s, 401, 'Not allowed.');
     const w = what(q.params.what);
     if (w && activities.remove(w, number(q.params.id), s.locals.me)) s.json({}); else no(s, 404, 'This is gone.');
   });

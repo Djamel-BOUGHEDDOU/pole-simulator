@@ -72,8 +72,10 @@ export function createRuns(activities: Activities) {
         return tell(r, { hi: 1, ...(t?.phase == 'done' && done(r)) });
       }
       if (m[0] == 'look') { r.look = true; return; } // with the next news
-      if (tick - r.busy < EVERY && m[0] != 'pause' && m[0] != 'finish') return;
-      r.busy = tick;
+      if (m[0] == 'start' || m[0] == 'join' || m[0] == 'upload') {
+        if (tick - r.busy < EVERY) return tell(r, { no: 'Try again in a moment.' });
+        r.busy = tick;
+      }
       if (m[0] == 'start' && !t) {
         r.track = newTrack(m[1]);
         r.party = m[2] ? randomBytes(9).toString('base64url') : '';
