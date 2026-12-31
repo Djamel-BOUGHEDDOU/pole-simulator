@@ -4,7 +4,7 @@ import { CIRCLE, HEAR, MAX_VOICES, UNHEAR, hearing, loudness, parseVoice } from 
 const at = (id: number, x: number) => ({ id, x, z: 0 });
 
 describe('who hears whom', () => {
-  it('connects at 40 m, lets go at 45 m, and is the same both ways', () => {
+  it('connects at 100 m, lets go at 110 m, and is the same both ways', () => {
     let m = hearing([at(1, 0), at(2, HEAR + 0.1)], new Map());
     expect(m.get(1)!.size).toBe(0);
     m = hearing([at(1, 0), at(2, HEAR - 0.1)], m);

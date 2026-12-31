@@ -1,6 +1,6 @@
-/** Units (1 unit = 2 m). Voices connect at 40 m and disconnect at 45 m: the gap avoids switching on and off at the edge.
+/** Units (1 unit = 2 m). Voices connect at 100 m and disconnect at 110 m: the gap avoids switching on and off at the edge.
  * Full volume up to 9 m, so that everybody round the Loup-Garou circle, 18 m wide, is easy to hear. */
-export const HEAR = 20, UNHEAR = 22.5, CLEAR = 4.5;
+export const HEAR = 50, UNHEAR = 55, CLEAR = 4.5;
 /** At most this many voices at once, the nearest first. */
 export const MAX_VOICES = 8;
 
