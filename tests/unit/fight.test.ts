@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { roads, world as w } from '../../apps/server/src/world.ts';
-import { ACT, HEALTH, BUTTONS, LIMITS, MAX_AMBULANCES, MOVES, SAFE, SIREN, STEP, createFoot, createRescue, drive, fighter, kick, recover, revive, seeded, strike } from '../../packages/shared/src/index.ts';
+import { ACT, HEALTH, BUTTONS, LIMITS, MAX_AMBULANCES, MAX_NURSES, MOVES, SAFE, SIREN, STEP, createFoot, createRescue, drive, fighter, kick, recover, revive, seeded, strike } from '../../packages/shared/src/index.ts';
 
 const quick = [...BUTTONS.kick.tap, ...BUTTONS.punch.tap];
 const HERE = { x: -20, z: -30 }; // open square
@@ -103,6 +103,38 @@ describe('ambulances', () => {
     for (const v of all) { s.call(v); s.call(v); }
     for (let t = 0; t < 300 && up.size < 6; t += STEP) { for (const v of s.step(STEP, all)) { expect(up.has(v)).toBe(false); up.add(v); } expect(s.cars.length).toBeLessThanOrEqual(MAX_AMBULANCES); }
     expect(up.size).toBe(6);
+  });
+  it('send one nurse on a bicycle to each person the ambulances have no time for', () => {
+    const slow: number[] = [];
+    for (let n = 0; n < 6; n++) {
+      const rand = seeded(20 + n), all = Array.from({ length: 12 }, () => { const g = spots[(rand() * spots.length) | 0], v = { x: g[0] + rand() * 6 - 3, z: g[1] + rand() * 6 - 3, ry: rand() * 6 }; w.bump(v, 0.6); return v; }), up = new Set();
+      let id = 0, t = 0, most = 0;
+      const s = createRescue(w, roads, rand, () => ++id);
+      for (const v of all) s.call(v);
+      for (; t < 200 && (up.size < 12 || s.nurses.length); t += STEP) {
+        for (const v of s.step(STEP, all)) { expect(up.has(v)).toBe(false); up.add(v); const c = s.nurses.find(c => c.to == v); if (c) { expect(Math.hypot(c.body.x - v.x, c.body.z - v.z)).toBeLessThan(3.2); expect(c.act).toBe(ACT.kneel); } if (up.size == 12) slow.push(t); }
+        const to = s.nurses.filter(c => c.to).map(c => c.to);
+        expect(new Set(to).size).toBe(to.length);
+        expect(s.cars.some(c => c.to && to.includes(c.to as never))).toBe(false);
+        most = Math.max(most, s.nurses.filter(c => c.phase != 'leave').length);
+      }
+      expect(up.size).toBe(12); expect(s.nurses.length).toBe(0); expect(most).toBeGreaterThan(3); expect(most).toBeLessThanOrEqual(MAX_NURSES);
+    }
+    console.log('12 people out at once, all up after', slow.map(t => t.toFixed()).join(', '), 's');
+    expect(Math.max(...slow)).toBeLessThan(75);
+  }, 30000);
+  it('sends no nurse while an ambulance is free, and the nurse goes home when the person leaves', () => {
+    let id = 0;
+    const s = createRescue(w, roads, seeded(4), () => ++id), all = [0, 1, 2].map(i => ({ x: spots[i * 9][0], z: spots[i * 9][1], ry: 0 }));
+    s.call(all[0]);
+    for (let t = 0; t < 10; t += STEP) { s.step(STEP, all); expect(s.nurses.length).toBe(0); }
+    s.call(all[1]); s.call(all[2]);
+    for (let t = 0; t < 10 && !s.nurses.length; t += STEP) s.step(STEP, all);
+    const v = s.nurses[0].to!, rest = all.filter(o => o != v);
+    expect(s.distance(v)).toBeGreaterThan(0);
+    s.forget(v);
+    for (let t = 0; t < 60 && s.nurses.length; t += STEP) expect(s.step(STEP, rest)).not.toContain(v);
+    expect(s.nurses.length).toBe(0);
   });
   it('find the same way when the search is spread over many steps', () => {
     const foot = createFoot(w), from = { x: -160, z: 160 }, to = new Map([[foot.cell(110, -20), 7]]), whole = foot.begin(from, to)(Infinity);

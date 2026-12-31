@@ -362,7 +362,7 @@ export class CampusRoom extends Room {
     }
     for (const [key, p] of this.players) if (p.run.racing && !this.races.busy(key)) this.runs.raced(p.run, 0, null);
     measure('Jerya', () => this.runs.step());
-    for (const id of this.helpLook.keys()) if (![...this.rescue.cars, ...this.rescue.medics].some(c => c.id == id)) this.helpLook.delete(id);
+    for (const id of this.helpLook.keys()) if (![...this.rescue.cars, ...this.rescue.medics, ...this.rescue.nurses].some(c => c.id == id)) this.helpLook.delete(id);
     for (const p of this.players.values()) if (p.order && !this.fleet.riders.includes(p.order.rider)) p.order = null;
     for (const id of this.riderLook.keys()) if (!this.fleet.riders.some(r => r.id == id)) this.riderLook.delete(id);
     if (this.tick % TICK_RATE == 0) this.bikes.tidy(1, bodies);
@@ -444,7 +444,7 @@ export class CampusRoom extends Room {
     else for (const p of this.players.values()) if (p.again) p.client.send('q', plates);
   }
 
-  private helper(id: number, kind: 'ambulance' | 'medic'): Look {
+  private helper(id: number, kind: 'ambulance' | 'medic' | 'nurse'): Look {
     let l = this.helpLook.get(id);
     if (!l) this.helpLook.set(id, l = { id, kind, seed: id * 7919 });
     return l;
@@ -498,6 +498,7 @@ export class CampusRoom extends Room {
       ...this.service.waiters.map(w => seen({ id: w.id, kind: 'waiter', seed: w.of }, w.body, true, w.act)),
       ...this.rescue.cars.map(c => seen(this.helper(c.id, 'ambulance'), c, true, c.act, HEAR_SIREN)),
       ...this.rescue.medics.map(m => seen(this.helper(m.id, 'medic'), m.body, true, m.act)),
+      ...this.rescue.nurses.map(n => seen(this.helper(n.id, 'nurse'), n.body, true, n.act)),
     ];
   }
 

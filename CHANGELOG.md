@@ -1,5 +1,10 @@
 # Changelog
 
+## Next
+
+### Added
+- Nurses on bicycles. When both ambulances are busy, one nurse rides to each person who still lies on the ground, gets off, treats them alone and rides on. Up to 8 at once.
+
 ## v0.7.0, 31 December 2026
 
 Games to play together, runs and races, a chat, and three restaurants. The restaurants, the kiosk at night and the new rescue are by mohammed-el-amine-kichah.

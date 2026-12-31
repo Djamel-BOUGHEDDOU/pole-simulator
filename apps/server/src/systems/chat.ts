@@ -38,7 +38,7 @@ interface Setup {
 /** The chat of everybody who is online. */
 export function createChat({ file, places, match, now = Date.now }: Setup) {
   const here = new Map<string, Here>(), tickets = new Map<string, Person>(), left: Person[] = [], address = new Map<string, number[]>();
-  let lines: Kept[] = [], cases: Case[] = [], gone: number[] = [], last = 0, dirty = false, read = 0;
+  let lines: Kept[] = [], cases: Case[] = [], gone: number[] = [], last = 0, dirty = false, read = '';
   let mutes: (Mute & { address?: string })[] = [];
 
   const mutedBy = (p: Person) => mutes.find(m => (m.who == p.who && m.until > now()) || (m.address == p.address && p.born > m.n && m.n + MUTE_ADDRESS > now() && m.until > now()));
@@ -56,9 +56,11 @@ export function createChat({ file, places, match, now = Date.now }: Setup) {
     if (lines.length + cases.length + gone.length + mutes.length != before) dirty = true;
   }
   /** Adds what another version of the server wrote. What is known here wins. */
+  /** The time alone is not enough: two servers may save within the same tick of the clock. */
+  const stamp = () => { const f = statSync(file); return `${f.mtimeMs} ${f.ino} ${f.size}`; };
   function load() {
     let f: File;
-    try { const t = statSync(file).mtimeMs; if (t == read) return; f = JSON.parse(readFileSync(file, 'utf8')); read = t; } catch { return; }
+    try { const t = stamp(); if (t == read) return; f = JSON.parse(readFileSync(file, 'utf8')); read = t; } catch { return; }
     gone = [...new Set([...gone, ...f.gone])];
     lines = [...lines, ...f.lines.filter(l => !lines.some(o => o.line[0] == l.line[0]))].filter(l => !gone.includes(l.line[0])).sort((a, b) => a.line[0] - b.line[0]);
     cases = [...f.cases.filter(c => !cases.some(o => o.line[0] == c.line[0])).map(c => ({ ...c, by: [] })), ...cases];
@@ -74,7 +76,7 @@ export function createChat({ file, places, match, now = Date.now }: Setup) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file + '.new', JSON.stringify({ lines, gone, cases: cases.map(({ by: _by, ...c }) => c), mutes: mutes.map(({ address: _a, ...m }) => m) } satisfies File), { mode: 0o600 });
     renameSync(file + '.new', file); // never half written
-    read = statSync(file).mtimeMs;
+    read = stamp();
   }
   load();
 

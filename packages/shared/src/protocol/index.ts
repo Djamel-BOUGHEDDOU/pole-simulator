@@ -3,7 +3,7 @@ import type { Plate } from '../sim/restaurant.ts';
 import { SPECIALS, goodSetup, type Special, type WolfSetup, type WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 export const ROOM = 'campus';
 export const PORT = 2567;
 /** The same game over https, which phones ask for before they give the microphone. */
@@ -24,7 +24,7 @@ export interface JoinOptions { from?: string; v: number; name: string; g: Gender
 export type InputMsg = [seq: number, a: number, l: number, j: 0 | 1];
 
 /** How to draw somebody. seed makes every phone draw the same face, hair and clothes. */
-export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'friend' | 'courier' | 'ambulance' | 'medic' | 'dog' | 'waiter'; /** For a dog: which one. For a waiter: the number of the restaurant. */ seed: number; name?: string; g?: Gender; sch?: School; hj?: 0 | 1; av?: AvatarCode }
+export interface Look { id: number; kind: 'player' | 'student' | 'guard' | 'friend' | 'courier' | 'ambulance' | 'medic' | 'nurse' | 'dog' | 'waiter'; /** For a dog: which one. For a waiter: the number of the restaurant. */ seed: number; name?: string; g?: Gender; sch?: School; hj?: 0 | 1; av?: AvatarCode }
 /** id, x cm, z cm, facing in thousandths, speed x 10, jump height cm, what they are doing (ACT) */
 export type Pose = [id: number, x: number, z: number, ry: number, sp: number, jh: number, act: number];
 /** The exact state of your own body after input number ack, so that the phone can replay the rest. */
@@ -42,7 +42,7 @@ export type RideState = [bike: number, v: number, sr: number];
 export type BikeState = [x: number, z: number, ry: number, by: number];
 /** Your order on its way: the rider and how far away, in units. Sent only while there is one. */
 export type OrderState = [rider: number, distance: number];
-/** Your health, only while it is not full. down: knocked out. help: metres to the ambulance, -1 while it is not on its way. */
+/** Your health, only while it is not full. down: knocked out. help: metres to the ambulance or the nurse, -1 while it is not on its way. */
 export type HurtState = [hp: number, down: 0 | 1, help: number];
 /** 'f' from the phone: the number of a kick in MOVES. The server decides whether it lands. 'f' to everybody near: who hit whom, and the health left. move: BY_BAT when a guard did it, BY_DOG when a dog did. */
 export type HitNews = [by: number, to: number, hp: number, move: number];
