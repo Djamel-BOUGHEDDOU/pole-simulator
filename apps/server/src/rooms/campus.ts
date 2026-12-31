@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import { Room, ServerError, type Client } from '@colyseus/core';
+import { Room, ServerError, type AuthContext, type Client } from '@colyseus/core';
 import { ANIMATOR, COURSES, DISHES, ITEMS, RESIDENCES, SNACKS, mayEnter, WOLF_BOTS } from '@pole/content';
-import { ACT, BAT, BITE, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, atCounter, createService, MEAL_STATES, type MealMsg, type PlatesMsg, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createRaces, parseRace, createTables, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseTable, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, tableNear, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
+import { ACT, BAT, BITE, CHAT_SPOTS, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, atCounter, createService, MEAL_STATES, type MealMsg, type PlatesMsg, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createRaces, parseRace, createTables, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseTable, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, tableNear, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
 import { GAMES } from '../systems/games.ts';
@@ -11,6 +11,8 @@ import { activities } from '../jerya/index.ts';
 import { createRuns, type Runner } from '../jerya/runs.ts';
 import { lastTime, saveSeats, takeSeat, type Seat } from '../systems/seats.ts';
 import { createVoice, type Report } from '../systems/voice.ts';
+import { createChat, type ChatDesk } from '../systems/chat.ts';
+import { DATA } from '../feedback/store.ts';
 import { MAX_PLAYERS, TOO_BUSY } from '../limits.ts';
 import { doors, places, restaurants, roads, seats, world } from '../world.ts';
 
@@ -51,6 +53,9 @@ export const voiceReports = (): Report[] => [...rooms].flatMap(r => r.voice.repo
 export const handOver = (tell = true) => [...rooms].reduce((n, r) => n + r.handOver(tell), 0);
 /** For the front door: is there a campus to walk in? */
 export const ready = () => rooms.size > 0;
+/** For the owner, in the inspector. */
+export const chatDesk = (): ChatDesk => [...rooms].map(r => r.chat.desk())[0] ?? { reports: [], muted: [] };
+export const judgeChat = (what: 'remove' | 'mute' | 'allow' | 'keep', n: number) => [...rooms].map(r => r.chat[what](n)).some(Boolean);
 export const banVoice = (id: number) => { for (const r of rooms) r.voice.ban(id); };
 
 export class CampusRoom extends Room {
@@ -62,6 +67,7 @@ export class CampusRoom extends Room {
   readonly voice = createVoice(id => {
     for (const p of this.players.values()) if (p.look.id == id) return { id, name: p.look.name!, body: p.body, send: m => p.client.send('v', m) };
   });
+  readonly chat = createChat({ file: DATA + '/chat.json', places: new Set([...doors.map(d => d.key), ...CHAT_SPOTS]), match: key => this.circle.playing(key) });
   private crowd: Npc[] = [];
   private guards!: ReturnType<typeof createGuards>;
   private service!: ReturnType<typeof createService>;
@@ -112,6 +118,7 @@ export class CampusRoom extends Room {
       const p = this.players.get(client.sessionId), m = parseVoice(raw);
       if (p && m) this.voice.message({ id: p.look.id, name: p.look.name!, body: p.body, send: n => client.send('v', n) }, m);
     });
+    this.onMessage('x', (client: Client, raw: unknown) => { if (!this.over) this.chat.message(client.sessionId, raw); });
     this.crowd = createCrowd(world, places, this.rand, () => ++this.ids);
     this.dogs = createDogs(world, this.rand, () => ++this.ids);
     let staff = 0;
@@ -198,6 +205,7 @@ export class CampusRoom extends Room {
       if (p && i && i[0] > (p.queue.at(-1)?.[0] ?? p.ack) && p.queue.length < TICK_RATE) p.queue.push(i);
     });
     this.diary = setInterval(() => {
+      if (!this.over) this.chat.tidy();
       const rows = this.rows();
       if (rows.length) log('minute', { ...stepTime(), memory: Math.round(process.memoryUsage().rss / 1048576), players: rows.map(r => ({ id: r.id, name: r.name, ping: Math.round(r.ping), fps: Math.round(r.perf?.fps ?? -1), slow: Math.round(r.perf?.slow ?? -1), level: r.perf?.level ?? -1, kbs: r.out, waiting: r.waiting, sees: r.seesPeople, voice: r.voice })) });
     }, LOG_EVERY * 1000);
@@ -219,7 +227,8 @@ export class CampusRoom extends Room {
 
   save() {
     if (this.over) return; // the new version has them now
-    saveSeats(this.clockMin, this.ids, Object.fromEntries([...this.players.values()].map(p => [p.ticket, { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }), ...(this.voice.state(p.look.id) == 'removed' && { silenced: true as const }), run: this.runs.keep(p.run) } satisfies Seat])));
+    saveSeats(this.clockMin, this.ids, Object.fromEntries([...this.players.values()].map(p => [p.ticket, { look: p.look, at: [p.body.x, p.body.z, p.body.ry], hp: p.f.hp, down: p.f.down, ...(p.order && { item: p.order.item }), ...(this.voice.state(p.look.id) == 'removed' && { silenced: true as const }), run: this.runs.keep(p.run), who: this.chat.whoOf(p.client.sessionId) } satisfies Seat])));
+    this.chat.save();
   }
 
   /** Returns how many players are still here. tell false: the server stops, and the phones notice by themselves. */
@@ -243,16 +252,16 @@ export class CampusRoom extends Room {
     });
   }
 
-  onAuth(_c: Client, o: unknown): JoinOptions {
+  onAuth(_c: Client, o: unknown, from: AuthContext): JoinOptions & { address: string } {
     const j = parseJoin(o);
     if (!j) throw new ServerError(400, 'Bad join request');
     if (j.v !== PROTOCOL_VERSION) throw new ServerError(426, 'The game was updated. Reload the page.');
     const busy = stepTime().step > TOO_BUSY;
     if (this.players.size >= MAX_PLAYERS || (busy && this.players.size > 20)) { log('full', { online: this.players.size, busy }); throw new ServerError(503, 'No seat is free now.'); }
-    return j;
+    return { ...j, address: from.headers.get('x-forwarded-for') ?? from.ip ?? '' };
   }
 
-  onJoin(client: Client, _o: unknown, j: JoinOptions) {
+  onJoin(client: Client, _o: unknown, j: JoinOptions & { address: string }) {
     const ticket = randomBytes(18).toString('base64url'), twin = [...this.players].find(([, p]) => p.ticket == j.from), before = twin?.[1];
     let from = '';
     let seat: Seat | null = null, table = -1;
@@ -281,6 +290,7 @@ export class CampusRoom extends Room {
     // coming back is no new start: not safe again, no second meal. The same fighter, so a kick on its way still lands
     if (before) Object.assign(this.players.get(client.sessionId)!, { f: Object.assign(before.f, { move: -1, aim: null }), eat: before.eat, snack: before.snack, used: before.used });
     client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry], ticket } satisfies Welcome);
+    this.chat.enter(client.sessionId, { id, name: this.players.get(client.sessionId)!.look.name!, address: j.address, ticket, from: j.from, who: seat?.who, send: m => this.players.get(client.sessionId)?.client.send('x', m) });
     if (seat) {
       const p = this.players.get(client.sessionId)!, rider = seat.item ? this.fleet.order(p.body) : null;
       p.f.hp = seat.hp;
@@ -301,7 +311,7 @@ export class CampusRoom extends Room {
 
   onReconnect(client: Client) {
     const p = this.players.get(client.sessionId);
-    if (p) { p.client = client; p.sees.clear(); p.again = true; this.tables.lost(client.sessionId, false); this.voice.again(p.look.id); this.runs.again(p.run); log('back', { id: p.look.id }); }
+    if (p) { p.client = client; p.sees.clear(); p.again = true; this.tables.lost(client.sessionId, false); this.voice.again(p.look.id); this.runs.again(p.run); this.chat.again(client.sessionId); log('back', { id: p.look.id }); }
   }
 
   onLeave(client: Client) { if (this.players.has(client.sessionId)) this.gone(client.sessionId); }
@@ -311,6 +321,7 @@ export class CampusRoom extends Room {
     this.circle.forget(key);
     this.races.leave(key);
     this.tables.forget(key);
+    this.chat.leave(key);
     this.players.delete(key);
     this.service.forget(key);
     if (p) { this.bikes.getOff(p.body); this.runs.leave(p.run); }
@@ -355,7 +366,7 @@ export class CampusRoom extends Room {
     if (this.tick % TICK_RATE == 0) this.bikes.tidy(1, bodies);
     this.tellBikes();
     measure('Restaurants', () => this.serve());
-    if (this.tick % 5 == 0) measure('Who hears whom', () => this.voice.step());
+    if (this.tick % 5 == 0) { measure('Who hears whom', () => this.voice.step()); this.chat.step(); }
     if (this.tick % TICK_RATE == 0 && this.players.size > 1) this.broadcast('m', [...this.players.values()].map(p => { const b = onMap(doors, p.body); return [p.look.id, p.look.name!, Math.round(b.x), Math.round(b.z)]; }) satisfies Roster);
     measure('Send to phones', () => { this.stage(); for (const [key, p] of this.players) {
       p.client.send('s', this.snapshot(p));

@@ -13,6 +13,8 @@
 - The kiosk closes at night, from 21:00 to 07:00, alone and online. The shutter is down and Senkouchi sleeps on cardboard at the corner, next to a note.
 - Four tables with stools near the Loup-Garou circle, to play games together. Whoever sits down first chooses the game and how many people play, the computer takes the free seats, and a friend who loses the connection finds their seat again. The first game is Domino, for 2 to 4 people, first to 50 points.
 
+- Chat, an app on the phone: what you write reaches everybody online at once. Ready messages, places to meet with the way to them, Arabic and Latin. New messages show at the edge of the screen while you play, which can be switched off, and the last 50 wait for whoever arrives. Links, phone numbers and insults are covered. Players can hide somebody or report a message, and the owner removes it or stops the writer in the inspector. It is closed for the people in a Loup-Garou match until the match ends.
+
 ### Changed
 - The two medics are a man and a woman in white tunics with a green cross; one carries a first aid case. They kneel at the chest and the head, and stay a moment while the person sits up, a hand on the head, and stands.
 - Whoever is knocked out lands on their back with a thud, breathes, and moves under the hands of the medic.

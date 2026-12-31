@@ -71,6 +71,16 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 - The bikes of the campus stay the same five for everybody. For a race the server lends a race bike to each rider, taken back at the end.
 - A finished race can be uploaded to Jerya with its place.
 
+## Chat
+
+Asked for on 31 December 2026: "from the phone of the game, a message reaches all the other players online".
+
+- App **Chat** on the phone inside the game. One room for everybody who is online now. A new message shows for a few seconds at the edge of the screen while playing, with a number on the phone button. It can be switched off.
+- The server sends the last 50 messages to whoever arrives. They stay in memory for the visit of the server, survive an update like the seats, and are not kept for longer than a day.
+- Text only, at most 160 characters, Arabic and Latin in the right direction. Name and time from the server. No links that can be pressed.
+- One message in 2 seconds, 12 in a minute, the same text not twice in a row. Phone numbers and links are hidden, insults in Darija, Arabic, French and English are masked: the list is data.
+- Every player can hide somebody and report a message. The owner sees reports in the inspector and can remove a message or keep somebody from writing. Contributors cannot.
+
 ## Tasks
 
 | # | Task | Branch | State |
@@ -82,7 +92,8 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 | 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | |
 | 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | done, waits for task 6 |
 | 5 | **Races** on foot and by bike | `feat/races` | done, waits for task 6. `onResult` in `apps/server/src/rooms/campus.ts` is where Jerya connects |
-| 6 | Bring 1 to 5 together, one protocol number, whole test list, screenshots, changelog, inspector pages to remove comments | `feat/games-and-runs` | |
+| 8 | **Chat** for everybody online | `feat/chat` | done, to bring together |
+| 6 | Bring 1 to 5 and 8 together, one protocol number, whole test list, screenshots, changelog, inspector pages to remove comments | `feat/games-and-runs` | |
 | 7 | Live update, with a copy of the database first | owner says yes | |
 
 ## Rules for everybody working on this at the same time
@@ -92,6 +103,6 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 - Only your own branch and your own worktree. Commit small and push often: the branch is the backup. Only the owner in commits, no co-author line.
 - Touch `game.js`, `campus.ts`, `online.ts` and `index.ts` files only to plug in, a few lines each, code in new files. Tasks 2 and 3 do not touch them at all.
 - `PROTOCOL_VERSION` becomes 14 once, in task 6. Leave it alone.
-- New room messages: tables `t`, Jerya `y`, races `r`. Check that nobody else uses the letter in either direction.
+- New room messages: tables `t`, Jerya `y`, races `r`, chat `x`. Check that nobody else uses the letter in either direction.
 - Browser tests are heavy. Take the lock first, one suite at a time on this computer: `until mkdir "$LOCK" 2>/dev/null; do sleep 5; done; ...; rmdir "$LOCK"`.
 - Rules get unit tests: whole matches with only computer players for every number of players all end; no view ever shows a secret; every wrong or late move is refused and changes nothing.
