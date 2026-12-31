@@ -1,6 +1,11 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import campus from '../../packages/map/data/campus.json';
 import { COURSES } from '../../packages/content/src/index.ts';
+import { openRecords } from '../../apps/server/src/races/store.ts';
+import { openStore } from '../../apps/server/src/feedback/store.ts';
 import { world as w } from '../../apps/server/src/world.ts';
 import { MARK_REACH, RACE, RACE_BIKE, SPRINT, STEP, along, createRaces, createRecords, markAt, measure, onFoot, parseRace, progress, seeded, steer, travel, type RaceHooks, type RaceResult, type RaceSetup, type Rider } from '../../packages/shared/src/index.ts';
 
@@ -210,5 +215,13 @@ describe('races', () => {
   it('reads only well-formed messages', () => {
     for (const m of [null, 'join', [], ['fly'], ['join', 1], ['setup'], ['setup', {}], ['setup', { course: 'ring', laps: 0, bike: true }], ['setup', { course: 'ring', laps: 1.5, bike: true }], ['setup', { course: 'x'.repeat(50), laps: 1, bike: true }], ['setup', { course: 'ring', laps: 1, bike: 1 }]]) expect(parseRace(m)).toBeNull();
     expect(parseRace(['setup', { course: 'ring', laps: 2, bike: true, more: 1 }])).toEqual(['setup', setup('ring', 2, true)]);
+  });
+  it('keeps the times in the database, next to the feedback, and plays on without it', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'pole-race-')), other = openStore(folder), a = openRecords(folder), odd = "Zed'); DROP TABLE race_best; --";
+    a.add(setup('ring'), { name: 'A', seconds: 38.5 }); a.add(setup('ring'), { name: 'A', seconds: 36.25 }); a.add(setup('ring'), { name: 'A', seconds: 50 }); a.add(setup('ring', 1, true), { name: odd, seconds: 20 }); a.close(); other.close();
+    const b = openRecords(folder); expect(b.top(setup('ring'))).toEqual([{ name: 'A', seconds: 36.25 }]); expect(b.top(setup('ring', 1, true))).toEqual([{ name: odd, seconds: 20 }]);
+    for (let i = 0; i < 60; i++) b.add(setup('sprint'), { name: 'n' + i, seconds: 100 - i }); b.close();
+    const c = openRecords(folder); expect(c.top(setup('sprint')).length).toBe(50); expect(c.top(setup('sprint'))[0]).toEqual({ name: 'n59', seconds: 41 }); c.close(); rmSync(folder, { recursive: true });
+    const said: string[] = [], d = openRecords('\0', e => said.push(e.message)); d.add(setup('ring'), { name: 'A', seconds: 1 }); expect(d.top(setup('ring')).length).toBe(1); expect(said.length).toBeGreaterThan(0);
   });
 });
