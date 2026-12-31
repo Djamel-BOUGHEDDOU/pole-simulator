@@ -4,6 +4,7 @@ import { ANIMATOR, ITEMS, RESIDENCES, SNACKS, mayEnter, WOLF_BOTS } from '@pole/
 import { ACT, BAT, BODY, BY_BAT, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createTables, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseTable, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, tableNear, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
+import { GAMES } from '../systems/games.ts';
 import { log } from '../systems/log.ts';
 import { lastTime, saveSeats, takeSeat, type Seat } from '../systems/seats.ts';
 import { createVoice, type Report } from '../systems/voice.ts';
@@ -98,7 +99,7 @@ export class CampusRoom extends Room {
     this.eaters = this.crowd.filter(c => c.look.kind == 'student').map(c => Object.assign(c.body, { npc: true }));
     this.fleet = createFleet(world, this.rand, () => ++this.ids, RIDERS);
     this.circle = createCircle(this.rand, () => ++this.ids, { players: WOLF_BOTS, animator: ANIMATOR });
-    this.tables = createTables(this.rand, () => ++this.ids, { players: WOLF_BOTS, broke: (e, game) => this.onUncaughtException(e as Error, `table: ${game}`) });
+    this.tables = createTables(this.rand, () => ++this.ids, { games: GAMES, players: WOLF_BOTS, broke: (e, game) => this.onUncaughtException(e as Error, `table: ${game}`) });
     this.onMessage('a', (client, raw) => {
       const p = this.players.get(client.sessionId), m = parseDress(raw);
       if (!p || !m || this.tick - p.dressed < TICK_RATE) return; // at most once a second: everybody around has to redraw them

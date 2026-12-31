@@ -17,7 +17,7 @@ export * from './sim/rescue.ts';
 export * from './sim/wolf.ts';
 export * from './sim/circle.ts';
 export * from './tables/table.ts';
-export * from './tables/all.ts';
+export * from './tables/domino.ts';
 export * from './tables/games.ts';
 export * from './tables/places.ts';
 export * from './tables/host.ts';

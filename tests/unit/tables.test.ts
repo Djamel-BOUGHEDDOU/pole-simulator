@@ -1,8 +1,9 @@
 import { describe, expect, it, test } from 'vitest';
 import { WOLF_BOTS } from '../../packages/content/src/index.ts';
 import { world as w, doors, places } from '../../apps/server/src/world.ts';
-import { BENCH_SPOTS, BODY, CIRCLE, DOMINO_GOAL, GAMES, OFFERED, STEP, STOOLS, TABLE, TABLES, bikeStands, createTables, domino, edge, halves, inP, kioskAt, parseTable, pipsOf, seeded, stoolAt, stoolOf, tableNear, walk, type DominoView, type Rand, type TableGameId } from '../../packages/shared/src/index.ts';
+import { BENCH_SPOTS, BODY, CIRCLE, DOMINO_GOAL, STEP, STOOLS, TABLE, TABLES, bikeStands, createTables, domino, edge, halves, inP, kioskAt, offered, parseTable, pipsOf, seeded, stoolAt, stoolOf, tableGames, tableNear, walk, type DominoView, type Rand, type TableGameId } from '../../packages/shared/src/index.ts';
 
+const GAMES = tableGames([domino]), OFFERED = offered(GAMES);
 const all = (n: number) => Array.from({ length: n }, (_, i) => i);
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
@@ -132,7 +133,7 @@ describe('domino', () => {
 describe('the host', () => {
   const R = seeded(7); let ids = 100;
   const make = (broke?: (e: unknown) => void) => {
-    const t = createTables(R, () => ++ids, { players: WOLF_BOTS, broke }), run = (s: number) => { for (let i = 0; i < s / STEP; i++) t.step(); };
+    const t = createTables(R, () => ++ids, { games: GAMES, players: WOLF_BOTS, broke }), run = (s: number) => { for (let i = 0; i < s / STEP; i++) t.step(); };
     const come = (key: string, id: number, k = 0) => { const g = { id, name: key.toUpperCase(), body: { ...stoolAt(k, id % STOOLS, TABLE.out), sp: 0 } }; t.message(key, g, ['join', k]); return g; };
     const say = (key: string, m: unknown) => { const p = parseTable(m); if (p) t.message(key, { id: 0, name: '', body: { x: 0, z: 0, ry: 0, sp: 0 } }, p); };
     const at = (key: string) => t.news(key, true)!.here!;
@@ -216,6 +217,12 @@ const v = a.here!.view as DominoView, known = [...v.hand!, ...v.chain, ...v.can.
     come('a', 1); come('b', 2, 1); say('b', ['start']);
     GAMES.domino = { ...real, bot: () => { throw new Error('oops'); }, turns: () => [1] }; say('a', ['start']); run(5); GAMES.domino = real;
     expect(errors.length).toBeGreaterThan(0); expect(at('a').phase).toBe('lobby'); expect(t.has('b')).toBe(true);
+  });
+  it('late: a real player who is too slow does what the rules say, the computer players go on as before', () => {
+    const { come, say, at, mine, run } = make(), real = GAMES.domino!, late: number[] = [];
+    GAMES.domino = { ...real, late: (s, seat) => { late.push(seat); return real.bot(s, seat, () => 0.5); } };
+    come('a', 1); say('a', ['start']); expect(mine('a')).toBe(true); expect(late).toEqual([]); run(domino.seconds + 0.2); GAMES.domino = real;
+    expect(late.length).toBeGreaterThan(0); expect(new Set(late)).toEqual(new Set([at('a').seat]));
   });
   it('messages of the wrong shape are thrown away', () => {
     for (const m of [null, 1, 'join', {}, [], ['join'], ['join', -1], ['join', 1.5], ['join', '0'], ['setup', 'chess', 2], ['setup', 'domino', 1e9], ['start', 1], ['move'], ['toString']]) expect(parseTable(m)).toBeNull();

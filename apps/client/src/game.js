@@ -17,6 +17,7 @@ import { createPerf } from './ui/perf.ts';
 import { createWardrobe } from './ui/avatar.ts';
 import { createWolfUi } from './ui/wolf.ts';
 import { createTableUi } from './ui/tables/table.ts';
+import { GAMES as TABLE_GAMES } from './ui/tables/boards.ts';
 import { createVoiceUi } from './ui/voice.ts';
 import { createFeedback } from './ui/feedback.ts';
 import { createBench } from './ui/bench.ts';
@@ -848,11 +849,11 @@ function circleStep(dt){if(!net&&mode!='title'){if(!ring8){let n=100;ring8=creat
 let host=null,mates=new Map(),hostT=0;
 const tableUi=createTableUi({send:m=>net?net.table(m):host&&host.message('me',{id:0,name:'You',body:me},m),actor:id=>net?net.actor(id):id==0?me:mates.get(id),near:()=>idle()?tableNear(me):-1,label:nameOver,beep:up=>beep(up?560:220,.09,'triangle',.08),
  seated(p){phone.close();if(!p){me.sit=null;cam.clearViewOffset();if(mode=='table')mode=net?'online':'play';return}mode='table';lock=null;jx=jy=0;me.sit=stoolAt(p.table,p.stool);yaw=me.sit.ry+Math.PI+.45;pit=.5;if(!net){me.sp=me.jh=0;me.kx=me.kz=0}}});
-function tableStep(dt){if(!net&&mode!='title'&&mode!='look'){if(!host){let n=1000;host=createTables(R,()=>++n,{players:WOLF_BOTS,broke:e=>console.error(e)})}
+function tableStep(dt){if(!net&&mode!='title'&&mode!='look'){if(!host){let n=1000;host=createTables(R,()=>++n,{games:TABLE_GAMES,players:WOLF_BOTS,broke:e=>console.error(e)})}
   if(mode=='play'||mode=='table')for(hostT=Math.min(.25,hostT+dt);hostT>=STEP;hostT-=STEP)host.step();
   castNow(mates,host.people);const n=host.news('me');if(n)tableUi.update(JSON.parse(JSON.stringify(n)))}
  tableUi.frame(dt,mode!='play'&&mode!='online'||phone.isOpen);
- if(mode=='table')cam.setViewOffset(innerWidth,innerHeight,0,innerHeight>560?innerHeight*.39:0,innerWidth,innerHeight)}
+ if(mode=='table')cam.setViewOffset(innerWidth,innerHeight,0,innerHeight>560?innerHeight*.37:0,innerWidth,innerHeight)}
 /* ---------- DRAW ---------- */
 const MS=3,[MX0,MX1,MZ0,MZ1]=[-225,300,-215,245],plan=document.createElement('canvas');plan.width=(MX1-MX0)*MS;plan.height=(MZ1-MZ0)*MS;
 {const g=plan.getContext('2d');g.scale(MS,MS);g.translate(-MX0,-MZ0);g.fillStyle='#b5c485';g.fillRect(MX0,MZ0,600,600);g.fillStyle='#e8dcc6';g.beginPath();g.ellipse(-14,-72.5,78,54,0,0,7);g.fill();g.fillStyle='#dcae62';for(const[y,q]of[[-36,1],[-104,-1]]){g.beginPath();g.ellipse(-22,y,42,13,q*-.04,0,7);g.fill()}g.fillStyle='#b9584a';g.fillRect(-48,-79,54,14);const path=p=>{g.beginPath();p.forEach((a,i)=>g[i?'lineTo':'moveTo'](a[0],a[1]))};g.fillStyle='#a5a9b2';for(const p of CAMPUS.p){path(p);g.fill()}g.lineCap=g.lineJoin='round';for(const t of[2,0,1])for(const q of CAMPUS.r)if(q.t==t){g.lineWidth=q.w;g.strokeStyle=['#ffffff','#f3e4bd','#d5d8de'][t];path(q.p);g.stroke()}g.strokeStyle='#6b5544';g.lineWidth=1.5;for(const p of CAMPUS.l){path(p);g.stroke()}g.strokeStyle='#8d9aa0';g.lineWidth=1;for(const w of CAMPUS.f){path([[w[1],w[2]],[w[3],w[4]]]);g.stroke()}g.strokeStyle='#fff';g.lineWidth=5;g.lineCap='butt';for(const f of CAMPUS.s){path([[f[0],f[1]],[f[3],f[4]]]);g.setLineDash([.8,.8]);g.strokeStyle='#8a7550';g.lineWidth=f[6];g.stroke();g.setLineDash([])}for(const b of CAMPUS.b){g.fillStyle=COL[b.k];g.beginPath();for(const p of[b.p,...b.q]){p.forEach((a,i)=>g[i?'lineTo':'moveTo'](a[0],a[1]));g.closePath()}g.fill('evenodd')}}

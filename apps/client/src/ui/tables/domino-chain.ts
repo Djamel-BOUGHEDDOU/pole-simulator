@@ -31,11 +31,11 @@ export function layChain(chain: readonly Tile[], before: number, width: number, 
   const [a, b] = halves(chain[before]), double = a == b, edge = double ? 0.5 : 1;
   const start = chain.slice(0, before).reverse().map((t): [number, number] => [halves(t)[1], halves(t)[0]]), end = chain.slice(before + 1).map(halves);
   let best: Laid | null = null;
-  for (let border = 3; border <= 14; border += 0.5) {
+  for (let border = 14; border >= 3; border -= 0.5) { // long rows first: a short chain is one line
     const all = [...arm(start, edge, border, true).reverse(), { x: 0, y: 0, w: double ? 1 : 2, h: double ? 2 : 1, a, b, wide: !double }, ...arm(end, edge, border, false)];
     const x0 = Math.min(...all.map(t => t.x - t.w / 2)), x1 = Math.max(...all.map(t => t.x + t.w / 2)), y0 = Math.min(...all.map(t => t.y - t.h / 2)), y1 = Math.max(...all.map(t => t.y + t.h / 2));
     const u = Math.min(most, width / (x1 - x0), height / (y1 - y0));
-    if (!best || u > best.u + 0.01) best = { u, tiles: all.map(t => ({ ...t, x: (t.x - (x0 + x1) / 2) * u + width / 2, y: (t.y - (y0 + y1) / 2) * u + height / 2, w: t.w * u, h: t.h * u })) };
+    if (!best || u > best.u + 0.3) best = { u, tiles: all.map(t => ({ ...t, x: (t.x - (x0 + x1) / 2) * u + width / 2, y: (t.y - (y0 + y1) / 2) * u + height / 2, w: t.w * u, h: t.h * u })) };
   }
   return best!;
 }
