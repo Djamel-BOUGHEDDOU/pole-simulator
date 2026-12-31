@@ -1,4 +1,4 @@
-import { COMMENT_MAX, TITLE_MAX, farText as far, isKey, paceUnit, sportClock as time, sportPace as pace, tooLittle, SPORT_TIME, type Activity, type ActivityMore, type OpenRun, type RunComment, type RunLive, type RunMsg, type RunNews, type RunResult, type RunSpot, type RunTotals, type RunWait, type Sport } from '@pole/shared';
+import { COMMENT_MAX, TITLE_MAX, farText as far, isKey, paceUnit, sportClock as time, sportPace as pace, tooLittle, SPORT_TIME, type Activity, type ActivityMore, type RaceNote, type OpenRun, type RunComment, type RunLive, type RunMsg, type RunNews, type RunResult, type RunSpot, type RunTotals, type RunWait, type Sport } from '@pole/shared';
 import { bests, createAlone, keepBest } from './alone.ts';
 import { ICON, JERYA, ago, drawWay, nth, type Plan } from './draw.ts';
 import './jerya.css';
@@ -70,7 +70,7 @@ export function createJerya(h: Setup) {
   for (const t of ['keydown', 'keyup'] as const) root.addEventListener(t, e => { if (e.key != 'Escape') e.stopPropagation(); });
 
   let page: Page = 'feed', from: Page = 'feed', open = 0, shown = false, token = 0, away = 0;
-  let me: RunLive | null = null, near: OpenRun[] = [], got: RunResult | null = null, way: number[][] = [], records: string[] = [];
+  let me: RunLive | null = null, near: OpenRun[] = [], got: RunResult | null = null, race: RaceNote | null = null, way: number[][] = [], records: string[] = [];
   let sport: Sport = 'run', group = false, title: string | null = null, sending = false, nextLook = 0;
   const offered = new Map<number, number>();
   /** News comes about once a second. Until the next one the numbers on screen glide to it together, so clock, distance and pace always agree. */
@@ -135,7 +135,7 @@ export function createJerya(h: Setup) {
   }
   /** n: how many there are, when not all of them are in the list. */
   const names = (l: string[], n = l.length) => n < 2 ? l.join() : n > 3 ? `${l[0]}, ${l[1]} and ${n - 2} more` : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`;
-  const medal = (a: Activity) => el('div', 'race', el('b', '', `${nth(a.race!.place)} of ${a.race!.of}`), ` ${a.race!.course}`);
+  const medal = (a: Pick<Activity, 'race'>) => el('div', 'race', el('b', '', `${nth(a.race!.place)} of ${a.race!.of}`), ` ${a.race!.course}`);
   const stats = (a: { sport: Sport; m: number; s: number; up: number }) => el('div', 'stats', stat(...split(far(a.m))), stat(time(a.s), 'Time'), stat(pace(a.sport, a.m, a.s), a.sport == 'run' ? 'Pace' : 'Speed', paceUnit(a.sport)));
   const split = (d: string): [string, string, string] => [d.split(' ')[0], 'Distance', d.split(' ')[1]];
   function bravo(b: HTMLElement, a: Activity) {
@@ -289,10 +289,10 @@ export function createJerya(h: Setup) {
   /* ---------- the end ---------- */
   function donePage() {
     if (!got || !me) return go(me ? 'live' : 'start');
-    const r = got, few = tooLittle(r), t = h.hour(), part = t < 5 ? 'Night' : t < 12 ? 'Morning' : t < 17 ? 'Afternoon' : t < 21 ? 'Evening' : 'Night', input = el('input'), map = el('canvas', 'map tall'), wrong = el('p', 'wrong');
+    const r = got, few = tooLittle(r, !!race), t = h.hour(), part = t < 5 ? 'Night' : t < 12 ? 'Morning' : t < 17 ? 'Afternoon' : t < 21 ? 'Evening' : 'Night', input = el('input'), map = el('canvas', 'map tall'), wrong = el('p', 'wrong');
     wrong.setAttribute('role', 'alert');
     input.maxLength = TITLE_MAX;
-    input.value = title ??= `${part} ${VERB[r.sport]}`;
+    input.value = title ??= race ? race.course : `${part} ${VERB[r.sport]}`;
     input.setAttribute('aria-label', 'Title');
     input.oninput = () => { title = input.value; };
     root.dataset.sport = r.sport;
@@ -300,6 +300,7 @@ export function createJerya(h: Setup) {
     const words = few ?? (r.m >= 3000 ? 'What a distance!' : r.m >= 1000 ? 'Well done!' : 'A good start!');
     body.append(el('div', 'sheet', el('p', 'over', few ? 'Too short to keep' : words), el('div', 'dist', far(r.m).split(' ')[0], el('small', '', far(r.m).split(' ')[1])),
       el('div', 'stats', stat(time(r.s), 'Time'), stat(pace(r.sport, r.m, r.s), r.sport == 'run' ? 'Pace' : 'Speed', paceUnit(r.sport)), stat(`${r.up}`, 'Climbed', 'm'))), map);
+    if (race) body.append(medal({ race }));
     for (const n of records) body.append(el('p', 'rec', pic(ICON.bravo), n));
     if (online()) {
       if (!few) {
@@ -333,7 +334,7 @@ export function createJerya(h: Setup) {
   function news(m: RunNews) {
     if (m.way) way = m.way;
     if (m.near) near = m.near;
-    if (m.result) { got = m.result; if (!online()) records = keepBest(got); }
+    if (m.result) { got = m.result; if (JSON.stringify(m.race ?? null) != JSON.stringify(race)) title = null; race = m.race ?? null; if (!online()) records = keepBest(got); }
     if (m.no) { sending = false; h.toast(m.no); if (page == 'done') { show(); const w = body.querySelector('.wrong'); if (w) w.textContent = m.no; } }
     if (m.me !== undefined) {
       const was = me, now = performance.now();
@@ -384,8 +385,10 @@ export function createJerya(h: Setup) {
       leave() { shown = false; token++; clearTimeout(away); root.remove(); (document.activeElement as HTMLElement | null)?.blur?.(); pillNow(); },
     },
     news,
-    /** Before something is uploaded from elsewhere, a race for example: the server must know whose it is. */
-    hello() { say(['hello', key(true)]); },
+    /** A finished race waits to be uploaded. */
+    get race() { return me?.phase == 'done' && !!race; },
+    /** The page to upload what is finished. */
+    save() { page = 'done'; h.phone.open(); },
     /** Once per frame. Measures when somebody plays alone. */
     step(dt: number) {
       if (!online()) alone.step(dt);

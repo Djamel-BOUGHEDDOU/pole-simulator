@@ -29,6 +29,8 @@ export interface RaceUiHooks {
   idle(): boolean;
   /** A box of the race covers the lower part of the screen, or not any more. */
   cover(on: boolean): void;
+  /** The race can go to Jerya: opens its page. */
+  save(): (() => void) | null;
   tone(f: number, d: number): void; win(): void; toast(t: string): void;
   /** The drawn map: picture, its first corner, pixels per unit. */
   plan(): { c: HTMLCanvasElement; x: number; z: number; s: number };
@@ -122,6 +124,8 @@ export function createRaceUi(h: RaceUiHooks) {
     const close = () => { send(['leave']); shown = null; };
     row.append(button('Close', close, 'alt2'));
     if (Math.hypot(h.me.x - line.x, h.me.z - line.z) < RACE.join) row.append(button('Race again', () => { close(); send(['join']); }, 'go'));
+    const save = me.place ? h.save() : null;
+    if (save) row.prepend(button('Save to Jerya', () => { close(); save(); }, 'go save'));
     const title = me.place == 1 ? '🥇 You won!' : me.place ? `${me.place == 2 ? '🥈' : me.place == 3 ? '🥉' : '🏁'} You came ${nth(me.place)}` : `🏁 ${me.out ? RACE_WORDS.out[me.out] : 'Finished'}`;
     box.replaceChildren(make('h2', title), make('p', `${c.name}, ${lengthText(trackOf(v.setup).length * 2 * v.setup.laps)}, ${v.setup.bike ? 'by bike' : 'on foot'}${me.seconds ? `. Your time: ${clockText(me.seconds)}` : ''}`), ...(v.record ? [make('div', h.net() ? 'New record of this course!' : 'Your new best time!', 'new')] : []), list, ...(bestOne && !v.record ? [bests(v)] : []), row);
   }
@@ -188,7 +192,7 @@ export function createRaceUi(h: RaceUiHooks) {
       const v = state?.race, lob = v?.phase == 'gathering' ? v : null, open = lob ?? shown, on = running(), cover = !!open && !on;
       if (cover != covered) { covered = cover; document.body.classList.toggle('racebox', cover); h.cover(cover); box.hidden = !cover; drawn = ''; }
       if (open) {
-        const key = JSON.stringify([open, lob ? 0 : Math.hypot(h.me.x - line.x, h.me.z - line.z) < RACE.join]);
+        const key = JSON.stringify([open, !!h.save(), lob ? 0 : Math.hypot(h.me.x - line.x, h.me.z - line.z) < RACE.join]);
         if (key != drawn) { const y = box.scrollTop; drawn = key; if (lob) lobby(open); else sheet(open); box.scrollTop = y; } // the same buttons stay under the finger
         if (lob) { const w = Math.ceil(clock()); set(q(box, '.auto'), lob.rows.length > 1 && w > 0 ? `Starts by itself in ${w} s` : ''); }
       }

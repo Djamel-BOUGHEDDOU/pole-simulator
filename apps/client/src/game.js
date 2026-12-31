@@ -857,7 +857,7 @@ const raceUi=createRaceUi({T,scene:sc,tex,still:calm,world:FW,me,yaw:()=>yaw,net
  free:()=>net?(mode=='online'||mode=='race')&&!me.sit&&!(net.hurt&&net.hurt[1]):(mode=='play'||mode=='race')&&!me.held&&!me.hide&&!me.climb&&!me.grab&&!me.down&&tr<40&&!(S.m==2&&step),
  prepare(){standUp();if(me.ride)dismount();letGo(0);lock=null;tr=0;jx=jy=0;me.kx=me.kz=0},ride(i){bikes.ride(i);beep(330,.08,'triangle',.08)},
  cast(l){const c=person('friend',0,0,{fem:l.g=='f'?1:0,scarf:l.g=='f'&&l.seed%2?'#8a5560':0,top:COL[l.sch]});c.st='wolf';return c},drop,bike:raceBike,
- idle:()=>(mode=='play'||mode=='online')&&!phone.isOpen,cover(on){if(on&&(mode=='play'||mode=='online')){phone.close();mode='race';lock=null;jx=jy=0}else if(!on&&mode=='race')mode=net?'online':'play'},
+ save:()=>jerya.race?jerya.save:null,idle:()=>(mode=='play'||mode=='online')&&!phone.isOpen,cover(on){if(on&&(mode=='play'||mode=='online')){phone.close();mode='race';lock=null;jx=jy=0}else if(!on&&mode=='race')mode=net?'online':'play'},
  tone:(f,d)=>beep(f,d,'triangle',.12),win:win3,toast,plan:()=>({c:plan,x:MX0,z:MZ0,s:MS})});
 let raceOn=false;function raceStep(dt){raceUi.frame(dt,mode=='play'||mode=='race');const on=raceUi.on;if(on!=raceOn){raceOn=on;route=[];routeT=0;if(on)yaw=raceUi.line.ry+Math.PI}if(!on)return;if(raceUi.held&&lookT<=0)yaw=raceUi.line.ry+Math.PI;me.safe=1;route=raceUi.ahead();routeT=1}
 /* ---------- DRAW ---------- */

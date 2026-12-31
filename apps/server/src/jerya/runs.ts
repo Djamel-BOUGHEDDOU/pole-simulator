@@ -1,13 +1,13 @@
 import { randomBytes } from 'node:crypto';
-import { GROUP_MAX, STEP, TICK_RATE, newTrack, parseRun, trackPause, trackResult, trackStep, type OpenRun, type RunLive, type RunNews, type RunSpot, type RunTrack } from '@pole/shared';
+import { GROUP_MAX, STEP, TICK_RATE, newTrack, parseRun, trackPause, trackResult, trackStep, type OpenRun, type RunLive, type RunNews, type RunSpot, type RunTrack, type RaceNote, type Sport } from '@pole/shared';
 import { authorOf, type Activities } from './store.ts';
 
 /** What the room says about a player. */
 export interface Body { id: number; name(): string; at(): RunSpot; send(m: RunNews): void }
 /** Kept through an update of the server or a new line of the same phone. */
-export interface KeptRun { track: RunTrack; party: string }
+export interface KeptRun { track: RunTrack; party: string; race?: RaceNote | null }
 /** One player in Jerya. athlete: the hash of their key, '' until the phone has said it. */
-export interface Runner { body: Body; athlete: string; track: RunTrack | null; party: string; told: string; look: boolean; busy: number }
+export interface Runner { body: Body; athlete: string; track: RunTrack | null; party: string; /** The track is a finished race. */ race: RaceNote | null; /** A race that is going on, measured beside everything else. */ racing: RunTrack | null; told: string; look: boolean; busy: number }
 
 /** Units. Whoever starts together stands together. */
 const NEAR = 25;
@@ -48,19 +48,30 @@ export function createRuns(activities: Activities) {
     r.told = k;
     r.body.send({ ...m, ...more });
   }
-  const done = (r: Runner) => ({ result: trackResult(r.track!) });
-  const drop = (r: Runner) => { r.track = null; r.party = ''; };
+  const done = (r: Runner) => ({ result: trackResult(r.track!), race: r.race });
+  const drop = (r: Runner) => { r.track = null; r.party = ''; r.race = null; };
 
   return {
     join(body: Body, kept?: KeptRun | null): Runner {
-      const r: Runner = { body, athlete: '', track: kept?.track ?? null, party: kept?.party ?? '', told: '', look: false, busy: -EVERY };
+      const r: Runner = { body, athlete: '', track: kept?.track ?? null, party: kept?.party ?? '', race: kept?.race ?? null, racing: null, told: '', look: false, busy: -EVERY };
       if (r.track) r.track.at = null; // the way between then and now is no distance
       runners.add(r);
       here.add(r);
       return r;
     },
     leave(r: Runner): void { runners.delete(r); here.delete(r); },
-    keep: (r: Runner): KeptRun | undefined => r.track ? { track: r.track, party: r.party } : undefined,
+    keep: (r: Runner): KeptRun | undefined => r.track ? { track: r.track, party: r.party, race: r.race } : undefined,
+    /** A race begins. */
+    race(r: Runner, sport: Sport): void { r.racing = newTrack(sport); },
+    /** A race is over for them. seconds and place: from the race. note null: gave up. Then it waits like a run to be uploaded, unless they measure a run of their own. */
+    raced(r: Runner, seconds: number, note: RaceNote | null): void {
+      const t = r.racing;
+      r.racing = null;
+      if (!t || !note || (r.track && !r.race)) return;
+      Object.assign(t, { s: seconds, phase: 'done' });
+      Object.assign(r, { track: t, race: note, party: '' });
+      tell(r, done(r));
+    },
     /** The phone lost its line for a moment: tell it everything again. */
     again(r: Runner): void { r.told = ''; if (r.track) r.track.at = null; if (r.track?.phase == 'done') tell(r, done(r)); },
     message(r: Runner, raw: unknown): void {
@@ -92,7 +103,7 @@ export function createRuns(activities: Activities) {
       } else if (m[0] == 'drop' && t) drop(r);
       else if (m[0] == 'upload' && t?.phase == 'done') {
         if (!r.athlete) return tell(r, { no: 'Try again in a moment.' });
-        const s = activities.add({ author: r.athlete, name: r.body.name(), title: m[1], result: trackResult(t), party: r.party || null });
+        const u = { author: r.athlete, name: r.body.name(), title: m[1], result: trackResult(t) }, s = r.race ? activities.fromRace({ ...u, race: r.race }) : activities.add({ ...u, party: r.party || null });
         if ('wrong' in s) return tell(r, { no: s.wrong });
         drop(r);
         return tell(r, { sent: s.id });
@@ -102,6 +113,7 @@ export function createRuns(activities: Activities) {
     /** Once per step of the world, after everybody has moved. */
     step(): void {
       tick++;
+      for (const r of runners) if (r.racing) trackStep(r.racing, r.body.at(), STEP);
       for (const r of runners) if (r.track && r.track.phase != 'done') {
         trackStep(r.track, r.body.at(), STEP);
         if ((r.track.phase as string) == 'done') tell(r, done(r)); // ended by itself

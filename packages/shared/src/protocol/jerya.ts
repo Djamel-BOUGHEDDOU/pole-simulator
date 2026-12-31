@@ -9,7 +9,7 @@ export interface RunLive { sport: Sport; phase: RunTrack['phase']; wait: RunWait
 /** A group near me that I can join. */
 export interface OpenRun { id: number; name: string; sport: Sport; n: number }
 /** 'y' to the phone. me null: nothing is running. result: once it is finished. way: only after ['look']. sent: the number of the activity in the feed. no: why not. hi: the key is known, so writing works now. */
-export interface RunNews { me?: RunLive | null; near?: OpenRun[]; result?: RunResult; way?: number[][]; sent?: number; no?: string; hi?: 1 }
+export interface RunNews { me?: RunLive | null; near?: OpenRun[]; result?: RunResult; /** the result is of a race */ race?: RaceNote | null; way?: number[][]; sent?: number; no?: string; hi?: 1 }
 
 export const TITLE_MAX = 40, COMMENT_MAX = 200;
 export const GROUP_MAX = 12;

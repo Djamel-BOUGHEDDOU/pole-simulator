@@ -44,7 +44,7 @@ export interface RaceHooks {
   /** May this player take part now? */
   free(key: string): boolean;
   /** To the line: off the bench, the campus bike and so on. */
-  prepare(key: string): void;
+  prepare(key: string, bike: boolean): void;
   /** As soon as somebody finishes, usually one at a time. Never for the computer's runners. */
   onResult?(results: RaceResult[]): void;
 }
@@ -85,7 +85,7 @@ export function createRaces(w: World, courses: readonly Course[], rand: Rand, ne
     group = []; wait = 0; asked = false;
     if (!who.length) return;
     const runner = (e: Entrant, key: string | null, more: Partial<Runner> = {}): Runner => ({ id: e.id, name: e.name, body: e.body, key, effort: 1, side: 0, next: 1, s: 0, before: -1, seconds: null, place: null, out: null, still: 0, roll: 0, x: 0, z: 0, closed: false, record: false, ...more });
-    const runners = who.map(g => { h.prepare(g.key); return runner(g, g.key); });
+    const runners = who.map(g => { h.prepare(g.key, setup.bike); return runner(g, g.key); });
     if (who.length == 1) for (let n = 2; n <= RACE.fill; n++) {
       const g = rand() < 0.5 ? 'm' as const : 'f' as const, id = newId(), sch = (['ai', 'math', 'cyber', 'nano', 'auto'] as const)[(rand() * 5) | 0];
       // one for each level, so that there is always somebody to beat
