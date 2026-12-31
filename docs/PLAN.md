@@ -70,7 +70,8 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 
 | # | Task | Branch | State |
 |---|---|---|---|
-| 0 | Loup-Garou, names, students, riders | `feat/loup-garou-roles` | done, waits for its pull request |
+| 0 | Loup-Garou, names, students, riders | `feat/loup-garou-roles` | done, in `main` (#8) |
+| 0b | Two dogs | `feat/dogs` | done |
 | 1 | Table system: server, alone, screen, tables on the campus, and **Domino**, whole | `feat/tables` | |
 | 2 | Rules and boards of **Last Card, Ludo, Four in a row** | `feat/table-games-1` | |
 | 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | |
@@ -81,7 +82,9 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 
 ## Rules for everybody working on this at the same time
 
-- Start from `feat/loup-garou-roles`. Only your own branch and your own worktree. Commit small and push often: the branch is the backup. Only the owner in commits, no co-author line.
+- The branches started from commit `e7b0039`, now squashed into `main`. Before a pull request: `git rebase --onto origin/main e7b0039`.
+- New people or animals on the server shift the numbers of players, and with them the exact start place: a test must not depend on it.
+- Only your own branch and your own worktree. Commit small and push often: the branch is the backup. Only the owner in commits, no co-author line.
 - Touch `game.js`, `campus.ts`, `online.ts` and `index.ts` files only to plug in, a few lines each, code in new files. Tasks 2 and 3 do not touch them at all.
 - `PROTOCOL_VERSION` becomes 14 once, in task 6. Leave it alone.
 - New room messages: tables `t`, Jerya `y`, races `r`. Check that nobody else uses the letter in either direction.
