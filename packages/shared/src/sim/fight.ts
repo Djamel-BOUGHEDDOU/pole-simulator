@@ -66,13 +66,18 @@ export function strike(w: World, a: Target): { hit: Target; out: boolean } | nul
   if (before >= m.hit || f.t < m.hit || !o || !open(o)) return null;
   const dx = o.body.x - a.body.x, dz = o.body.z - a.body.z, h = o.f;
   if (Math.hypot(dx, dz) > FOOT) return null;
-  h.hp = Math.max(0, h.hp - m.damage);
-  h.rest = 0;
-  h.down = !h.hp;
-  const push = h.down ? KO_PUSH : m.push, angle = Math.atan2(dx, dz);
-  h.kx = Math.sin(angle) * push;
-  h.kz = Math.cos(angle) * push;
-  return { hit: o, out: h.down };
+  return { hit: o, out: harm(h, dx, dz, m) };
+}
+
+/** Somebody is hit and pushed in the direction dx, dz. Returns whether that knocks them out. */
+export function harm(f: Fighter, dx: number, dz: number, m: { damage: number; push: number }): boolean {
+  f.hp = Math.max(0, f.hp - m.damage);
+  f.rest = 0;
+  f.down = !f.hp;
+  const push = f.down ? KO_PUSH : m.push, angle = Math.atan2(dx, dz);
+  f.kx = Math.sin(angle) * push;
+  f.kz = Math.cos(angle) * push;
+  return f.down;
 }
 
 function shove(w: World, b: Place, dx: number, dz: number) {

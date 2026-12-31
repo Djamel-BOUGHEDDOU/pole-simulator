@@ -15,7 +15,7 @@ Things the game shows, or leaves out, without proof.
 - **Low walls between the schools.** The owner says they exist and are about 1 m high. Their exact line is a guess: both sides of the four passages between neighbouring schools. A sketch is needed.
 - **Promenade stone.** The stone comes from a photo taken at the foot of the ENSIA stairs. Its size is within about 10%. The same stone is assumed along the whole promenade.
 - **Ambulance.** A made-up white van, no real service. The text on its side is the owner's.
-- **Mahelma 6.** For foreign students. Nobody is sent there yet, and anyone may enter.
+- **Mahelma 6.** For girls, says the owner. An earlier note said foreign students: whether both are true is not known. Nobody is sent there yet.
 - **Insides of all buildings.** Nothing is known about them. Every door leads to the same made-up hall, and the banner in it says so.
 - **Benches on the central square.** Made up for the game. The shape follows a picture of a park bench chosen by a contributor, not a photo of the campus.
 - **Kiosk and its seller.** Made up for the game. The food is drawn by hand after a picture, the picture itself is not in the game.

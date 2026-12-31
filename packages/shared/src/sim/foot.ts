@@ -15,12 +15,13 @@ const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1,
 /** Steeper than this (stairs are not) costs a detour. */
 const STEEP = 0.8, STEEP_COST = 3;
 
-export function createFoot(w: World): Foot {
+/** r: how wide the person is. */
+export function createFoot(w: World, r = BODY * 0.8): Foot {
   const cost = new Float32Array(NX * NZ), prev = new Int32Array(NX * NZ); // kept: 2 MB for each search is too much to throw away
   let turn = 0;
   const known = new Uint8Array(NX * NZ), X = (c: number) => LIMITS.x0 + (c % NX), Z = (c: number) => LIMITS.z0 + Math.floor(c / NX); // known: 0 not looked at, 1 free, 2 not
   const free = (c: number) => {
-    if (!known[c]) { const b = { x: X(c), z: Z(c) }; w.bump(b, BODY * 0.8); known[c] = Math.hypot(b.x - X(c), b.z - Z(c)) < 0.05 ? 1 : 2; }
+    if (!known[c]) { const b = { x: X(c), z: Z(c) }; w.bump(b, r); known[c] = Math.hypot(b.x - X(c), b.z - Z(c)) < 0.05 ? 1 : 2; }
     return known[c] == 1;
   };
   const cell = (x: number, z: number) => {

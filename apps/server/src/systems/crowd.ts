@@ -1,9 +1,9 @@
 import { RESIDENCES } from '@pole/content';
 import type { Places } from '@pole/map';
-import { SCHOOLS, STEP, stroll, stroller, turn, type Look, type Rand, type Stroller, type World } from '@pole/shared';
+import { SCHOOLS, STEP, guard, stroll, stroller, turn, type Guard, type Look, type Rand, type Stroller, type World } from '@pole/shared';
 
 const STUDENTS = 30;
-export interface Npc { look: Look; body: Stroller; home: { x: number; z: number }; face?: number; walks: boolean; mayGo(n: number): boolean; tooFar(x: number, z: number): boolean }
+export interface Npc { look: Look; body: Stroller; home: { x: number; z: number }; face?: number; walks: boolean; /** Guards a residence. */ keeps?: Guard; mayGo(n: number): boolean; tooFar(x: number, z: number): boolean }
 
 const always = () => true;
 
@@ -16,7 +16,9 @@ export function createCrowd(w: World, places: Places, rand: Rand, newId: () => n
   for (const p of places.people) {
     const walks = p.kind == 'guard' && !p.post, home = { x: p.x, z: p.z }, body = stroller(p.x, p.z, w.nearest(p.x, p.z), rand);
     if (!walks) body.ry = p.face;
-    crowd.push({ look: { id: newId(), kind: p.kind, seed: seed(), name: p.name }, body, home, face: p.post ? p.face : undefined, walks, mayGo: always, tooFar: (x, z) => Math.hypot(x - p.x, z - p.z) > 40 });
+    // a guard at a gate looks away from the residence, so it is behind him
+    const n = p.kind == 'guard' && p.post ? w.residenceAt(p.x - Math.sin(p.face) * 6, p.z - Math.cos(p.face) * 6)?.n : undefined;
+    crowd.push({ look: { id: newId(), kind: p.kind, seed: seed(), name: p.name }, body, home, face: p.post ? p.face : undefined, walks, ...(n && { keeps: guard(body, n, p.face) }), mayGo: always, tooFar: (x, z) => Math.hypot(x - p.x, z - p.z) > 40 });
   }
   for (let i = 0; i < STUDENTS; i++) {
     const g = rand() < 0.45 ? 'f' : 'm', mayGo = (n: number) => !only[n] || only[n] == g, from = core.filter(mayGo);
@@ -31,6 +33,7 @@ export function createCrowd(w: World, places: Places, rand: Rand, newId: () => n
 /** people: where the players are, so that someone standing still looks at whoever comes close. */
 export function stepCrowd(w: World, crowd: Npc[], rand: Rand, people: { x: number; z: number }[]): void {
   for (const c of crowd) {
+    if (c.keeps?.busy) continue; // moved by createGuards
     if (c.walks) { stroll(w, c.body, STEP, rand, c); continue; }
     let best = c.look.kind == 'friend' ? 9 : 5, who;
     for (const p of people) { const d = Math.hypot(p.x - c.body.x, p.z - c.body.z); if (d < best) { best = d; who = p; } }

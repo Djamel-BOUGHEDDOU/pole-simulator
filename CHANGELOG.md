@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- The guards of the residences carry a bat, alone and online. They warn you at the gate; whoever goes into a residence of the other girls or boys is chased and hit until they leave. Online, six hits knock you out and the ambulance comes. Alone, you are thrown out in front of the gate. The doors inside stay closed too.
 - The kiosk next to the Library is open, alone and online. Senkouchi stands behind the counter and sells garantita and pizza carré. Eating gives energy back, and everybody sees what you eat.
 - Six wooden benches with metal frames on the central square: three on each side of the palm trees, facing each other. Three people fit on each. Stand next to one and press Sit, alone and online.
 - Campus bikes online. Stand next to one and press Ride. The five bikes are shared: everybody sees who rides which, a bike stays where it is left, and goes back to its stand when it is forgotten and nobody is near. No fighting from the saddle, and whoever is hit falls off.
@@ -11,6 +12,7 @@
 - Laptops: the mouse looks around without holding a button, left click punches, right click kicks. Every key can be changed, French keyboards show ZQSD, and the first screen shows the keys.
 
 ### Changed
+- Mahelma 6 is for girls, like 2, 4 and 5. Boys: 1 and 3.
 - Each building has its own folder in `places/`, so many people can build at the same time. Licence, contributor guide and agent rules.
 - "Play online" is a real button now. The ambulance is less than half as loud. Both asked by players.
 

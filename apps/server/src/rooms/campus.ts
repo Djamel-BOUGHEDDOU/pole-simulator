@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Room, ServerError, type Client } from '@colyseus/core';
-import { ANIMATOR, ITEMS, RESIDENCES, SNACKS, WOLF_BOTS } from '@pole/content';
-import { ACT, BODY, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
+import { ANIMATOR, ITEMS, RESIDENCES, SNACKS, mayEnter, WOLF_BOTS } from '@pole/content';
+import { ACT, BAT, BODY, BY_BAT, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
 import { log } from '../systems/log.ts';
@@ -56,6 +56,7 @@ export class CampusRoom extends Room {
     for (const p of this.players.values()) if (p.look.id == id) return { id, name: p.look.name!, body: p.body, send: m => p.client.send('v', m) };
   });
   private crowd: Npc[] = [];
+  private guards!: ReturnType<typeof createGuards>;
   private fleet!: Fleet;
   private eaters: Customer[] = [];
   private circle!: ReturnType<typeof createCircle>;
@@ -89,6 +90,7 @@ export class CampusRoom extends Room {
       if (p && m) this.voice.message({ id: p.look.id, name: p.look.name!, body: p.body, send: n => client.send('v', n) }, m);
     });
     this.crowd = createCrowd(world, places, this.rand, () => ++this.ids);
+    this.guards = createGuards(world, this.rand, this.crowd.flatMap(c => c.keeps ?? []));
     this.eaters = this.crowd.filter(c => c.look.kind == 'student').map(c => Object.assign(c.body, { npc: true }));
     this.fleet = createFleet(world, this.rand, () => ++this.ids, RIDERS);
     this.circle = createCircle(this.rand, () => ++this.ids, { players: WOLF_BOTS, animator: ANIMATOR });
@@ -136,7 +138,7 @@ export class CampusRoom extends Room {
       // no ambulance and no delivery finds the way inside: nobody fights there, and an order is waited for outside
       if (!p || p.f.down || p.f.move >= 0 || p.order || p.body.bike >= 0 || p.bench >= 0 || this.circle.has(client.sessionId)) return;
       const to = throughDoor(doors, p.body.x, p.body.z);
-      if (!to) return;
+      if (!to || (to.room >= 0 && this.intrudes(p))) return;
       Object.assign(p.body, { x: to.x, z: to.z, ry: to.ry, sp: 0, jh: 0, vy: 0 });
       if (to.room < 0) world.bump(p.body, BODY);
       p.f.kx = p.f.kz = 0;
@@ -274,7 +276,7 @@ export class CampusRoom extends Room {
     for (const p of this.players.values()) this.land(p);
     measure('Loup-Garou', () => this.circle.step());
     const bodies = [...this.players.values()].map(p => p.body);
-    measure('Students and guards', () => stepCrowd(world, this.crowd, this.rand, bodies));
+    measure('Students and guards', () => { this.watch(); stepCrowd(world, this.crowd, this.rand, bodies); });
     for (const { rider, to } of measure('Delivery riders', () => this.fleet.step(STEP, this.eaters, bodies))) {
       const p = [...this.players.values()].find(p => p.body == to);
       if (p?.order?.rider == rider) { p.client.send('d', { item: p.order.item, rider: rider.id } satisfies Delivered); p.order = null; }
@@ -301,14 +303,32 @@ export class CampusRoom extends Room {
   /** The phone only says that it kicks. Here is decided whom the foot reaches. */
   private land(p: Player) {
     const move = p.f.move, r = strike(world, p), v = r && [...this.players.values()].find(o => o.f == r.hit.f);
-    if (!r || !v) return;
+    if (r && v) this.struck(v, p.look.id, move, r.out);
+  }
+
+  /** The residence of the other girls or boys this player is in, 0 for none. */
+  private intrudes(p: Player): number {
+    const n = inRoom(p.body.z) ? 0 : world.residenceAt(p.body.x, p.body.z)?.n ?? 0;
+    return n && !mayEnter(n, p.look.g) ? n : 0;
+  }
+
+  /** The guards at the gates run after whoever must not be there. Nobody is hit on the ground, nor just after the ambulance. */
+  private watch() {
+    const inside = [...this.players.values()].flatMap(p => { const n = p.f.down || p.f.safe > 0 ? 0 : this.intrudes(p); return n ? [{ body: p.body, n, p }] : []; });
+    for (const { guard, to } of this.guards.step(STEP, inside)) {
+      const v = inside.find(i => i.body == to)!.p, by = this.crowd.find(c => c.keeps == guard)!.look.id;
+      if (!v.f.down) this.struck(v, by, BY_BAT, harm(v.f, to.x - guard.body.x, to.z - guard.body.z, BAT));
+    }
+  }
+
+  private struck(v: Player, by: number, move: number, out: boolean) {
     this.bikes.getOff(v.body); // knocked off
     this.standUp(v);
-    for (const o of this.players.values()) if (Math.hypot(o.body.x - v.body.x, o.body.z - v.body.z) < SEE) o.client.send('f', [p.look.id, v.look.id, v.f.hp, move] satisfies HitNews);
-    if (!r.out) return;
+    for (const o of this.players.values()) if (Math.hypot(o.body.x - v.body.x, o.body.z - v.body.z) < SEE) o.client.send('f', [by, v.look.id, v.f.hp, move] satisfies HitNews);
+    if (!out) return;
     v.body.sp = 0;
     this.rescue.call(v.body);
-    log('out', { id: v.look.id, by: p.look.id });
+    log('out', { id: v.look.id, by: move == BY_BAT ? 'guard' : by });
   }
 
   private standUp(p: Player) {
@@ -364,7 +384,7 @@ export class CampusRoom extends Room {
       ({ look, x: b.x, z: b.z, see: see * see, unsee: (see + UNSEE - SEE) ** 2, now: everyTick || (this.tick + look.id) % 2 == 0, pose: pose(look.id, b, act) });
     this.actors = [...this.players.values()].map(o => seen(o.look, o.body, true, o.f.down ? ACT.down : o.body.bike >= 0 ? ACT.ride : o.bench >= 0 ? ACT.bench : MOVES[o.f.move]?.act ?? (o.eat > EAT_EVERY - EAT_TIME ? o.snack : undefined)));
     this.extras = [
-      ...this.crowd.map(c => seen(c.look, c.body, false)),
+      ...this.crowd.map(c => seen(c.look, c.body, !!c.keeps?.busy, c.keeps?.act)),
       ...this.circle.people.map(c => seen(c.look, c.body, false, c.act)),
       ...this.fleet.riders.map(c => seen(this.lookOf(c), c.body, true, c.act)),
       ...this.rescue.cars.map(c => seen(this.helper(c.id, 'ambulance'), c, true, c.act, HEAR_SIREN)),
