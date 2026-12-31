@@ -10,6 +10,7 @@ export * from './sim/stroll.ts';
 export * from './sim/courier.ts';
 export * from './sim/kiosk.ts';
 export * from './sim/fight.ts';
+export * from './sim/guards.ts';
 export * from './sim/foot.ts';
 export * from './sim/roads.ts';
 export * from './sim/rescue.ts';

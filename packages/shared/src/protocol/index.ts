@@ -2,7 +2,7 @@ import { newAvatar, packAvatar, parseAvatar, type AvatarCode } from '../avatar.t
 import type { WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 export const ROOM = 'campus';
 export const PORT = 2567;
 /** The same game over https, which phones ask for before they give the microphone. */
@@ -39,7 +39,7 @@ export type BikeState = [x: number, z: number, ry: number, by: number];
 export type OrderState = [rider: number, distance: number];
 /** Your health, only while it is not full. down: knocked out. help: metres to the ambulance, -1 while it is not on its way. */
 export type HurtState = [hp: number, down: 0 | 1, help: number];
-/** 'f' from the phone: the number of a kick in MOVES. The server decides whether it lands. 'f' to everybody near: who hit whom, and the health left. */
+/** 'f' from the phone: the number of a kick in MOVES. The server decides whether it lands. 'f' to everybody near: who hit whom, and the health left. move: BY_BAT when a guard did it. */
 export type HitNews = [by: number, to: number, hp: number, move: number];
 /** 'n' both ways: the phone's own time, sent back untouched, to measure the ping. 'p' from the phone: PerfReport. 'l': LoadReport. */
 /** 'a' from the phone: new clothes. */

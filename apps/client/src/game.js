@@ -8,8 +8,8 @@ import { createDaylight, linearLight } from './render/daylight.ts';
 import { createWind } from './render/wind.ts';
 import { GROUND, createAmbience } from './sound/ambience.ts';
 import { decodeGrid } from '@pole/map';
-import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, KIOSK, SNACKS, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE } from '@pole/content';
-import { ACT, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, BENCH_SPOTS, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, floorOf, LEDGE, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
+import { ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, KIOSK, SNACKS, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE, GUARDS, RESIDENCES } from '@pole/content';
+import { ACT, BAT, BY_BAT, createGuards, guard, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, BENCH_SPOTS, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, floorOf, LEDGE, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, throughDoor } from '@pole/shared';
 import { netPlay, seatKept } from './net/online.ts';
 import { LOGO, createPhone } from './ui/phone.ts';
 import { createPerf } from './ui/perf.ts';
@@ -19,6 +19,7 @@ import { createVoiceUi } from './ui/voice.ts';
 import { createFeedback } from './ui/feedback.ts';
 import { createBench } from './ui/bench.ts';
 import { createControls } from './ui/controls.ts';
+import { createGates } from './ui/gates.ts';
 import { createVans } from './render/ambulance.ts';
 import { createBikes } from './render/bikes.ts';
 import { parkBench } from './render/benches.ts';
@@ -50,13 +51,12 @@ const DOORS=[
 ...[[-75,236],[64,222],[-219,252],[-360,264],[352,194]].map((a,i)=>({id:'resto',key:'r'+i,n:'Restaurant',at:a})),
 ...[[-56,302],[88,292],[-196,314],[-338,328],[380,254]].map((a,i)=>({id:'dorm',key:'d'+i,n:'Mahelma '+[3,2,4,5,6][i],at:a})),
 ...[[-566,54,5],[-425,41,4],[-285,26,3],[-142,12,2],[146,-16,6]].map(([a,b,n])=>({id:'dir',key:'o'+n,n:'Dorm Office',at:[206+a,262+b]}))];
-/* Residences: who lives where. 5 is for girls but nobody is sent there yet, 6 is for foreign students, nobody is sent there and anyone may enter */
-const RES={1:{g:'m',key:'dorm',off:'dir',s:['cyber','auto','nano']},3:{g:'m',key:'d0',off:'o3',s:['math','ai']},2:{g:'f',key:'d1',off:'o2',s:['nano','auto','cyber']},4:{g:'f',key:'d2',off:'o4',s:['math','ai']},5:{g:'f',key:'d3',off:'o5',s:[]},6:{key:'d4',off:'o6',s:[]}};
+/* Residences: who lives where. Boys or girls: RESIDENCES. Nobody is sent to 5 and 6 yet */
+const RES={1:{key:'dorm',off:'dir',s:['cyber','auto','nano']},3:{key:'d0',off:'o3',s:['math','ai']},2:{key:'d1',off:'o2',s:['nano','auto','cyber']},4:{key:'d2',off:'o4',s:['math','ai']},5:{key:'d3',off:'o5',s:[]},6:{key:'d4',off:'o6',s:[]}};for(const n in RES)RES[n].g=RESIDENCES[n].g;
 const SCHOOL={ai:'ENSIA',math:'NHSM',cyber:'ENSCS',nano:'ENSNN',auto:'ENSTSA'},SUBJ={ai:'Artificial intelligence',math:'Mathematics',cyber:'Cybersecurity',nano:'Nanoscience',auto:'Autonomous systems'};
 const liveIn=(g,sch)=>+Object.keys(RES).find(n=>RES[n].g==g&&RES[n].s.includes(sch));
 const D={},door=id=>D[id],mine=()=>RES[liveIn(S.g,S.sch)],home=()=>D[mine().key],school=()=>D[S.sch];
 const DM=CAMPUS.dm,dormAt=(x,z)=>{for(const d of DM)if(x>d.x0&&x<d.x1&&z>d.z0&&z<d.z1&&inP(d.p,x,z))return d};for(const d of DM){const X=d.p.map(a=>a[0]),Z=d.p.map(a=>a[1]);d.x0=Math.min(...X);d.x1=Math.max(...X);d.z0=Math.min(...Z);d.z1=Math.max(...Z)}
-const notFor=d=>d&&RES[d.n].g&&RES[d.n].g!=S.g; // a residence of the other gender
 /* spots used by missions */
 const SPOT={fight:[205,113],lawn:[-28,-150],ballAt:[158,214],gate:[22,-37]};for(const k in SPOT)SPOT[k]={x:SPOT[k][0]/2,z:SPOT[k][1]/2};
 
@@ -372,6 +372,8 @@ const faceM={};function faceOf(sk,mood,v,fem){const k=[sk,mood,v,fem].join();ret
  g.strokeStyle=D;g.lineWidth=2.4;g.beginPath();g.moveTo(117,147);g.quadraticCurveTo(128,154,139,147);g.stroke();
  S(1,fem?'#a84a48':dark(sk,.74));g.beginPath();g.moveTo(106,177);g.quadraticCurveTo(118,170,128,173);g.quadraticCurveTo(138,170,150,177);g.quadraticCurveTo(128,mood?186:194,106,177);g.fill();g.strokeStyle=X;g.lineWidth=2;g.beginPath();g.moveTo(105,177);g.quadraticCurveTo(128,mood?174:183,151,177);g.stroke()})}))}
 const handP=(sk,e)=>[part(sph(.088,12,9),sk,0,-.56,.01,.62,1.2,1.05),...[-.045,-.015,.015,.045].map((z,i)=>part(cyl(.022,.018,.11,7),sk,-e*.018,-.675+Math.abs(i-1.5)*.012,z*1.15+.01,1,1,1,0,-e*.3)),part(cyl(.023,.018,.1,7),sk,-e*.03,-.58,.095,1,1,1,-.6,0)];
+// the police bat: a black stick with a handle at the side, a little forward from the hand
+const batP=()=>[part(cyl(.036,.042,.98,8),'#15171c',0,-.86,.3,1,1,1,-.75),part(cyl(.046,.046,.2,8),'#2c2f36',0,-.62,.04,1,1,1,-.75),part(cyl(.03,.03,.2,6),'#15171c',0,-.6,.2,1,1,1,.82)];
 function person(kind,x,z,o={}){BN=[];SEG=kind=='me'?1:SEG0; // the player is always close to the camera, so keep full detail
  const g=new T.Group(),k=o.size||1,sk=o.skin||pick(SK),sch=o.sch||0,fem=o.fem!=null?!!o.fem:!!o.scarf||(kind=='student'&&R()<.45),scf=o.scarf||(fem&&kind!='me'&&kind!='player'&&R()<.72?pick(['#d9cbb8','#2f3d57','#8a5560','#d6d6d0','#46564c','#6b4a3a']):0),raw=o.top||(sch?COL[sch]:'#55637d'),top=kind=='guard'?raw:mute(raw,kind=='me'||kind=='player'?.12:kind=='bully'?.25:.38),leg=o.leg||pick(['#27334a','#33425e','#3a3a40','#4f4537','#2c2f33']),hair=o.hairc||pick(HR),shoe=o.shoe||pick(['#dcdcd6','#202227','#5a2f26']),J=dark(top,.72),st=o.style||(kind=='guard'?'shirt':kind=='me'||kind=='player'?'hoodie':fem?'tunic':pick(['jacket','hoodie','tee','jacket'])),inner=o.style?'#d8d5cc':pick(['#d8d5cc','#8e949c','#2c2f36']),bd=new T.Group();g.add(bd);
  const T0=[part(lat([[.02,-.12],[.3,-.12],[.325,0],[.3,.18],[.3,.32],[.36,.58],[.41,.82],[.385,.98],[.27,1.09],[.13,1.15],[.02,1.15]],22),top,0,0,0,1,1,.62),part(cyl(.115,.14,.26,14),sk,0,1.17,.01)];
@@ -402,7 +404,7 @@ function person(kind,x,z,o={}){BN=[];SEG=kind=='me'?1:SEG0; // the player is alw
  if(o.eyes){const F=o.eyes==2?'#0c0d11':'#23252c';for(const e of[-1,1])H0.push(o.eyes==2?part(sph(.078,14,10),F,e*.105,.385,.262,1,.8,.3):part(TG(.068,.0095,6,22),F,e*.105,.385,.285),part(bx(.012,.018,.27),F,e*.235,.4,.14,1,1,1,0,0));H0.push(part(bx(.06,.014,.014),F,0,.4,.29))}
  const head=new T.Group();head.position.set(0,1.27,.02);head.scale.setScalar(.88);tor.add(head);const fm=new T.Mesh(headG,faceOf(sk,o.angry?1:0,kind=='me'||o.skin?0:R()<.45?1:0,fem?1:0));fm.position.set(0,.36,0);fm.userData.face=kind!='me';fm.castShadow=true;head.add(fm);bone(H0,head,0,0,0);
  const bare=st=='tee'||kind=='guard'&&0,fc=bare?sk:top;
- const arm=e=>{const a=bone([part(lat([[.015,.08],[.12,.06],[.142,-.06],[.13,-.3],[.112,-.56],[.02,-.6]],14),top),...(bare?[part(lat([[.108,-.3],[.1,-.5],[.092,-.6]],12),sk)]:[])],tor,e*.44,.96,0),f=bone([part(lat([[.02,.05],[.108,.02],[.112,-.12],[.092,-.34],[.078,-.48],[.02,-.5]],14),fc),...(bare?[]:[part(cyl(.088,.088,.07,14),J,0,-.45,0)]),...handP(sk,e)],a,0,-.57,0);return[a,f]};
+ const arm=e=>{const a=bone([part(lat([[.015,.08],[.12,.06],[.142,-.06],[.13,-.3],[.112,-.56],[.02,-.6]],14),top),...(bare?[part(lat([[.108,-.3],[.1,-.5],[.092,-.6]],12),sk)]:[])],tor,e*.44,.96,0),f=bone([part(lat([[.02,.05],[.108,.02],[.112,-.12],[.092,-.34],[.078,-.48],[.02,-.5]],14),fc),...(bare?[]:[part(cyl(.088,.088,.07,14),J,0,-.45,0)]),...handP(sk,e),...(kind=='guard'&&e>0?batP():[])],a,0,-.57,0);return[a,f]};
  const legs=e=>{const a=bone([part(lat([[.02,.1],[.17,.07],[.195,-.08],[.175,-.38],[.135,-.72],[.02,-.8]],16),leg)],bd,e*.165,1.56,0),f=bone([part(lat([[.02,.06],[.13,.03],[.138,-.16],[.115,-.42],[.1,-.66],[.115,-.72],[.02,-.72]],16),leg),part(sph(.13,14,10),shoe,0,-.73,.06,.82,.62,1.75),part(sph(.11,12,8),shoe,0,-.68,-.05,.9,.8,.95),part(cyl(.14,.14,.045,18),shoe=='#dcdcd6'?'#f4f4f0':'#d9d6cc',0,-.8,.06,.8,1,1.7)],a,0,-.76,0);return[a,f]};
  const[la,lf]=arm(-1),[ra,rf]=arm(1),[ll,ls]=legs(-1),[rl,rs]=legs(1);
  skin(g);g.scale.setScalar(k*.8);g.position.set(x,H(x,z),z);sc.add(g);
@@ -476,7 +478,7 @@ function gear(c,dt){const bite=stall.snack(c.act);if(bite&&!c.food){c.food=new T
  const has=c.act==ACT.give||c.act==ACT.hold;if(has&&!c.pack){c.pack=new T.Mesh(packG,packM);c.pack.castShadow=true;c.tor.add(c.pack);c.pack.visible=false}
  if(c.pack){if(has&&!c.pack.visible){c.pack.visible=true;c.pack.position.set(0,.62,c.act==ACT.hold?2.1:.5)}if(!has)c.pack.visible=false;else{const z=c.act==ACT.give?1:.62;c.pack.position.z+=(z-c.pack.position.z)*Math.min(1,dt*7)}}}
 // single player: the riders live here. Online they live on the server
-const FW={graph:G,height:H,near:cellOf,bump:(c,r)=>bump(c,r),blocked:()=>false,nearest,residenceAt:dormAt};let fleet=null,bodies=new Map(),order=null;
+const FW={graph:G,height:H,near:cellOf,bump:(c,r)=>bump(c,r),blocked:(a,b,x,z)=>cellOf(a,b).some(o=>o.seg&&crosses(o.seg,a,b,x,z)),nearest,residenceAt:dormAt};let fleet=null,bodies=new Map(),order=null;
 function deliver(dt){if(!fleet){let n=0;fleet=createFleet(FW,R,()=>++n,3)}
  const who=people.filter(c=>c.kind=='student'&&c.st=='wander'&&!c.inside&&!c.err&&!c.down&&!c.held);for(const c of who)c.npc=true;me.still=me.sp<.1&&!me.ride&&!me.sit;
  for(const{rider,to}of fleet.step(dt,who,[me]))if(to==me&&order&&order.rider==rider){const i=order.item;order=null;hp=Math.min(100,hp+i.health);handed(i,bodies.get(rider.id))}else if(to!=me&&dist(to,me)<30)say(to,pick(['Thank you!','That was fast!','Finally, food!']));
@@ -559,7 +561,7 @@ let E=null,bang=null,charge=0,shots=[];// online, the goal is the friend you cho
 let meet=0;const goalAt=()=>net?meet&&net.friends().find(f=>f.id==meet)||null:E?E.at():M[S.m]?M[S.m].at():null;
 const ITEMS=['Slingshot','Eggs','Crackers'];
 // the main door of a building, from outside and from inside. Online the server decides
-function doorway(){if(rooms.shown>=0&&me.z<roomCentre(rooms.shown).z-2)return['Help build',()=>{const back=mode;mode='panel';feedback.open(()=>{mode=back})}];const d=throughDoor(HOUSES,me.x,me.z);return d&&[d.room<0?'Go out':'Enter',()=>{if(net)return orderAt()?toast('Wait for your order outside'):net.door();if(tr>0)return toast('Not while a guard is after you');lock=null;fade(()=>{put(d);me.ry=d.ry;if(d.room<0)bump(me,.6)})}]}
+function doorway(){if(rooms.shown>=0&&me.z<roomCentre(rooms.shown).z-2)return['Help build',()=>{const back=mode;mode='panel';feedback.open(()=>{mode=back})}];const d=throughDoor(HOUSES,me.x,me.z);return d&&[d.room<0?'Go out':'Enter',()=>{if(d.room>=0&&gates.closed())return toast(gates.closed());if(net)return orderAt()?toast('Wait for your order outside'):net.door();if(tr>0)return toast('Not while a guard is after you');lock=null;fade(()=>{put(d);me.ry=d.ry;if(d.room<0)bump(me,.6)})}]}
 // the green button online
 const netAction=()=>me.ride?['Get off',()=>net.bike()]:me.sit?['Stand up',()=>net.bench()]:atKiosk(stallAt,me)?['Shop',shop]:doorway()||(bikes.near()&&['Ride',()=>net.bike()])||benchNear();
 // walking in or out: another place, another picture
@@ -662,8 +664,12 @@ function world(dt){ // returns false while normal movement is off
  if(off&&mode=='play'){me.sp=0;me.cd-=dt;if(tr>0){seen+=dt;tr=Math.max(0,tr-dt*(me.hide?26:0));if(!tr&&me.hide)toast('They gave up. You can get out')}for(const c of[...people])if(c!=me&&mode=='play')think(c,dt)}
  return !off}
 // residences: the wrong gender inside is chased by the guards of that gate until they catch you or you leave
-function dorms(){const d=dormAt(me.x,me.z),bad=notFor(d)?d:null;if(bad&&!me.intr&&!me.safe){toast(RES[bad.n].g=='f'?`Mahelma ${bad.n} is for girls. Get out!`:`Mahelma ${bad.n} is for boys. Get out!`);beep(700,.25);const c=guards.filter(c=>c.dm==bad.n).sort((a,b)=>dist(a,me)-dist(b,me))[0];if(c){c.yell=1;say(c,RES[bad.n].g=='f'?'Hey! Girls only!':'Hey! Boys only!')}}
- me.intr=bad&&!me.safe?bad:null;if(me.intr&&!me.hide){tr=Math.max(tr,60);seen=0}}
+const gates=createGates({residences:DM,at:dormAt,g:()=>S.g,people:()=>people,say,toast,beep:()=>beep(700,.25)});let watch=null;
+function dorms(dt){const was=me.intr,bad=gates.step(me);if(net)return;me.intr=bad;if(bad&&!me.hide){tr=Math.max(tr,60);seen=0}else if(was&&!bad)tr=Math.min(tr,30); // outside again: they let you go
+ if(!watch)watch=createGuards(FW,R,guards.filter(c=>c.dm).map(c=>{c.sd=1;return c.post=guard(c,c.dm,c.face)}));
+ for(const{guard:p}of watch.step(dt,bad&&!me.hide&&!me.safe&&!me.held?[{body:me,n:bad.n}]:[])){const c=p.body;say(c,pick(GUARDS.hit),1.4);word(pick(HIT_WORDS),me.x,me.y+4.4,me.z);if(hp<=BATTED){hp=40;caught();break}hurtMe(BATTED,c)}
+ for(const p of watch.guards)if(p.act!=p.was){p.was=p.act;startKick(p.body,p.act)}}
+const BATTED=100/HEALTH; // the same number of hits as online
 // a fast push must never carry the player through a wall
 function noTunnel(x0,z0){const x1=me.x,z1=me.z;if(me.climb||Math.hypot(x1-x0,z1-z0)>3)return;for(const o of cellOf(x0,z0))if(o.seg&&!(o.hop&&me.jh+LEDGE>=o.hop)&&crosses(o.seg,x0,z0,x1,z1)){me.x=x0;me.z=z0;me.kx=me.kz=0;return}}
 /* ---------- ERRANDS: small jobs from students with a blue mark ---------- */
@@ -723,7 +729,7 @@ function go(c,x,z,sp,dt){let a=Math.atan2(x-c.x,z-c.z);if(c.side>0){c.side-=dt;a
 const attended=()=>S.done.some((v,i)=>v==1&&S.t<CLASSES[i]+CLASS_LEN);
 const inClass=()=>CLASSES.some(c=>S.t>=c&&S.t<c+CLASS_LEN);
 const SCH=['ai','math','cyber','nano','auto'];
-function think(c,dt){if(c.st=='courier'||c.st=='wolf'||c.st=='seller')return;
+function think(c,dt){if(c.st=='courier'||c.st=='wolf'||c.st=='seller'||c.post&&c.post.busy)return; // a guard with a bat is moved by dorms()
  c.sp=0;c.cd-=dt;c.blk=Math.max(0,c.blk-dt);
  if(c.held)return;
  if(c.down){c.down-=dt;if(c.down<=0){if(c.tag){c.down=1;drop(c);return}c.down=0;c.hp=c.max;c.st=c.kind=='student'?'flee':'wander';c.node=null;c.wait=5}return}
@@ -733,8 +739,7 @@ function think(c,dt){if(c.st=='courier'||c.st=='wolf'||c.st=='seller')return;
   if(bang&&Math.hypot(bang.x-c.x,bang.z-c.z)<45){if(Math.hypot(bang.x-c.x,bang.z-c.z)>3)go(c,bang.x,bang.z,6.5,dt);return}
   if(sees&&d<26&&tr>0)seen=0;
   if(!c.dm&&sees&&d<14&&inClass()&&!attended()&&tr<45){trouble(50-tr);say(c,'Why are you not in class?')}
-  const intr=me.intr&&c.dm==me.intr.n&&!me.hide&&d<90;
-  if(tr>=40&&(sees||intr)){if(!c.yell){c.yell=1;say(c,pick(['Stop right there!','You! Come here!','Student card, now!']))}
+  if(tr>=40&&sees&&!me.intr){if(!c.yell){c.yell=1;say(c,pick(['Stop right there!','You! Come here!','Student card, now!']))}
    go(c,me.x,me.z,c.cd>0?1:GUARD_SPEED+(tr>=75?1.6:0),dt);if(d<1.8&&c.cd<=0&&mode=='play'&&!me.held&&!me.safe&&lift(me)<1){if(tr>=75)caught();else holdMe(c)}return}
   if(tr>0&&sees&&d<16){if(!c.yell){c.yell=1;say(c,pick(['Hey, calm down!','I am watching you.','No trouble here.']))}if(d>5)go(c,me.x,me.z,3.6,dt);else turn(c,Math.atan2(me.x-c.x,me.z-c.z),dt*6);return}
   if(tr<=0)c.yell=0;
@@ -899,7 +904,7 @@ function tickAll(dt){controls.frame();if(mode!='title'&&mode!='look')placeNow();
  if(innerWidth!=vw||innerHeight!=vh){vw=innerWidth;vh=innerHeight;rd.setSize(vw,vh,false);cam.aspect=vw/vh;cam.fov=vw<vh?68:58;cam.updateProjectionMatrix()}
  const x0=me.x,z0=me.z,was=mode;if(mode=='play')sim(dt);else if(mode=='title'||(mode=='wolf'||mode=='look')&&!net)for(const c of[...people])if(c!=me&&c.kind=='student'&&(mode=='title'||c.st=='wander'&&!c.err&&S.fac[c.sch]>=25))think(c,dt);else if(c!=me&&c.st!='wolf')c.sp=0;
  if(q){q.p+=q.v*dt;if(q.p>100||q.p<0){q.v*=-1;q.p=clamp(q.p,0,100)}$('pin').style.left=q.p+'%'}
- circleStep(dt);for(const c of people){if(net)acts(c);pose(c,dt);if(c.bike||c.act||c.pack||c.food)gear(c,dt)}if(was=='play'){if(mode=='play')deliver(dt);noTunnel(x0,z0);if(mode=='play')dorms()}vans.step(dt);wordStep(dt);things(dt);selling(dt);if(net)bikes.step(dt,net.actor);
+ circleStep(dt);for(const c of people){if(net)acts(c);pose(c,dt);if(c.bike||c.act||c.pack||c.food)gear(c,dt)}if(was=='play'){if(mode=='play')deliver(dt);noTunnel(x0,z0);if(mode=='play')dorms(dt)}vans.step(dt);wordStep(dt);things(dt);selling(dt);if(net){bikes.step(dt,net.actor);if(mode=='online')dorms(dt)}
  for(let i=pops.length;i--;){const p=pops[i];p.t-=dt;p.vy-=20*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;if(p.t<0){sc.remove(p.m);pops.splice(i,1)}}
  const m=!net&&mode!='title'&&M[S.m];beam.visible=!!(m||E)&&mode!='title'&&mode!='look';if(beam.visible){const p=goalAt();beam.material.color.set(E?0x19c3e8:0xff5a1f);beam.position.set(p.x,H(p.x,p.z)+12,p.z);beam.material.opacity=clamp((dist(me,p)-5)/40,0,.36)}
  ringM.visible=S.m==2&&step==1;if(ringM.visible){const r=RACE[ring];ringM.position.set(r[0],H(r[0],r[1])+2.4,r[1]);ringM.rotation.y+=dt*2}
@@ -927,8 +932,8 @@ async function online(p){const nm=$('nick').value.trim(),b=$('whogo');b.disabled
   add(l){if(l.kind=='ambulance')return vans.add();const x=0,z=0;rnd.f=l.rand;const c=l.kind=='courier'?newRider():l.kind=='medic'?person('friend',x,z,MEDIC):person(l.kind,x,z,l.kind=='guard'?cop:l.kind=='friend'?{...FRIEND[l.name],name:l.name}:l.kind=='player'?{...wear(l.av,l.sch,l.g,l.hj),name:l.name}:{sch:l.sch,name:l.name,fem:l.g=='f',bag:R()<.6?pick(['#14213a','#7a2230','#2c4a6e','#4b5a3a']):0});rnd.f=Math.random;c.st='net';c.angry=0;return c},
   remove:c=>c.van?vans.remove(c):drop(c),
   kick(n){const big=MOVES[n].damage>1;startKick(me,MOVES[n].act);comboT=2;beep(big?820:560,big?.4:.2,'sine',.07)},
-  hit(by,to,left,n){if(!to)return;const big=MOVES[n].damage>1,out=!left;to.max=HEALTH;to.hp=left;to.hitAt=performance.now();startFlight(to,n,out);for(let i=0;i<(out?3:1);i++)pop(to.x,to.y+2.2,to.z,out?pick(['#ffd23c','#ff5a1f','#ffffff']):undefined);word(pick(out?OUT_WORDS:HIT_WORDS),to.x,to.y+4.4,to.z,out||big);beep(big||out?95:170,.16);if((to==me||by==me)&&!calm)shake=out||big?.28:.12;
-   if(out){beep(1200,1,'sine',.09);setTimeout(()=>beep(60,.3,'sawtooth'),1050);if(by)by.win=2.4;if(by==me)toast('Knocked out! The ambulance is coming.')}},
+  hit(by,to,left,n){if(!to)return;const m=n==BY_BAT?BAT:MOVES[n],big=m.damage>1,out=!left;if(m==BAT&&by){if(!by.move)startKick(by,BAT.act);if(by.move)by.move.t=Math.max(by.move.t,BAT.hit-.06);if(to==me)say(by,pick(GUARDS.hit),1.4)}to.max=HEALTH;to.hp=left;to.hitAt=performance.now();startFlight(to,n,out);for(let i=0;i<(out?3:1);i++)pop(to.x,to.y+2.2,to.z,out?pick(['#ffd23c','#ff5a1f','#ffffff']):undefined);word(pick(out?OUT_WORDS:HIT_WORDS),to.x,to.y+4.4,to.z,out||big);beep(big||out?95:170,.16);if((to==me||by==me)&&!calm)shake=out||big?.28:.12;
+   if(out){beep(1200,1,'sine',.09);setTimeout(()=>beep(60,.3,'sawtooth'),1050);if(by&&m!=BAT)by.win=2.4;if(by==me)toast('Knocked out! The ambulance is coming.')}},
   stick(){const x=(K.d?1:0)-(K.a?1:0)+jx,y=(K.s?1:0)-(K.w?1:0)+jy,l=Math.min(1,Math.hypot(x,y));if(me.ride&&mode=='online'&&l>.12)return{a:Math.atan2(x,-y),l,x:0};return mode=='online'&&l>.12?{a:Math.atan2(x*Math.cos(yaw)+y*Math.sin(yaw),-x*Math.sin(yaw)+y*Math.cos(yaw)),l,x:x/Math.hypot(x,y)}:{a:0,l:0,x:0}},
   sit(i){sitOn(i)},bought,bikes:bikes.set,ride(i){bikes.ride(i);beep(330,.08,'triangle',.08)},
   look(dt,s){comboT-=dt;if(me.ride&&lookT<=0){let d=(me.ry+Math.PI-yaw)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;yaw+=d*Math.min(1,dt*3.6);pit+=(.27-pit)*Math.min(1,dt*2)}if(lookT<=0&&s.l)yaw-=s.x*dt*1.1;lookT-=dt},
