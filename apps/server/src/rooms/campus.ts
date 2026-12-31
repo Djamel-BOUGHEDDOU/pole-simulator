@@ -4,6 +4,7 @@ import { ANIMATOR, COURSES, DISHES, ITEMS, RESIDENCES, SNACKS, mayEnter, WOLF_BO
 import { ACT, BAT, BITE, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, atCounter, createService, MEAL_STATES, type MealMsg, type PlatesMsg, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createRaces, parseRace, createTables, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseTable, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, tableNear, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
+import { GAMES } from '../systems/games.ts';
 import { log } from '../systems/log.ts';
 import { openRecords } from '../races/store.ts';
 import { activities } from '../jerya/index.ts';
@@ -75,7 +76,7 @@ export class CampusRoom extends Room {
   private times = openRecords();
   private races = createRaces(world, COURSES, seeded(42195), () => ++this.ids, {
     records: this.times,
-    free: key => { const p = this.players.get(key); return !!p && !p.f.down && !inRoom(p.body.z) && !this.circle.has(key); },
+    free: key => { const p = this.players.get(key); return !!p && !p.f.down && !inRoom(p.body.z) && !this.seated(key); },
     prepare: (key, bike) => { const p = this.players.get(key)!; this.standUp(p); this.bikes.getOff(p.body); this.runs.race(p.run, bike ? 'ride' : 'run'); Object.assign(p.f, { move: -1, aim: null, kx: 0, kz: 0 }); for (const o of this.players.values()) if (o.f.aim?.body == p.body) o.f.aim = null; },
     onResult: results => { for (const r of results) { log('race', { id: r.id, course: r.course, laps: r.laps, bike: r.bike, seconds: r.seconds, place: r.place, of: r.of }); const p = this.players.get(r.key); if (p) this.runs.raced(p.run, r.seconds, { course: COURSES.find(c => c.id == r.course)!.name, place: r.place, of: r.of }); } },
   });
@@ -119,7 +120,7 @@ export class CampusRoom extends Room {
     this.eaters = this.crowd.filter(c => c.look.kind == 'student').map(c => Object.assign(c.body, { npc: true }));
     this.fleet = createFleet(world, this.rand, () => ++this.ids, RIDERS);
     this.circle = createCircle(this.rand, () => ++this.ids, { players: WOLF_BOTS, animator: ANIMATOR });
-    this.tables = createTables(this.rand, () => ++this.ids, { players: WOLF_BOTS, broke: (e, game) => this.onUncaughtException(e as Error, `table: ${game}`) });
+    this.tables = createTables(this.rand, () => ++this.ids, { games: GAMES, players: WOLF_BOTS, broke: (e, game) => this.onUncaughtException(e as Error, `table: ${game}`) });
     this.onMessage('a', (client, raw) => {
       const p = this.players.get(client.sessionId), m = parseDress(raw);
       if (!p || !m || this.tick - p.dressed < TICK_RATE) return; // at most once a second: everybody around has to redraw them
@@ -133,13 +134,13 @@ export class CampusRoom extends Room {
     });
     this.onMessage('t', (client: Client, raw: unknown) => {
       const p = this.players.get(client.sessionId), m = parseTable(raw), had = this.tables.has(client.sessionId);
-      if (!p || !m || (!had && (p.f.down || p.f.move >= 0 || p.body.bike >= 0 || p.bench >= 0 || p.body.jh > 0 || inRoom(p.body.z) || this.circle.has(client.sessionId)))) return;
+      if (!p || !m || (!had && (p.f.down || p.f.move >= 0 || p.body.bike >= 0 || p.bench >= 0 || p.body.jh > 0 || inRoom(p.body.z) || this.circle.has(client.sessionId) || this.races.busy(client.sessionId)))) return;
       this.tables.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
+      if (!had) p.f.kx = p.f.kz = 0;
     });
     this.onMessage('r', (client: Client, raw: unknown) => {
       const p = this.players.get(client.sessionId), m = parseRace(raw);
       if (p && m) this.races.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
-      if (!had) p.f.kx = p.f.kz = 0;
     });
     this.onMessage('f', (client: Client, move: unknown) => {
       const p = this.players.get(client.sessionId);
@@ -392,7 +393,7 @@ export class CampusRoom extends Room {
 
   /** The dogs. They leave alone whoever lies on the ground, just came, sits in the circle or on a bench, races, or is indoors. */
   private stray() {
-    const out = [...this.players].filter(([key, p]) => !p.f.down && !inRoom(p.body.z) && !this.circle.has(key) && !this.races.busy(key)).map(([, p]) => ({ p, body: p.body, bite: p.f.safe <= 0 && p.bench < 0 && p.body.jh < 0.8 }));
+    const out = [...this.players].filter(([key, p]) => !p.f.down && !inRoom(p.body.z) && !this.seated(key) && !this.races.busy(key)).map(([, p]) => ({ p, body: p.body, bite: p.f.safe <= 0 && p.bench < 0 && p.body.jh < 0.8 }));
     for (const { dog, to } of this.dogs.step(STEP, out)) { const v = out.find(o => o.body == to)!.p; this.struck(v, dog.id, BY_DOG, harm(v.f, to.x - dog.body.x, to.z - dog.body.z, BITE)); }
   }
 

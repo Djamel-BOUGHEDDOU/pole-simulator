@@ -27,7 +27,7 @@ function tap(t: Tile, sides: number) {
 }
 
 function chain(v: DominoView) {
-  const felt = q('.felt'), pad = 16, { tiles, u } = layChain(v.chain, v.before, felt.clientWidth - pad * 2, felt.clientHeight - pad * 2);
+  const felt = q('.felt'), pad = 14, foot = 12, { tiles, u } = layChain(v.chain, v.before, felt.clientWidth - pad * 2, felt.clientHeight - pad * 2 - foot);
   if (v.round != round || v.chain.length < lying.size) { for (const e of lying.values()) e.remove(); lying.clear(); round = v.round; }
   const seen = new Set<string>();
   tiles.forEach((t, i) => {

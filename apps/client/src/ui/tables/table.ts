@@ -1,9 +1,8 @@
-import { GAMES, OFFERED, STOOLS, type TableGameId, type TableHere, type TableMsg, type TablesNews } from '@pole/shared';
-import type { Board } from './board.ts';
-import * as all from './boards.ts';
+import { STOOLS, offered, type TableGameId, type TableHere, type TableMsg, type TablesNews } from '@pole/shared';
+import { BOARDS, GAMES } from './boards.ts';
 import './table.css';
 
-const BOARDS: Partial<Record<TableGameId, Board>> = all, CHOICE = OFFERED.filter(g => BOARDS[g]);
+const CHOICE = offered(GAMES);
 /** Seconds to look at the last move before the list of places covers a part of the board. */
 const LOOK = 3;
 interface Actor { x: number; z: number; ry: number; act?: number }
@@ -114,7 +113,7 @@ export function createTableUi(h: TableHooks) {
       const key = `${t.game} ${t.table} ${t.match}`;
       if (mounted != key) {
         mounted = key;
-        const r = make('div', '', `board ${t.game}`);
+        const r = make('div', '', 'board');
         place.replaceChildren(r);
         b.mount(r, { send: move => h.send(['move', move]), beep: h.beep });
       }

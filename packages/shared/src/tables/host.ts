@@ -4,7 +4,7 @@ import type { Guest, Sitter } from '../sim/circle.ts';
 import { ACT } from '../sim/courier.ts';
 import type { Rand } from '../sim/rng.ts';
 import { STEP } from '../sim/walk.ts';
-import { GAMES, OFFERED } from './games.ts';
+import { offered, type Games } from './games.ts';
 import { STOOLS, TABLE, TABLES, stoolAt, stoolOf } from './places.ts';
 import type { TableGame, TableGameId } from './table.ts';
 
@@ -24,9 +24,10 @@ interface Table {
   t: number; len: number; rest: number; alone: number; match: number; rev: number; places: number[] | null;
 }
 
-/** The tables of the campus: who sits where, whose turn it is, how long it may take, and the computer in the free seats. The rules are in GAMES. */
-export function createTables(rand: Rand, newId: () => number, o: { players: readonly { name: string; g: 'm' | 'f' }[]; /** The rules of a game failed. The table starts again. */ broke?(e: unknown, game: string): void }) {
-  const fresh = (game: TableGameId = OFFERED[0]) => ({ phase: 'lobby' as const, game, size: GAMES[game]!.usual, state: null, chairs: [], t: 0, len: WAIT.lobby, rest: 0, alone: 0, places: null });
+/** The tables of the campus: who sits where, whose turn it is, how long it may take, and the computer in the free seats. The rules come from outside. */
+export function createTables(rand: Rand, newId: () => number, o: { games: Games; players: readonly { name: string; g: 'm' | 'f' }[]; /** The rules of a game failed. The table starts again. */ broke?(e: unknown, game: string): void }) {
+  const GAMES = o.games;
+  const fresh = (game: TableGameId = offered(GAMES)[0]) => ({ phase: 'lobby' as const, game, size: GAMES[game]!.usual, state: null, chairs: [], t: 0, len: WAIT.lobby, rest: 0, alone: 0, places: null });
   const tables: Table[] = TABLES.map(() => ({ ...fresh(), people: [], match: 0, rev: 1 })), at = new Map<string, Table>(), sent = new Map<string, string>();
   const bots: Sitter[][] = TABLES.map(() => []);
   let all = 1, told = ''; // all goes up when what everybody knows has changed
@@ -85,9 +86,10 @@ export function createTables(rand: Rand, newId: () => number, o: { players: read
     }
     changed(t);
   }
+  /** Nobody has moved in time. A real player may lose more than the turn: in the quiz it is no answer, not the one of the computer. */
   function auto(t: Table, seat: number) {
-    const g = rules(t), before = g.turns(t.state);
-    if (!g.play(t.state, seat, g.bot(t.state, seat, rand), rand)) throw new Error(`${t.game}: the computer chose a move that is not allowed`);
+    const g = rules(t), before = g.turns(t.state), move = g.late && sits(t, seat) ? g.late(t.state, seat) : g.bot(t.state, seat, rand);
+    if (!g.play(t.state, seat, move, rand)) throw new Error(`${t.game}: the computer chose a move that is not allowed`);
     after(t, before, seat);
   }
   const read = (g: TableGame, m: unknown) => { try { return g.parse(m); } catch { return null; } };

@@ -48,6 +48,8 @@ export interface Board {
 }
 ```
 
+To add a game: its line in `apps/server/src/systems/games.ts` (rules) and in `apps/client/src/ui/tables/boards.ts` (rules and board), and `export *` in `packages/shared/src/index.ts`. The host is `packages/shared/src/tables/host.ts`.
+
 Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (44 px), readable without colour alone, everything scoped under `#table .<id>`.
 
 ## Jerya, the running app
@@ -75,7 +77,7 @@ Boards are HTML and CSS, not Three.js. Portrait 390 x 844, thumb-sized buttons (
 |---|---|---|---|
 | 0 | Loup-Garou, names, students, riders | `feat/loup-garou-roles` | done, in `main` (#8) |
 | 0b | Two dogs | `feat/dogs` | done |
-| 1 | Table system: server, alone, screen, tables on the campus, and **Domino**, whole | `feat/tables` | |
+| 1 | Table system: server, alone, screen, tables on the campus, and **Domino**, whole | `feat/tables` | done |
 | 2 | Rules and boards of **Last Card, Ludo, Four in a row** | `feat/table-games-1` | |
 | 3 | Rules and boards of **Ronda** and **Quiz** | `feat/table-games-2` | |
 | 4 | **Jerya**: measuring, groups, storage, feed, likes, comments, app | `feat/jerya` | done, waits for task 6 |

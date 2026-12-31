@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { layChain } from '../../apps/client/src/ui/tables/domino-chain.ts';
-import { GAMES, halves, seeded } from '../../packages/shared/src/index.ts';
+import { domino, halves, seeded } from '../../packages/shared/src/index.ts';
 
 it('every chain fits its rectangle, no tile covers another, and halves that touch are the same', () => {
-  const r = seeded(12), g = GAMES.domino!; let longest = 0, smallest = 99;
+  const r = seeded(12), g = domino; let longest = 0, smallest = 99;
   for (let k = 0; k < 60; k++) for (const [w, h] of [[340, 300], [340, 170], [500, 420]]) {
     const s = g.start(2 + (k % 3), r);
     while (!s.result) {

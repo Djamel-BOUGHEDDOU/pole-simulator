@@ -67,6 +67,8 @@ export function createQuiz(all: readonly QuizQuestion[]): TableGame<QuizState, Q
       const { right, a } = s.questions[s.n], knows = rand() < 0.4 + ((seat * 3) % 5) * 0.09;
       return { n: s.n, a: knows ? right : (right + 1 + Math.floor(rand() * (a.length - 1))) % a.length };
     },
+    /** A person who is too slow has not answered. */
+    late: s => ({ n: s.n, a: -1 }),
     view(s, seat) {
       const q = s.questions[s.n];
       return {
