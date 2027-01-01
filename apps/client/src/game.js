@@ -11,6 +11,7 @@ import { createDaylight, linearLight } from './render/daylight.ts';
 import { createSky } from './render/sky.ts';
 import { createLampLight, nightOf, slopeAt } from './render/lamps.ts';
 import { createShine } from './render/pbr.ts';
+import { carBody } from './render/car.ts';
 import { GRADE_GLSL } from './render/tone.ts';
 import { createWind } from './render/wind.ts';
 import { GROUND, createAmbience } from './sound/ambience.ts';
@@ -304,8 +305,9 @@ const alphaM=(t0,at=.45,kind,t=clean(t0))=>[airy(new T.MeshLambertMaterial({map:
 
  chunk(tuft,gt,Tf,(m,p,i)=>{m.position.set(p[0],H(p[0],p[1])-.03,p[1]);m.scale.setScalar(.7+(i%9)/9);m.rotation.y=i},{sh:0,far:46,cs:30})}
 // cars with a proper silhouette
-{const sh=new T.Shape();[[-2.05,.42],[-2.1,.85],[-1.95,1.08],[-1.35,1.14],[-.85,1.62],[.55,1.66],[1.15,1.16],[1.95,1],[2.1,.8],[2.08,.42]].forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));const bodyG=new T.ExtrudeGeometry(sh,{depth:1.5,bevelEnabled:true,bevelSize:.1,bevelThickness:.12,bevelSegments:2,steps:1});bodyG.translate(0,0,-.75);bodyG.rotateY(-Math.PI/2);
- ['#e9e9e6','#8c1f28','#2d5f8f','#3b3f46','#b9bcc0'].forEach((c,j)=>{const P=CAMPUS.c.filter((_,i)=>i%5==j);if(!P.length)return;const L=[part(bodyG,c)];const gl='#1c2833';L.push(part(bx(1.42,.34,.06),gl,0,1.41,.84,1,1,1,-.86),part(bx(1.42,.36,.06),gl,0,1.4,-1.09,1,1,1,.8));for(const e of[-1,1]){L.push(part(bx(.05,.32,.78),gl,e*.875,1.38,.12),part(bx(.05,.32,.6),gl,e*.875,1.38,-.62),part(bx(.26,.14,.06),'#fff6d8',e*.6,.84,2.17),part(bx(.26,.14,.06),'#b3121c',e*.6,.9,-2.17));for(const z of[-1.3,1.3])L.push(part(cyl(.36,.36,.24,14),'#17181b',e*.78,.36,z,1,1,1,0,1.571),part(cyl(.2,.2,.26,10),'#a9adb3',e*.79,.36,z,1,1,1,0,1.571))}
+// the body is a subdivision surface, its glass a part of it: one pass more where there is power to spare
+{const[paintG,glassG]=carBody(by3(1,1,2)).map(p=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p.position,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.normal,3));g.setIndex(p.index);return g});
+ ['#e9e9e6','#8c1f28','#2d5f8f','#3b3f46','#b9bcc0'].forEach((c,j)=>{const P=CAMPUS.c.filter((_,i)=>i%5==j);if(!P.length)return;const L=[part(paintG,c),part(glassG,'#1c2833')];for(const e of[-1,1]){L.push(part(bx(.26,.14,.06),'#fff6d8',e*.6,.84,2.17),part(bx(.26,.14,.06),'#b3121c',e*.6,.9,-2.17));for(const z of[-1.3,1.3])L.push(part(cyl(.36,.36,.24,14),'#17181b',e*.78,.36,z,1,1,1,0,1.571),part(cyl(.2,.2,.26,10),'#a9adb3',e*.79,.36,z,1,1,1,0,1.571))}
  L.push(part(bx(.7,.16,.05),'#f4f4ee',0,.62,2.19),part(bx(1.7,.14,.1),'#22252a',0,.46,2.14),part(bx(1.7,.14,.1),'#22252a',0,.46,-2.14));
  chunk(merge(L),shine.paint(),P,(m,p)=>{m.position.set(p[0],H(p[0],p[1])+.12,p[1]);m.quaternion.fromArray(onGround(...slopeAt(H,p[0],p[1],1.3),p[2]));m.scale.setScalar(.95)},{far:190});P.forEach(p=>lowBox(p[0],p[1],3,3))})}
 // twin globe lamps, like the ones on the promenade

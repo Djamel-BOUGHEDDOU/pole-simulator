@@ -38,10 +38,11 @@ export function createShine(T: any, size: number) {
       return target ? new T.MeshStandardMaterial({ map, roughness: 0.1, metalness: 0.55, side: T.DoubleSide, ...mirror })
         : new T.MeshPhongMaterial({ map, shininess: 95, specular: 0x8fa6b8, side: T.DoubleSide });
     },
-    /** The body of a car, coloured by its corners. */
+    /** The body of a car, coloured by its corners. Without reflections it is a small, tight glint: on a rounded body a broad one washes
+     *  over a whole side, and the windows are lost in it. */
     paint() {
       return target ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.5, ...mirror })
-        : new T.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x555a60 });
+        : new T.MeshPhongMaterial({ vertexColors: true, shininess: 160, specular: 0x14161a });
     },
     /** probe: the sky as sky.ts draws it for reflections. */
     watch(probe: any) { if (world) world.add(probe); },
