@@ -7,6 +7,19 @@
 - Respect. Bad words in the chat are covered from a list of about 9,000 spellings in Darija (Latin and Arabic letters), Arabic, French, English, Tamazight and a dozen more languages, also when they are disguised. The writer gets a kind warning; the third one in a visit is a break of ten minutes from the online game, and playing alone stays possible. Phones and server need the same version: protocol 17.
 - Report somebody with a reason, for what they said in the voice chat in the last five minutes or for a message. Three people on at least two connections, and that player has the same break. Nobody is told who reported. The owner sees reports and breaks in the inspector and can end a break. A new reason is one line in `packages/content/src/respect.ts`.
 - A name with a bad word becomes "Student".
+- A sky worked out from the air itself (Rayleigh scattering): blue by day, pale at the horizon, orange around a low sun, a long dark blue dusk, stars at night. The light on the campus, the clouds and the fog take their colour from the same sum, so far buildings fade into the sky behind them. On every graphics level.
+- The lamps light the night: each one glows, with a cone of light in the air under it and a pool of light on the ground, from dusk to dawn, windows too. Two draws for all the lamps together, on every level, none by day.
+- Glass, metal and the paint of cars reflect the sky (PBR materials), on the levels mid and high. The picture they reflect is small and is drawn again as the day goes on.
+- Feet find the ground (inverse kinematics): whoever stands on a slope or on a kerb bends one knee and has both soles on the ground. Walking looks as before. For the people near the camera.
+- The dogs and the parked cars lean with the ground under them (quaternions), instead of standing level on a slope.
+- The two dogs have a coat (shell fur): short on the face and the legs, longer on the chest, the back and the tail, and it lies the way a dog's hair lies. On the levels mid and high, within 40 m of the camera, where single hairs can be told apart: three more draws for a dog, none further away.
+- Parked cars have a rounded body (subdivision surface) in place of a folded box: a bonnet that runs down, a cabin that leans in, roof rails, a door post between the side windows. The same number of draws. A car is 912 triangles, 3 648 on the level high.
+- The ground is darker where less sky can be seen (ambient occlusion by casting rays): at the foot of walls, in the corners of buildings, in the yards of the residences. Worked out once while the game opens, and painted into the picture of the ground: nothing more to draw afterwards. On every level.
+- What crosses the picture when the view turns or the player runs is smeared along its way, as on film (motion blur). The player stays sharp. On the level high only, and not for whoever asked their device for less motion. It is the first thing given up, as soon as there are fewer than 50 frames a second: on a laptop with a weak chip it costs up to 8 ms for each frame.
+
+### Changed
+- Every colour goes through a film curve (ACES) on its way to the screen: bright things keep their colour instead of burning to white, and nights are dark without being black. On every level.
+- Fewer draws: a bike at its stand is 3 pieces instead of 29, and the soda machines and bins are copies of one model. A view of the esplanade on the lowest level: 222 draws before, 192 now.
 
 - The arena, in a clearing in the north next to the wide road: a ring, three stands, flags, lamps at night and a gate. Online, players can hit each other only inside the ring; the server decides. Outside, the punch and kick buttons invite to the arena and show the way. Whoever is knocked out there counts to five and stands up, without an ambulance. The arena is invented, it does not exist on the real campus. Four trees made room. Protocol 18. `FIGHTS=everywhere` on the server brings the old rule back.
 
@@ -16,6 +29,10 @@
 
 ### Known
 - Nobody can check a voice automatically: only reports help there. The Tamazight list has to be read by somebody who speaks it. Whoever clears the browser and also changes name can come back before the break is over.
+- The new graphics were tried on one phone only, by hand: the game plays well there, and nothing was measured. Measured on a laptop: low costs the same as before, mid about 1 ms more for each frame on a weak chip, high 2 to 8 ms more there, most of it the motion blur. To compare on a phone: `?q=lite`, `?q=low`, `?q=mid`, `?q=high` at the end of the address.
+- Opening the game takes a little longer, for the shade of the ground: 0.2 s more on a laptop slowed down four times (6.2 s before, 6.4 s now).
+- Motion blur follows the camera only. A car, a dog or a person that moves by itself is not smeared.
+- Rays are cast once, for the shade of the ground. Light that is followed ray by ray in every frame is out of reach of a phone's browser, and is not in the game.
 
 ## v0.7.0, 31 December 2026
 
