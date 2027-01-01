@@ -135,14 +135,14 @@ export function createStudyUi({ send, up, way, idle, link, ideas, toast, tone, w
         if (left == null) way.go();
         toast(fill(W.arrows, { room: n.room }));
       }
-      const t = JSON.stringify([me.energy, me.money, n?.kind, n?.name, at, now, left, way.shut()]);
+      const t = JSON.stringify([me.energy, me.money, n?.kind, n?.name, at, now, left, way.shut(), way.inside()]);
       if (t == drawn) return;
       drawn = t;
       values.textContent = `⚡ ${me.energy}   💵 ${me.money} DA`;
       values.classList.toggle('low', me.energy < 20);
       next.hidden = false;
       next.classList.toggle('open', !!now);
-      next.replaceChildren(...(n ? [node('b', '', `${hour(at!)} ${n.name || W.kinds[n.kind]}`), node('span', '', `${n.name && n.kind != 'class' ? W.kinds[n.kind] + ', ' : ''}${n.room}${left != null ? ', ' + fill(W.left, { m: left }) : ''}${way.shut() ? '. ' + W.door : now ? '. ' + W.open : ''}`)] : [node('b', '', me.more ? W.enroll : W.passed), node('span', '', W.title)]));
+      next.replaceChildren(...(n ? [node('b', '', `${hour(at!)} ${n.name || W.kinds[n.kind]}`), node('span', '', `${n.name && n.kind != 'class' ? W.kinds[n.kind] + ', ' : ''}${n.room}${left != null ? ', ' + fill(W.left, { m: left }) : ''}${way.shut() ? '. ' + W.door : now ? '. ' + (way.inside() ? W.open : W.far) : ''}`)] : [node('b', '', me.more ? W.enroll : W.passed), node('span', '', W.title)]));
     },
     studies,
     get on() { return !!me; },

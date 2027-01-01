@@ -927,7 +927,7 @@ function circleStep(dt){if(!net&&mode!='title'){if(!ring8){let n=100;ring8=creat
  wolfUi.frame(dt,mode!='play'&&mode!='online'||phone.isOpen)}
 /* ---------- RACES: the line on the ring road. Alone they run here, online on the server ---------- */
 const studyUi=createStudyUi({send:m=>net&&net.study(m),up:()=>{if(net&&me.sit)net.bench()},toast,tone:(f,d)=>beep(f,d,'triangle',.07),win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.2,'triangle',.09),i*120)),
- way:{inside:()=>rooms.shown>=0&&HOUSES[rooms.shown].key=='ai',left:()=>guide.left,shut:()=>guide.shut,free:()=>!meet,go(){const d=HOUSES.find(h=>h.key=='ai');meet={key:'ai',name:'ENSIA',x:d.x,z:d.z};route=[];routeT=0}},
+ way:{inside:()=>rooms.shown>=0&&HOUSES[rooms.shown].key=='ai',left:()=>guide.left,shut:()=>guide.shut,free:()=>!meet,go(){lookWay=1;const d=HOUSES.find(h=>h.key=='ai');meet={key:'ai',name:'ENSIA',x:d.x,z:d.z};route=[];routeT=0}},
  ideas(){mode='panel';feedback.open(()=>{mode='online'})},
  idle:()=>mode=='online'&&!phone.isOpen&&!raceUi.on&&boutUi.fence<1&&!boutUi.isOpen&&!settings.isOpen,
  link:{can:async()=>{const a=await account.info();return!!a.google&&!a.linked},open:()=>{mode='panel';settings.open(()=>{mode='online'})}}});
@@ -980,7 +980,7 @@ function friendList(){const box=$('friends');box.hidden=!net;$('big').children[1
  for(const b of box.children){const f=l.find(f=>f.id==b.dataset.id);b.children[2].textContent=f.distance+' m';b.setAttribute('aria-pressed',String(f.id==meet))}}
 // a student follows arrows on the ground: to the school, and inside to a free seat in the right room
 const guide=createGuide({doors:HOUSES,seats:SEATS,me,taken:()=>people.filter(p=>p!=me&&p.act==ACT.bench).map(p=>SEATS.findIndex(c=>dist(c,p)<.5)),next:()=>studyUi.on&&!studyUi.inClass&&studyUi.view.me.next?.room||'',going:()=>meet?.key=='ai'}),wayMarks=createWay({T,scene:sc,ground:H});
-function guideStep(dt){guide.frame(dt);const on=studyUi.on&&(mode=='online'||mode=='map'),out=on&&!guide.path&&rooms.shown<0&&meet?.key=='ai'&&route.length>1;if(!on)return wayMarks.frame(dt,null);if(!out)return wayMarks.frame(dt,guide.path,guide.mark);const r=route.map(([x,z])=>({x,z}));if(dist(me,r[1])<dist(r[0],r[1]))r.shift();wayMarks.frame(dt,[{x:me.x,z:me.z},...r])}
+let lookWay=0;function guideStep(dt){guide.frame(dt);const on=studyUi.on&&(mode=='online'||mode=='map'),out=on&&!guide.path&&rooms.shown<0&&meet?.key=='ai'&&route.length>1;if(!on)return wayMarks.frame(dt,null);if(!out)return wayMarks.frame(dt,guide.path,guide.mark);const r=route.map(([x,z])=>({x,z}));if(dist(me,r[1])<dist(r[0],r[1]))r.shift();if(lookWay){lookWay=0;yaw=Math.atan2(r[0].x-me.x,r[0].z-me.z)+Math.PI}wayMarks.frame(dt,[{x:me.x,z:me.z},...r])}
 function meeting(dt){indoorMap.frame(dt);guideStep(dt);if(!net)return;if(!meet||raceUi.on)return;const f=goalAt();if(!f){meet=0;route=[];toast('Your friend has left.')}else if(f.distance<8){meet=0;route=[];toast(f.key?`You are at ${f.name}`:`You found ${f.name}!`)}else if((routeT-=dt)<0){routeT=1;findRoute(f)}}
 $('bigc').onclick=e=>{if(!TEST_JUMP||net||raceUi.on)return;const b=$('bigc').getBoundingClientRect(),n=G[nearest(MX0+(e.clientX-b.left)/b.width*(MX1-MX0),MZ0+(e.clientY-b.top)/b.height*(MZ1-MZ0))];put({x:n[0],z:n[1]});routeT=0;$('bigx').onclick()};
 $('bigx').onclick=()=>{indoorMap.close();mode=net?'online':'play'};
