@@ -2,7 +2,16 @@
 
 Ideas of the owner for later. **Nothing here is approved or started.** Each one needs a plan and a yes first. What players ask for is elsewhere: `pnpm wishes`.
 
-## Three modes (1 January 2027)
+## Two modes: arcade and simulation (1 January 2027, replaces the three modes below)
+
+The owner's decision, because few people are online at once: chill and fights share one world.
+
+- **Arcade** is the campus of today: chill, with one arena for fights. Nobody can hit anybody outside it.
+- The arena stands in the north of the map and attracts people. There you organise fights, and each player has a score: knock-outs and times knocked out (K/D), wins, losses.
+- The punch and kick buttons stay everywhere. Outside the arena they only show a message: go to the arena and show us your skills.
+- **Simulation** comes later, as described below.
+
+## First idea: three modes (1 January 2027)
 
 Why: some players only want to fight, some want to sit and talk, some want to live the student life. Today they share one campus and disturb each other. So the first screen would offer three modes.
 
