@@ -816,14 +816,14 @@ function pose(c,dt){
  const ti=mode=='title',d=ti?Math.hypot(c.x-cam.position.x,c.z-cam.position.z)*by3(1,.8,.6):dist(c,me);c.atk=Math.max(0,c.atk-dt);c.hurt=Math.max(0,c.hurt-dt);if(c.fall)c.fall=Math.max(0,c.fall-dt*.8);
  c.g.visible=!c.inside&&d<by3(60,80,105)&&!(c==me&&(me.hide||mode=='title'))&&(ti||c==me||(c.x-cam.position.x)*fwd.x+(c.z-cam.position.z)*fwd.z>-4);if(!c.g.visible)return;
  const sh=!ti&&d<by3(14,26,36);if(c.shw!==sh){c.shw=sh;c.g.traverse(m=>{if(m.isMesh&&m!=c.bar)m.castShadow=sh&&!m.userData.face})}
- const p=PZ,t=performance.now()/1000;p.fill(0);p[13]=.1;
+ const p=PZ,t=performance.now()/1000;let stand=0;p.fill(0);p[13]=.1;
  if((c==me&&me.ride)||c.act==ACT.ride){const b=c!=me||me.ride=='bike';if(b){c.ph+=(c==me?me.v:c.sp)*dt*.55;const q=Math.sin(c.ph),k=Math.cos(c.ph);p[0]=p[2]=-1.02;p[1]=p[3]=-.42;p[8]=.42;p[13]=.02;p[4]=-1.02+q*.34;p[6]=-1.02-q*.34;p[5]=1.28-k*.3;p[7]=1.28+k*.3;p[11]=.36}else{p[9]=1.1;p[13]=.75;p[1]=p[3]=-.5;p[4]=-.45;p[6]=.35;p[5]=p[7]=.55;p[8]=.18;p[11]=.12}}
  else if(c==me?me.sit&&mode!='look':c.act==ACT.bench||c.act==ACT.dine){p[4]=p[6]=-1.55;p[5]=p[7]=1.52;p[11]=-.67;p[0]=p[2]=-.62;p[1]=p[3]=-.7;p[13]=.05;p[8]=-.03+Math.sin(t*2+c.ph)*.012;p[10]=Math.sin(t*.6+c.ph)*.16;if(c==me?me.dining:c.act==ACT.dine){const m=Math.max(0,Math.sin(t*2.4+c.ph));p[2]=-.75-m*.45;p[3]=-.8-m*1.15;p[8]=.1-m*.03;p[10]=0}}
  else if(c.act>=POSTURE.sit&&c.act<=POSTURE.point&&c.act!=POSTURE.out){p[4]=p[6]=-2.05;p[5]=p[7]=2.35;p[11]=-1.28;p[0]=p[2]=-.95;p[1]=p[3]=-.55;p[13]=.04;p[8]=.1;p[10]=Math.sin(t*.8+c.ph)*.12;if(c.act==POSTURE.closed){p[0]=p[2]=-1.75;p[1]=p[3]=-2.15;p[13]=-.2;p[8]=.3;p[10]=0}if(c.act==POSTURE.point){p[2]=-1.5;p[3]=-.05;p[8]=.02}}
  else if(c.asleep){p[12]=-1.5;p[11]=.26;p[0]=p[2]=-.35;p[1]=p[3]=-1.35;p[13]=-.12;p[4]=p[6]=.02;p[5]=p[7]=.04;p[8]=Math.sin(t*1.5)*.025;p[10]=.25}
  else if(c.down||c.fall>0||c.act==POSTURE.out||c.act==ACT.down)lie(c,p,t,dt);
  else if(rising(c,p,dt));
- else{
+ else{stand=1;
   if(c.sp>.3){c.ph+=c.sp*dt*(c.sp>8?1.02:1.35);const a=Math.min(1,.42+c.sp*.05),q=Math.sin(c.ph),k=Math.cos(c.ph),run=c.sp>5.5;p[4]=-q*a;p[6]=q*a;p[5]=Math.max(0,k)*a*(run?1.5:.9)+.08;p[7]=Math.max(0,-k)*a*(run?1.5:.9)+.08;p[0]=q*a*.9;p[2]=-q*a*.9;p[1]=p[3]=run?-1.35:-.3;p[8]=run?.2:.04;p[9]=q*.12;p[11]=Math.abs(q)*.07}
   else{p[8]=Math.sin(t*2+c.ph)*.015;p[0]=.04;p[2]=.04;p[1]=p[3]=-.18;p[10]=Math.sin(t*.7+c.ph)*.1;p[5]=p[7]=.05}
   const g=c.st=='fight'||(c==me&&mode!='look'&&(comboT>-1||(lock&&lock.st=='fight')));
@@ -833,7 +833,7 @@ function pose(c,dt){
   if(c==me&&me.grab){p[0]=p[2]=-1.35;p[1]=p[3]=-.35;p[13]=.02;p[8]=.15}
   if(c==me&&me.held){p[0]=p[2]=-.3+Math.sin(t*18)*.5;p[13]=.7;p[8]=Math.sin(t*15)*.2}
   if(c.act==ACT.give){p[0]=p[2]=-1.3;p[1]=p[3]=-.3;p[13]=-.02;p[8]=.14}else if(c.act==ACT.gave){p[2]=-2.7+Math.sin(t*9)*.25;p[3]=-.5;p[13]=.3}else if(c.act==ACT.garantita||c.act==ACT.pizza){const m=Math.max(0,Math.sin(performance.now()/420));p[0]=p[2]=-1-m*.25;p[1]=p[3]=-.75-m*.3;p[13]=-.02;p[8]=m*.08}else if(c.act==ACT.hold||c.act==ACT.tray){p[0]=p[2]=-1;p[1]=p[3]=-.75;p[13]=-.02}
-  if(c.act==ACT.kneel||c.act==ACT.press){const b=c.act==ACT.press?pump(t):0;p[4]=p[6]=-.35;p[5]=p[7]=1.75;p[11]=-.86;p[8]=.75+b*.09;p[0]=p[2]=c.act==ACT.press?-.95-b*.1:-.8;p[1]=p[3]=c.act==ACT.press?-.05:-.6;p[13]=c.act==ACT.press?-.2:0;p[10]=.1}
+  if(c.act==ACT.kneel||c.act==ACT.press){stand=0;const b=c.act==ACT.press?pump(t):0;p[4]=p[6]=-.35;p[5]=p[7]=1.75;p[11]=-.86;p[8]=.75+b*.09;p[0]=p[2]=c.act==ACT.press?-.95-b*.1:-.8;p[1]=p[3]=c.act==ACT.press?-.05:-.6;p[13]=c.act==ACT.press?-.2:0;p[10]=.1}
   if(c.stun>0&&!c.held){p[8]=.3;p[9]=Math.sin(t*5)*.25;p[10]=Math.sin(t*4)*.4}
   if(c.wind>0){p[2]=.5;p[3]=-1.9;p[9]=-.6}
   feet(c);if(c.up){p[4]=-.7;p[5]=1.1;p[6]=-.2;p[7]=.8;p[13]=.5}
@@ -842,7 +842,7 @@ function pose(c,dt){
   if(c.atk>0)switch(c.mv){case 1:p[0]=-1.6;p[1]=-.1;p[9]=-.55;p[8]=.25;break;case 2:p[2]=-1.6;p[3]=-.1;p[9]=.6;p[8]=.25;break;case 3:p[2]=-1.45;p[3]=-.9;p[9]=1.05;p[8]=.3;p[13]=.5;break;case 4:p[2]=-2.6;p[3]=-1;p[9]=.7;p[8]=-.2;p[11]=.15;break;case 5:p[6]=-1.5;p[7]=1.7;p[8]=.25;break;case 6:p[0]=p[2]=-2;p[1]=p[3]=-.3;p[8]=.55;break;case 7:p[2]=-1.9;p[3]=-.5;p[9]=.3;break;case 8:p[2]=-2.5;p[3]=-.5;p[13]=.3;break;case 9:p[0]=p[2]=-.9;p[1]=p[3]=-.5;p[13]=.9;p[8]=-.12}
   if(c.hurt>0){p[8]=-.35;p[10]=.4;p[9]=.4}}
  const wild=stunt(c,p,dt),z=c.pz,e=1-Math.exp(-(wild||c.atk>0||c.hurt>0?30:15)*dt);for(let i=0;i<14;i++){z[i]+=(p[i]-z[i])*e;if(!(Math.abs(z[i])<9))z[i]=p[i]}
- const[a,b,q,h,l,k,m,n]=c.J;a.rotation.set(z[0],0,-z[13]);b.rotation.x=z[1];q.rotation.set(z[2],0,z[13]);h.rotation.x=z[3];l.rotation.x=z[4];k.rotation.x=z[5];m.rotation.x=z[6];n.rotation.x=z[7];c.tor.rotation.set(z[8],z[9],0);c.head.rotation.set(-z[8]*.7+z[10]*.3,-z[9]*.8+z[10],0);c.bd.rotation.x=z[12];settle(c,z,H,bump);whirl(c);plant(c,z,H,dt,!!wild||d>FEET);
+ const[a,b,q,h,l,k,m,n]=c.J;a.rotation.set(z[0],0,-z[13]);b.rotation.x=z[1];q.rotation.set(z[2],0,z[13]);h.rotation.x=z[3];l.rotation.x=z[4];k.rotation.x=z[5];m.rotation.x=z[6];n.rotation.x=z[7];c.tor.rotation.set(z[8],z[9],0);c.head.rotation.set(-z[8]*.7+z[10]*.3,-z[9]*.8+z[10],0);c.bd.rotation.x=z[12];settle(c,z,H,bump);whirl(c);plant(c,z,H,dt,!stand||!!wild||d>FEET);
  c.g.position.set(c.x,c.y+c.jh,c.z);c.g.rotation.y=c.ry;
  if(c.bar){const b=c.bar;b.visible=!c.down&&c.act!=ACT.down&&c.hp<c.max&&!(net&&performance.now()-c.hitAt>6000);if(b.visible){b.scale.x=Math.max(.02,c.hp/c.max);b.rotation.y=yaw-c.ry}}}
 function sim(dt){

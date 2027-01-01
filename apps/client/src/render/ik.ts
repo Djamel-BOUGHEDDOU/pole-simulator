@@ -50,12 +50,13 @@ export function reach(forward: number, down: number, thigh = THIGH, shin = SHIN)
 export interface Walker { x: number; z: number; ry: number; sp: number; jh: number; g: any; bd: any; J: any[]; feet?: Float32Array }
 
 /** Puts both feet of c on the ground under them. Call it after the joints are set. z: the joints as drawn, see pose() in game.js.
- *  free: the feet are not meant to be on the ground (riding, climbing, a stunt) or the body is too far to see it. */
+ *  free: the feet are not meant to be on the ground (sitting, kneeling, riding, a stunt) or the body is too far to see it.
+ *  The caller says so: a pose cannot be told from its numbers, the guard of a fighter goes up and down around any threshold. */
 export function plant(c: Walker, z: Float32Array, height: (x: number, z: number) => number, dt: number, free: boolean) {
   // the ground under the left foot, under the right one, how far the hips come down, and how much of all this is applied
   const f = c.feet ?? (c.feet = new Float32Array(4));
-  // standing or walking: not in the air, the hips at their height, the body upright
-  const on = !free && !c.jh && Math.abs(z[11]) < 0.1 && Math.abs(z[12]) < 0.05;
+  // not in the air, and upright: someone who falls is free before the pose says so
+  const on = !free && !c.jh && Math.abs(z[12]) < 0.05;
   f[3] += ((on ? 1 : 0) - f[3]) * Math.min(1, dt * FADE);
   if (f[3] < 0.01) { f[0] = f[1] = f[2] = f[3] = 0; return; }
   const size = c.g.scale.x, sin = Math.sin(c.ry), cos = Math.cos(c.ry), k = Math.min(1, dt * FOLLOW), at: number[] = [];

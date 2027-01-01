@@ -121,13 +121,25 @@ test('when it stops, the hips come down; when it walks off, they come back up', 
 });
 
 test('sitting, lying, in the air or on a bike, the feet are left alone', () => {
-  for (const [pose, free, jump] of [[{ 11: -0.67 }, false, 0], [{ 12: -1.5 }, false, 0], [{}, true, 0], [{}, false, 0.4]] as [Record<number, number>, boolean, number][]) {
+  for (const [pose, free, jump] of [[{ 11: -0.67 }, true, 0], [{ 12: -1.5 }, false, 0], [{}, true, 0], [{}, false, 0.4]] as [Record<number, number>, boolean, number][]) {
     const w = walker({ 4: -0.3, 5: 0.4, 6: 0.2, 7: 0.1, ...pose });
     w.c.jh = jump;
     w.settle(x => x * 0.5, free);
     [-0.3, 0.4, 0.2, 0.1].forEach((v, i) => expect(w.angles()[i]).toBeCloseTo(v, 6));
     expect(w.c.bd.position.y).toBe(0);
   }
+});
+
+test('the guard of a fighter goes up and down: the feet stay planted, nothing switches on and off', () => {
+  const w = walker({ 4: -0.3, 5: 0.35, 6: 0.25, 7: 0.35 }), drops: number[] = [];
+  for (let i = 0; i < 600; i++) {
+    w.z[11] = -0.08 + Math.sin(i * 0.1) * 0.03; // as in pose(): from -0.11 to -0.05
+    w.c.bd.position.y = 0; plant(w.c, w.z, x => x * 0.5, 1 / 60, false);
+    if (i > 300) drops.push(w.c.bd.position.y);
+  }
+  expect(Math.max(...drops)).toBeLessThan(-0.05);
+  expect(Math.max(...drops) - Math.min(...drops)).toBeLessThan(0.002);
+  expect(w.c.feet![3]).toBeCloseTo(1, 3);
 });
 
 test('it comes and goes softly, never in one picture', () => {
