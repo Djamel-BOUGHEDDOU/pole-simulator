@@ -27,7 +27,7 @@
 
 ### Known
 - Nobody can check a voice automatically: only reports help there. The Tamazight list has to be read by somebody who speaks it. Whoever clears the browser and also changes name can come back before the break is over.
-- None of the new graphics has been tried on a real phone yet. They were measured on a laptop only, where the cost is too small to see. To compare on a phone: `?q=lite`, `?q=low`, `?q=mid`, `?q=high` at the end of the address.
+- The new graphics were tried on one phone only, by hand: the game plays well there, and nothing was measured. On a laptop, where they were measured, the cost is too small to see. To compare on a phone: `?q=lite`, `?q=low`, `?q=mid`, `?q=high` at the end of the address.
 - Opening the game takes a little longer, for the shade of the ground: 0.2 s more on a laptop slowed down four times (6.2 s before, 6.4 s now).
 - Motion blur follows the camera only. A car, a dog or a person that moves by itself is not smeared.
 - Rays are cast once, for the shade of the ground. Light that is followed ray by ray in every frame is out of reach of a phone's browser, and is not in the game.
