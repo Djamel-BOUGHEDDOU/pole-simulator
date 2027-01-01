@@ -1,5 +1,6 @@
 import { CHAT_PHRASES, MEET_AT } from '@pole/content';
-import { CHAT_KEPT, CHAT_MAX, cleanChat, type ChatLine, type ChatMsg, type ChatNews, type ChatNo, type ChatState } from '@pole/shared';
+import { CHAT_KEPT, CHAT_MAX, cleanChat, type ChatLine, type ChatMsg, type ChatNews, type ChatNo, type ChatState, type RespectNews } from '@pole/shared';
+import { askReason, warning } from './respect.ts';
 import './chat.css';
 
 export interface ChatPlace { key: string; name: string; x: number; z: number }
@@ -130,7 +131,7 @@ export function createChat(h: Setup) {
     const old = wall.querySelector('.acts'), same = old?.previousElementSibling == d;
     old?.remove();
     if (same) return;
-    const r = button('', '', () => { if (h.send(['report', l[0]])) { reported.add(l[0]); r.textContent = 'Reported'; r.disabled = true; tell('Reported to the owner of the game. Nobody else sees it.'); } }, reported.has(l[0]) ? 'Reported' : 'Report');
+    const r = button('', '', async () => { const why = await askReason(l[2]); if (why && h.send(['report', l[0], why])) { reported.add(l[0]); r.textContent = 'Reported'; r.disabled = true; tell('Thank you. Nobody is told that it was you.'); } }, reported.has(l[0]) ? 'Reported' : 'Report');
     r.disabled = reported.has(l[0]);
     const a = el('div', 'acts', r, button('', '', () => { hidden.set(l[1], l[2]); forget(e => e.dataset.by == String(l[1])); draw(); tell(`${l[2]} is hidden. Change it with the button at the top.`); }, 'Hide ', words('span', '', l[2])));
     d.after(a);
@@ -164,7 +165,7 @@ export function createChat(h: Setup) {
     on.onchange = () => { loud = on.checked; try { localStorage.setItem(KEEP, loud ? '1' : '0'); } catch { /* not kept */ } if (!loud) edge.replaceChildren(); };
     const label = el('label', '', on, 'Show new messages while I play'), who = el('div', 'who');
     for (const [id, name] of hidden) { const row = el('div', '', words('span', '', name), button('', `Show ${name} again`, () => { hidden.delete(id); draw(); settings(); }, 'Show again')); who.append(row); }
-    panel('Settings', label, el('p', '', 'The number on the phone stays in any case.'), el('b', '', 'People I hide'), hidden.size ? who : el('p', '', 'Nobody. Tap ⋯ next to a message to hide or report somebody.'), el('b', '', 'Good to know'), el('p', '', 'Everybody online reads this. Links and phone numbers are taken out. Messages are gone after a day.'));
+    panel('Settings', label, el('p', '', 'The number on the phone stays in any case.'), el('b', '', 'People I hide'), hidden.size ? who : el('p', '', 'Nobody. Tap ⋯ next to a message to hide or report somebody.'), el('b', '', 'Good to know'), el('p', '', 'Everybody online reads this. Links, phone numbers and bad words are taken out. Three messages with bad words, and you take a break of ten minutes. Messages are gone after a day.'));
   }
 
   /* The keyboard of a phone lies over the page. The phone in the game moves up and gets smaller, the world behind it stays as it is. */
@@ -260,6 +261,8 @@ export function createChat(h: Setup) {
         if (shown) tell(NO[m[1]] + (m[2] ? ` Wait ${m[2]} s.` : ''), m[2] ? Math.min(m[2] * 1000, 8000) : 4000);
       }
     },
+    /** A word of mine was covered. */
+    warned(m: Extract<RespectNews, ['warn', ...unknown[]]>) { const t = warning(m); if (shown) tell(t, 12000); else h.toast(t); },
     /** Once per HUD refresh. */
     update,
     /** For the tests. */

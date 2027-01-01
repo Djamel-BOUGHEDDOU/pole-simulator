@@ -29,7 +29,7 @@ export async function digest(want?: string): Promise<Digest | null> {
     }
   }
   if (server) server.step = at(steps, 0.5);
-  const text = (r: any) => [r.id && (name.get(r.id) ?? 'player ' + r.id), r.contributor && 'contributor ' + r.contributor, r.by && 'by ' + (name.get(r.by) ?? r.by), r.message, r.ms && `${r.ms} ms, mostly ${r.part}`, r.event == 'device' && r.device, r.event == 'leave' && `after ${r.minutes} min`].filter(Boolean).join(', ');
+  const text = (r: any) => [r.id && (name.get(r.id) ?? 'player ' + r.id), r.contributor && 'contributor ' + r.contributor, r.by && 'by ' + (name.get(r.by) ?? r.by), r.message, r.why, r.ms && `${r.ms} ms, mostly ${r.part}`, r.event == 'device' && r.device, r.event == 'leave' && `after ${r.minutes} min`].filter(Boolean).join(', ');
   return {
     day, days, counts, server,
     players: [...who].map(([player, l]) => { const ping = l.map(p => p.ping).filter(v => v >= 0), fps = l.map(p => p.fps).filter(v => v >= 0); return { player, minutes: l.length, ping: at(ping, 0.5), pingBad: at(ping, 0.95), fps: at(fps, 0.5), fpsBad: at(fps, 0.05), kbs: Math.round(l.reduce((a, p) => a + p.kbs, 0) / l.length * 10) / 10, device: device.get(l[0].id) ?? '' }; }),

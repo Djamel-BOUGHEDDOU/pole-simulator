@@ -4,6 +4,9 @@
 
 ### Added
 - Nurses on bicycles. When both ambulances are busy, one nurse rides to each person who still lies on the ground, gets off, treats them alone and rides on. Up to 8 at once.
+- Respect. Bad words in the chat are covered from a list of about 9,000 spellings in Darija (Latin and Arabic letters), Arabic, French, English, Tamazight and a dozen more languages, also when they are disguised. The writer gets a kind warning; the third one in a visit is a break of ten minutes from the online game, and playing alone stays possible. Phones and server need the same version: protocol 17.
+- Report somebody with a reason, for what they said in the voice chat in the last five minutes or for a message. Three people on at least two connections, and that player has the same break. Nobody is told who reported. The owner sees reports and breaks in the inspector and can end a break. A new reason is one line in `packages/content/src/respect.ts`.
+- A name with a bad word becomes "Student".
 - A sky worked out from the air itself (Rayleigh scattering): blue by day, pale at the horizon, orange around a low sun, a long dark blue dusk, stars at night. The light on the campus, the clouds and the fog take their colour from the same sum, so far buildings fade into the sky behind them. On every graphics level.
 - The lamps light the night: each one glows, with a cone of light in the air under it and a pool of light on the ground, from dusk to dawn, windows too. Two draws for all the lamps together, on every level, none by day.
 - Glass, metal and the paint of cars reflect the sky (PBR materials), on the levels mid and high. The picture they reflect is small and is drawn again as the day goes on.
@@ -18,7 +21,12 @@
 - Every colour goes through a film curve (ACES) on its way to the screen: bright things keep their colour instead of burning to white, and nights are dark without being black. On every level.
 - Fewer draws: a bike at its stand is 3 pieces instead of 29, and the soda machines and bins are copies of one model. A view of the esplanade on the lowest level: 222 draws before, 192 now.
 
+### Fixed
+- Ordinary words were covered: "Niger", "pique-nique", the French "as".
+- A player who is refused, because of an old version or a full campus, is no longer written to the log as a server error.
+
 ### Known
+- Nobody can check a voice automatically: only reports help there. The Tamazight list has to be read by somebody who speaks it. Whoever clears the browser and also changes name can come back before the break is over.
 - None of the new graphics has been tried on a real phone yet. They were measured on a laptop only, where the cost is too small to see. To compare on a phone: `?q=lite`, `?q=low`, `?q=mid`, `?q=high` at the end of the address.
 - Opening the game takes a little longer, for the shade of the ground: 0.2 s more on a laptop slowed down four times (6.2 s before, 6.4 s now).
 - Motion blur follows the camera only. A car, a dog or a person that moves by itself is not smeared.

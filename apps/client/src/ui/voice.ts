@@ -1,10 +1,12 @@
+import { HEARD_FOR } from '@pole/shared';
 import type { createVoice, Mic } from '../net/voice.ts';
+import { askReason, thanks } from './respect.ts';
 import './voice.css';
 
 const KEY = 'polelife-hear';
 const MIC = '<svg viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7"/><path class="no" d="M4 4l16 16"/></svg>';
 export interface Near { id: number; name: string; distance: number }
-interface Setup { voice: ReturnType<typeof createVoice>; muted: Set<number>; near(): Near[]; report(id: number): void; toast(t: string): void }
+interface Setup { voice: ReturnType<typeof createVoice>; muted: Set<number>; near(): Near[]; report(id: number, why: string): void; toast(t: string): void }
 
 /** The microphone button, the sheet with every choice, and the names of who is speaking. */
 export function createVoiceUi({ voice, muted, near, report, toast }: Setup) {
@@ -18,7 +20,14 @@ export function createVoiceUi({ voice, muted, near, report, toast }: Setup) {
   document.body.append(sheet);
   const q = (s: string) => [...sheet.querySelectorAll<HTMLButtonElement>(s)], list = sheet.querySelector<HTMLElement>('#vlist')!;
   const reported = new Set<number>();
+  /** Whose voice I heard, and when: they can be reported for a while, also after they walked away. */
+  const voices = new Map<number, { name: string; at: number }>();
   let rows = '', busy = false;
+  function around(): Near[] {
+    const l = near();
+    for (const [id, h] of voices) if (performance.now() - h.at > HEARD_FOR * 1000) voices.delete(id); else if (!l.some(p => p.id == id)) l.push({ id, name: h.name, distance: -1 });
+    return l;
+  }
 
   function show() {
     const m = voice.mic, live = voice.live;
@@ -31,7 +40,7 @@ export function createVoiceUi({ voice, muted, near, report, toast }: Setup) {
     for (const b of q('#vhear button')) b.setAttribute('aria-pressed', String((b.dataset.h == '1') == voice.hear));
   }
   function draw() {
-    const l = near(), key = JSON.stringify([l.map(p => [p.id, p.name, Math.round(p.distance), muted.has(p.id), voice.speaks(p.id), reported.has(p.id)]), muted.size]);
+    const l = around(), key = JSON.stringify([l.map(p => [p.id, p.name, Math.round(p.distance), muted.has(p.id), voice.speaks(p.id), reported.has(p.id), voices.has(p.id)]), muted.size]);
     if (key == rows) return;
     rows = key;
     const keep = new Map([...list.children].map(d => [(d as HTMLElement).dataset?.id, d as HTMLElement])); // the same buttons stay, or a tap could be lost
@@ -43,15 +52,16 @@ export function createVoiceUi({ voice, muted, near, report, toast }: Setup) {
         d.innerHTML = '<span><b></b><i></i></span><button></button><button></button>';
         const [m, r] = d.querySelectorAll('button');
         m.onclick = () => { if (!muted.delete(p.id)) muted.add(p.id); voice.update(); draw(); };
-        r.onclick = () => { reported.add(p.id); muted.add(p.id); report(p.id); voice.update(); toast(`${p.name} is reported and muted.`); draw(); };
+        r.onclick = async () => { const why = await askReason(p.name); if (!why) return; reported.add(p.id); muted.add(p.id); report(p.id, why); voice.update(); toast(thanks(p.name)); draw(); };
       }
       const [m, r] = d.querySelectorAll('button'), off = muted.has(p.id);
       d.querySelector('b')!.textContent = p.name;
-      d.querySelector('i')!.textContent = off ? 'muted' : voice.speaks(p.id) ? 'speaking' : `${Math.round(p.distance)} m`;
+      d.querySelector('i')!.textContent = off ? 'muted' : voice.speaks(p.id) ? 'speaking' : p.distance < 0 ? 'a moment ago' : `${Math.round(p.distance)} m`;
       m.textContent = off ? 'Unmute' : 'Mute';
       m.setAttribute('aria-pressed', String(off));
       r.textContent = reported.has(p.id) ? 'Reported' : 'Report';
       r.disabled = reported.has(p.id);
+      r.hidden = !voices.has(p.id) && !reported.has(p.id); // what somebody said, only after they said something
       return d;
     }));
     if (!l.length) list.textContent = 'Nobody around you.';
@@ -85,7 +95,8 @@ export function createVoiceUi({ voice, muted, near, report, toast }: Setup) {
     get isOpen() { return !sheet.hidden; },
     /** A few times a second. */
     update() {
-      const n = near().filter(p => voice.speaks(p.id)).map(p => p.name), t = (voice.speaks(0) ? ['You', ...n] : n).join(', ');
+      const talking = near().filter(p => voice.speaks(p.id)), n = talking.map(p => p.name), t = (voice.speaks(0) ? ['You', ...n] : n).join(', ');
+      for (const p of talking) voices.set(p.id, { name: p.name, at: performance.now() });
       if (who.textContent != t) who.textContent = t;
       who.hidden = !t;
       if (!sheet.hidden) draw();

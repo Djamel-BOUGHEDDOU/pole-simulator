@@ -5,7 +5,7 @@ export const HEAR = 50, UNHEAR = 55, CLEAR = 4.5;
 export const MAX_VOICES = 8;
 
 /** 'v' from the phone. on: wants to hear or speak. sig: something for the phone of player id, to set up the direct connection. */
-export type VoiceMsg = ['on', 0 | 1] | ['sig', number, Signal] | ['report', number];
+export type VoiceMsg = ['on', 0 | 1] | ['sig', number, Signal];
 export type Signal = { sdp: string; type: 'offer' | 'answer' } | { ice: string; mid: string };
 /** 'v' to the phone. near: exactly the players it may be connected to. The one with the smaller id calls. */
 export type VoiceNews = ['near', number[]] | ['sig', number, Signal] | ['banned'] | ['ice', RTCIceServerLike[]];
@@ -16,7 +16,6 @@ const id = (v: unknown): v is number => typeof v == 'number' && Number.isInteger
 export function parseVoice(m: unknown): VoiceMsg | null {
   if (!Array.isArray(m)) return null;
   if (m.length == 2 && m[0] == 'on' && (m[1] === 0 || m[1] === 1)) return ['on', m[1]];
-  if (m.length == 2 && m[0] == 'report' && id(m[1])) return ['report', m[1]];
   if (m.length != 3 || m[0] != 'sig' || !id(m[1]) || !m[2] || typeof m[2] != 'object') return null;
   const s = m[2] as Record<string, unknown>;
   if (typeof s.sdp == 'string' && s.sdp.length < 12000 && (s.type == 'offer' || s.type == 'answer')) return ['sig', m[1], { sdp: s.sdp, type: s.type as 'offer' | 'answer' }];

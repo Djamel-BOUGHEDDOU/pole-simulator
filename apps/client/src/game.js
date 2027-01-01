@@ -32,6 +32,7 @@ import { createVoiceUi } from './ui/voice.ts';
 import { createFeedback } from './ui/feedback.ts';
 import { createJerya, runKey } from './ui/jerya/index.ts';
 import { createChat } from './ui/chat.ts';
+import { takeBreak } from './ui/respect.ts';
 import { createBench } from './ui/bench.ts';
 import { createControls } from './ui/controls.ts';
 import { createGates } from './ui/gates.ts';
@@ -1020,10 +1021,10 @@ async function online(p){const nm=$('nick').value.trim(),b=$('whogo');b.disabled
   look(dt,s){comboT-=dt;if(me.ride&&lookT<=0){let d=(me.ry+Math.PI-yaw)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;yaw+=d*Math.min(1,dt*3.6);pit+=(.27-pit)*Math.min(1,dt*2)}if(lookT<=0&&s.l)yaw-=s.x*dt*1.1;lookT-=dt},
   hud(clock,l1,l2){S.t=clock;if(eatery.hint&&!(net&&net.hurt&&net.hurt[1]))[l1,l2]=eatery.hint;const t=clock|0;set(ck.children[0],`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);set(ck.children[1],'');set($('cash').children[0],'Online');set($('cash').children[1],'');set($('goal').children[0],l1);{const f=!(net&&net.hurt)&&goalAt();set($('goal').children[1],f?`Follow the orange line to ${f.name} (${f.distance} m).`:l2)}for(const i of['bl','bx','bs','bg','bt'])$(i).hidden=true;const u=net&&net.hurt,ko=u&&u[1];hp=u?u[0]/HEALTH*100:100;const inn=rooms.shown>=0,a=!ko&&mode=='online'&&netAction(),foot=!ko&&!inn&&!me.ride&&!me.sit&&mode=='online';btn('ba','go',a?a[0]:'',!!a);$('ba').classList.toggle('on',!!a);callIn(a);btn('bj','jump','Jump',!ko&&!me.sit);btn('bp','kick','Kick',foot);btn('bw','fist','Punch',foot);drawMap()},
   panel(t,txt,b,f){mode='panel';$('panel').hidden=false;$('panel').children[0].textContent=t;$('panel').children[1].textContent=txt;$('opts').innerHTML='';for(const[n,g]of[[b,f]].concat(t=='Online'?[['Change my look',changeLook],[`Sounds of the campus: ${ambience.on?'on':'off'}`,()=>ambience.toggle()],...(touch?[]:[['Keys and mouse',()=>controls.open()]]),['Ideas and bugs',()=>{mode='panel';feedback.open(()=>{mode='online'})}],['Leave',()=>location.reload()]]:[])){const e=document.createElement('button');e.className='go';e.textContent=n;e.onclick=()=>{$('panel').hidden=true;mode='online';g()};$('opts').append(e)}},
-  circle:s=>wolfUi.update(s),race:s=>raceUi.update(s),racing:raceUi.racing,held:()=>raceUi.held,tables:s=>tableUi.update(s),chat:chat.news,voiceChanged(){voiceUi&&voiceUi.show()},
+  circle:s=>wolfUi.update(s),race:s=>raceUi.update(s),racing:raceUi.racing,held:()=>raceUi.held,tables:s=>tableUi.update(s),chat:chat.news,warned:chat.warned,rest:(s,w)=>takeBreak(s,w,()=>location.reload()),voiceChanged(){voiceUi&&voiceUi.show()},
   delivered(id,c){handed(MENU.find(i=>i.id==id),c)},
   beep:()=>beep(420,.07,'sine',.08),toast,me});
-  begin(null,p,1);raceUi.reset();net=n;nick=nm;voiceUi=createVoiceUi({voice:n.voice,muted:n.muted,near:n.near,report:id=>n.room.send('v',['report',id]),toast});if(!touch)controls.hints(true);for(const c of[...people])if(c!=me&&c!=seller&&!c.staff)drop(c);bodies.clear();for(const d of[...dogs.dogs])dogs.remove(d);packBody.clear();fleet=order=ring8=pack=host=null;cast.clear();mates.clear();for(const g of guards)g.inside=1;tr=0;lock=null;E=null;comboT=-9;const[x,z,ry]=n.spawn;put({x,z});me.ry=ry;yaw=ry-Math.PI;camY=H(x,z);route=[];mode='online'}
+  begin(null,p,1);raceUi.reset();net=n;nick=nm;voiceUi=createVoiceUi({voice:n.voice,muted:n.muted,near:n.near,report:(id,why)=>n.room.send('z',['report',id,why]),toast});if(!touch)controls.hints(true);for(const c of[...people])if(c!=me&&c!=seller&&!c.staff)drop(c);bodies.clear();for(const d of[...dogs.dogs])dogs.remove(d);packBody.clear();fleet=order=ring8=pack=host=null;cast.clear();mates.clear();for(const g of guards)g.inside=1;tr=0;lock=null;E=null;comboT=-9;const[x,z,ry]=n.spawn;put({x,z});me.ry=ry;yaw=ry-Math.PI;camY=H(x,z);route=[];mode='online'}
  catch(e){$('lives').textContent=e&&e.message||'Could not reach the server.';b.disabled=false;b.textContent='Join'}}
 const h=window.claude?.hot;h?.snapshot?.(()=>({S}));h?.ready?h.ready(boot):boot(h?.data??{});
 performance.mark('built');

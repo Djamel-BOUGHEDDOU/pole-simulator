@@ -67,7 +67,7 @@ try:
         # report and hide
         wait(Z);Z.keyboard.press('c');say(Z,'something ugly');got(X,'something ugly');got(Y,'something ugly');Z.keyboard.press('Escape')
         app(Y)
-        for g in(X,Y):g.locator('.one:has-text("something ugly") .dots').click();g.wait_for_timeout(150);g==Y and shot(Y,'actions');g.click('.acts button:has-text("Report")')
+        for g in(X,Y):g.locator('.one:has-text("something ugly") .dots').click();g.wait_for_timeout(150);g==Y and shot(Y,'actions');g.click('.acts button:has-text("Report")');g==Y and shot(Y,'reasons');g.click('.rsp [data-why=words]')
         Y.click('.acts button:has-text("Hide")');check('hidden: all of theirs is gone','ugly' not in Y.inner_text('.wall') and 'wasd' not in Y.inner_text('.wall'))
         wait(Z);Z.keyboard.press('c');say(Z,'can you hear me');got(X,'can you hear me');Y.wait_for_timeout(300);check('and stays hidden','hear me' not in Y.inner_text('.wall'));Y.click('.ch .gear');shot(Y,'settings');Y.click('.who button');Y.click('.cap button');check('until I show them again','hear me' in Y.inner_text('.wall'))
         # the keyboard of a phone, as the browser tells it

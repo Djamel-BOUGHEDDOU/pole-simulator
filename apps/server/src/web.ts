@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { chatDesk, handOver, judgeChat, ready } from './rooms/campus.ts';
+import { chatDesk, forgive, handOver, judgeChat, ready, respectDesk } from './rooms/campus.ts';
 import { keepAssets } from './systems/assets.ts';
 import { fileURLToPath } from 'node:url';
 import express, { type Application, type Request } from 'express';
@@ -10,7 +10,6 @@ import { jeryaRoutes } from './jerya/web.ts';
 import { relayed } from './secure.ts';
 import { MAX_PLAYERS } from './limits.ts';
 import { report, type PlayerRow } from './systems/meter.ts';
-import type { Report } from './systems/voice.ts';
 import { openAccounts } from './accounts.ts';
 import { adminDoor, owner } from './admin.ts';
 import { DAY, digest, type Digest } from './systems/digest.ts';
@@ -26,12 +25,12 @@ function isLocal(q: Request) {
   return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(from) && ['localhost', '127.0.0.1'].includes(host) && !relayed.has(q.socket.remotePort!) && !q.headers['x-forwarded-for'] && !q.headers['cf-connecting-ip'];
 }
 
-export function web(app: Application, players: () => PlayerRow[], reports: () => Report[], ban: (id: number) => void, store: Store) {
+export function web(app: Application, players: () => PlayerRow[], ban: (id: number) => void, store: Store) {
   adminDoor(app, isLocal, openAccounts(), { login: here('./login.html'), password: here('./password.html'), contributor: here('./contributor.html') });
   startHistory(players);
   app.get('/health', (_q, s) => { s.status(ready() ? 200 : 503).json({ ok: ready() }); });
   app.get('/inspector', (_q, s) => s.sendFile(here('./inspector.html')));
-  app.get('/inspector/data', (q, s) => { s.json({ ...report(players()), reports: reports(), local: isLocal(q), most: MAX_PLAYERS, history: history(Number(q.query.after) || 0) }); });
+  app.get('/inspector/data', (q, s) => { s.json({ ...report(players()), local: isLocal(q), most: MAX_PLAYERS, history: history(Number(q.query.after) || 0) }); });
   // deploy/update.sh, from inside the container: the next version is running. Says how many players are still here
   app.post('/handover', (q, s) => { if (isLocal(q) && q.headers['x-inspector'] == '1') s.json({ left: handOver() }); else s.status(404).end(); });
   const kept = new Map<string, { at: number; d: Digest | null }>(); // reading a whole day takes a moment: at most every 20 s
@@ -50,6 +49,9 @@ export function web(app: Application, players: () => PlayerRow[], reports: () =>
     if (done && what != 'keep') log('chat ' + what);
     s.status(done ? 200 : 404).json(done ? {} : { error: 'This is not there any more.' });
   });
+  // who was reported, for what and by whom, and who is on a break: for the owner only
+  app.get('/inspector/respect', (_q, s) => { if (s.locals.owner === true) s.json(respectDesk()); else s.status(403).end(); });
+  app.post('/inspector/respect/forgive/:n', owner, (q, s) => { const done = forgive(Number(q.params.n)); if (done) log('break lifted'); s.status(done ? 200 : 404).json(done ? {} : { error: 'This break is over.' }); });
   app.post('/inspector/remove/:id', owner, (q, s) => { ban(Number(q.params.id)); s.json({}); });
 
   const older = keepAssets(CLIENT);
