@@ -39,9 +39,12 @@ try:
         # things to use are copies of one model: a bike at its stand is three pieces (two wheels that turn, the rest), machines and bins have none of their own
         pieces=g.evaluate("game.USE.filter(u=>u.t!='shop').map(u=>{let n=0;u.g.traverse(m=>{n+=!!m.isMesh});return[u.t,n]})")
         check('bikes, machines and bins are drawn in few pieces',{t for t,n in pieces}=={'bike','soda','hide'} and all(n==(3 if t=='bike' else 0) for t,n in pieces),pieces)
+        # on the highest level the frame is drawn into a picture and smeared onto the screen: one more draw, and the first thing given up. A slow machine may have given it up already
+        had,with_it,without=g.evaluate("(()=>{const had=!game.eased.includes('blur'),v=[20,-62,7,-58.5,0,62];game.shot(...v);const a=game.info().calls;game.ease('blur');game.shot(...v);return[had,a,game.info().calls]})()")
+        check('the smear of what moves is one more draw, and none once given up',with_it-without==(1 if had else 0),(had,with_it,without))
         n=g.evaluate('game.eased.length')
         for k in('shadow','near','nearer','pixels','fewer'):g.evaluate(f"game.ease('{k}')")
-        g.wait_for_timeout(1200);check('every step of lightening works',g.evaluate('game.eased.length')==5 and g.evaluate('game.perf.now.calls')<calls['high'],(n,g.evaluate('game.perf.now.calls')));shot(g,'perf_eased')
+        g.wait_for_timeout(1200);check('every step of lightening works',g.evaluate('game.eased.length')==6 and g.evaluate('game.perf.now.calls')<calls['high'],(n,g.evaluate('game.perf.now.calls')));shot(g,'perf_eased')
         g.wait_for_timeout(1500);d=json.loads(get('inspector/data')[2]);r=next(x for x in d['players'] if x['name']=='Pinghigh')
         check('the inspector knows each phone',r['ping']>=0 and r['perf']['fps']>0 and r['out']>0,r);check('and how long opening took',{l['name'] for l in d['loads']}=={'Pinglite','Pinghigh'} and all(l['load']['world']>0 and l['load']['picture']>0 for l in d['loads']),[(l['name'],l['load']['world'],l['load']['picture']) for l in d['loads']])
         check('and what the server spends time on',{'Whole step','Send to phones','Students and guards'}<={x['name'] for x in d['parts']},[(x['name'],x['mean']) for x in d['parts']])

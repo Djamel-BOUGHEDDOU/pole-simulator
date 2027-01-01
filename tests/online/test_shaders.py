@@ -35,7 +35,7 @@ for(const P of programs){
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  const got=[],px=new Uint8Array(4);
  for(const k of P.cases){
-  for(const[name,v]of Object.entries(k.uniforms)){const at=gl.getUniformLocation(p,name);if(at)gl['uniform'+v.length+'fv'](at,v)}
+  for(const[name,v]of Object.entries(k.uniforms)){const at=gl.getUniformLocation(p,name);if(at)v.length==16?gl.uniformMatrix4fv(at,false,v):gl['uniform'+v.length+'fv'](at,v)}
   gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);got.push([px[0],px[1],px[2]])}
  out.push({got})}
 const e=gl.getExtension('WEBGL_debug_renderer_info');return{out,chip:e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):''}}"""
