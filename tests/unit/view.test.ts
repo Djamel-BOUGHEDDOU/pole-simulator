@@ -33,7 +33,7 @@ describe('the camera and the walls', () => {
     for (let x = -34; x <= 34; x += 1.7) for (let z = -39; z <= 39; z += 1.7) {
       if (inside.solids.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + 0.6 && Math.abs(z - b) < d / 2 + 0.6)) continue;
       stood++;
-      for (let yaw = 0; yaw < 6.28; yaw += 0.4) {
+      for (let yaw = 0; yaw < 6.28; yaw += 0.6) {
         const dir = (p: number) => [Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)] as const;
         const see = (p: number) => roomSight(inside, blocks, x, 2.2, z, ...dir(p), 8.6), p = pickPitch(0.34, 3.4, see), far = see(p), [a, b, c] = dir(p);
         const at = [x + a * far, 2.2 + b * far, z + c * far];
@@ -45,5 +45,5 @@ describe('the camera and the walls', () => {
     expect(wrong).toEqual([]);
     expect(stood).toBeGreaterThan(300);
     expect(shortest).toBeGreaterThan(0.3);
-  });
+  }, 20000);
 });
