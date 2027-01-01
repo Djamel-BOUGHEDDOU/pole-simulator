@@ -47,3 +47,4 @@ export { parseRace } from './protocol/race.ts';
 export * from './protocol/jerya.ts';
 export * from './protocol/chat.ts';
 export * from './protocol/respect.ts';
+export * from './sim/vending.ts';
