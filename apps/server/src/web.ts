@@ -70,6 +70,7 @@ export function web(app: Application, players: () => PlayerRow[], ban: (id: numb
     }
     next();
   });
-  app.use(express.static(CLIENT));
+  // the page, the list of the installed app and its worker are asked again every time: a new version arrives at once
+  app.use(express.static(CLIENT, { setHeaders(s, p) { if (/\.(html|webmanifest|json)$|[\\/]sw\.js$/.test(p)) s.setHeader('Cache-Control', p.endsWith('version.json') ? 'no-store' : 'no-cache'); } }));
   app.use('/assets', express.static(older + '/assets'));
 }

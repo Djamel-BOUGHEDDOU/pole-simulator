@@ -3,6 +3,8 @@
 ## Next
 
 ### Added
+- The game can be installed on the home screen (progressive web app): its own icon, full screen, opens without the bars of the browser. A button on the title, in the settings and in the online menu, and an invitation after four minutes of play, at most three times ever. iPhones get the three steps, browsers inside Instagram and others are told to open Chrome or Safari.
+- A new version always arrives. The page comes from the server every time, kept files change their name with their content, and an app left open asks every five minutes: on the title it updates by itself, in a game a green button waits for a calm moment and keeps the place. Without a connection the last version opens for playing alone.
 - The square between the Library and the Auditorium has one exact edge for the picture, the walls and the server. It no longer hangs over the pavement of the ring road, has a wall everywhere except at its stairs, and is flat up to the edge: near it, people used to sink into the paving.
 - The drum and the dome of the Auditorium stand in the middle of their base. They were 10 m beside it.
 - The inside of ENSIA, by MHND09: entrance, two courts, classrooms, computer lab and amphitheatre, with a floor plan, 58 seats, computers, boards, vending machines, and doors and lights that everybody shares. Protocol 20.
