@@ -3,7 +3,7 @@
     python tests/online/test_arena.py [folder for screenshots]
 GPU=1 uses the real graphics chip, which is faster.
 """
-import os,sys,pathlib,shutil,subprocess,tempfile,time,urllib.request
+import json,os,sys,pathlib,shutil,subprocess,tempfile,time,urllib.error,urllib.request
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[2];OUT=(sys.argv[1:] or [None])[0];PORT=2691;URL=f'http://localhost:{PORT}/';bad=[];DATA=tempfile.mkdtemp(prefix='pole-')
 def check(n,ok,i=''):
@@ -57,6 +57,22 @@ try:
         if not l.evaluate('game.controls.locked'):l.mouse.click(900,300);l.wait_for_timeout(300)
         l.keyboard.press('Enter');check('laptop: Enter opens the menu of the fights, the mouse is free',until(l,"!document.querySelector('#boutmenu').hidden&&!game.controls.locked",3));shot(l,'laptop');l.click('#boutmenu .soft');l.wait_for_timeout(300)
         walk(l,-32,-174,1.5,20);l.keyboard.press('j');l.wait_for_timeout(900);check('laptop: the punch key does nothing out here',l.is_hidden('#duel') and l.evaluate('!game.me.at'),l.evaluate('game.me.at'))
+        # the owner opens fights everywhere, while everybody plays, and closes them again
+        def rule(on,head='1'):
+            q=urllib.request.Request(f'http://localhost:{PORT}/inspector/rules',data=json.dumps({'brawl':on}).encode(),headers={'Content-Type':'application/json',**({'x-inspector':head} if head else {})})
+            try:return urllib.request.urlopen(q,timeout=5).status
+            except urllib.error.HTTPError as e:return e.code
+        check('the switch needs the page of the owner, and a yes or no',rule(True,'')==403 and rule('yes')==400);walk(ali,3,-172,1.2);walk(sara,3,-173.5,1.2);check('before: no buttons outside',gone(ali))
+        check('switched on: the buttons come outside the ring',rule(True)==200 and until(ali,"!document.querySelector('#bp').hidden&&!document.querySelector('#bw').hidden",3));shot(ali,'everywhere')
+        for _ in range(40):
+            x=sara.evaluate('[game.me.x,game.me.z]');d=ali.evaluate("([x,z])=>{game.setYaw(Math.atan2(game.me.x-x,game.me.z-z),.3);return Math.hypot(x-game.me.x,z-game.me.z)}",x);ali.evaluate(f'game.joy(0,{-.5 if d>1.6 else 0})');ali.click('#bw');ali.wait_for_timeout(350)
+            h=sara.evaluate('game.net.hurt')
+            if h and h[1]:break
+        t=time.time();ali.evaluate('game.joy(0,0)');check('knocked out outside the ring',bool(h) and h[1]==1,h)
+        check('the card says who, and both K/D',until(sara,"!document.querySelector('#ko').hidden",2) and 'Ali' in sara.inner_text('#ko') and '2 / 0' in sara.inner_text('#ko') and '0 / 2' in sara.inner_text('#ko'),sara.evaluate("document.querySelector('#ko').textContent"));shot(sara,'ko')
+        check('back after three seconds, without an ambulance',until(sara,'!game.net.hurt||!game.net.hurt[1]',5) and time.time()-t<5 and not sara.evaluate('game.vans.vans.some(v=>v.act)'),time.time()-t);check('and the card is gone',until(sara,"document.querySelector('#ko').hidden",1.5))
+        check('it is kept for the next start',json.loads(pathlib.Path(DATA,'rules.json').read_text())=={'brawl':True})
+        walk(ali,3,-173,1.2);r=rule(False);check('switched off: the buttons go',r==200 and until(ali,"document.querySelector('#bp').hidden",4),(r,at(ali),ali.evaluate('[game.net.brawl,game.net.mayFight,game.mode]')))
         logs=''.join(f.read_text(encoding='utf-8') for f in pathlib.Path(DATA,'logs').glob('*'));check('the log knows fights of the ring','"ring":true' in logs)
         check('no page errors',not errs,errs);[b.close() for b in B]
 finally:

@@ -1,0 +1,4 @@
+#ko{position:fixed;left:50%;top:20%;transform:translateX(-50%);z-index:3;box-sizing:border-box;width:min(320px,calc(100% - 40px));padding:14px 16px;border-radius:18px;background:#14213af2;border:3px solid #d8322a;color:#fff;text-align:center;font:800 15px/1.35 Nunito,sans-serif;box-shadow:0 8px 24px #0008;pointer-events:none}
+#ko[hidden]{display:none}#ko small{display:block;font-size:13px;color:#ffb3ae;text-transform:uppercase;letter-spacing:.05em}#ko b{display:block;margin:2px 0 6px;font:400 28px/1.15 "Lilita One",Impact,sans-serif;color:#ffc53a;overflow-wrap:anywhere}
+#ko p{margin:2px 0;font-variant-numeric:tabular-nums}#ko p+p{color:#b9c6de}#ko i{display:block;margin-top:8px;font:400 20px/1.2 "Lilita One",Impact,sans-serif}#ko i:empty{display:none}
+@media(max-height:560px){#ko{top:8%}}

@@ -39,6 +39,7 @@ import { createJerya, runKey } from './ui/jerya/index.ts';
 import { createChat } from './ui/chat.ts';
 import { createArena } from './render/arena.ts';
 import { createArenaUi } from './ui/arena.ts';
+import { createKnockout } from './ui/knockout.ts';
 import { createBoutUi } from './ui/bout.ts';
 import { enterTakesOffer } from './ui/offer.ts';
 import { createSettings } from './ui/settings.ts';
@@ -929,6 +930,7 @@ const studyUi=createStudyUi({send:m=>net&&net.study(m),up:()=>{if(net&&me.sit)ne
  ideas(){mode='panel';feedback.open(()=>{mode='online'})},
  idle:()=>mode=='online'&&!phone.isOpen&&!raceUi.on&&boutUi.fence<1&&!boutUi.isOpen&&!settings.isOpen,
  link:{can:async()=>{const a=await account.info();return!!a.google&&!a.linked},open:()=>{mode='panel';settings.open(()=>{mode='online'})}}});
+const koUi=createKnockout(toast);
 const arenaUi=createArenaUi({me,toast,go(){meet=MEETINGS.find(m=>m.key=='arena');route=[];routeT=0}});
 const boutUi=createBoutUi({T,scene:sc,me,net:()=>net,idle:()=>mode=='online'&&!phone.isOpen,face(){const v=boutUi.view,a=v.you/v.rows.length*2*Math.PI;yaw=v.mode=='all'?Math.atan2(Math.cos(a),Math.sin(a)):v.rows[v.you].side?Math.PI/2:-Math.PI/2;pit=.3},tone:(f,d)=>beep(f,d,'triangle',.12),win:win3,board:t=>arena.board(t)});
 const raceUi=createRaceUi({T,scene:sc,tex,still:calm,world:FW,me,yaw:()=>yaw,net:()=>net,
@@ -980,7 +982,7 @@ function meeting(dt){indoorMap.frame(dt);if(!net)return;if(!meet||raceUi.on)retu
 $('bigc').onclick=e=>{if(!TEST_JUMP||net||raceUi.on)return;const b=$('bigc').getBoundingClientRect(),n=G[nearest(MX0+(e.clientX-b.left)/b.width*(MX1-MX0),MZ0+(e.clientY-b.top)/b.height*(MZ1-MZ0))];put({x:n[0],z:n[1]});routeT=0;$('bigx').onclick()};
 $('bigx').onclick=()=>{indoorMap.close();mode=net?'online':'play'};
 const set=(e,v)=>{if(e.textContent!==v)e.textContent=v};const ck=$('clock');ck.innerHTML='<b style="font-weight:400"></b><span></span>';
-function hud(){phone.update();jerya.update();chat.update();$('phoneb').hidden=phone.isOpen;if(net){net.hud();boutUi.hud();arenaUi.update((mode=='online'||mode=='map')&&!boutUi.running);return}const t=S.t|0;set(ck.children[0],`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);set(ck.children[1],`${DAYS[S.day%5]}, week ${1+(S.day/5|0)}`);
+function hud(){phone.update();jerya.update();chat.update();$('phoneb').hidden=phone.isOpen;if(net){net.hud();boutUi.hud();arenaUi.update((mode=='online'||mode=='map')&&!boutUi.running,!!(net&&net.brawl));return}const t=S.t|0;set(ck.children[0],`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);set(ck.children[1],`${DAYS[S.day%5]}, week ${1+(S.day/5|0)}`);
  set($('cash').children[0],`${S.cash} DA`);set($('cash').children[1],S.abs?`Absences ${S.abs}/${MAX_ABS}`:'');
  const m=M[S.m],p=goalAt();set($('goal').children[0],E?E.t:m?m.t:'Free roam');set($('goal').children[1],p?`${E?E.d():m.d()} (${Math.round(dist(onMap(HOUSES,me),p))} m)`:S.t>=1080?`Go to ${home().n} to sleep.`:'Class at 09:00 and 14:00. The rest is up to you.');if(eatery.hint)eatery.hint.forEach((t,i)=>set($('goal').children[i],t));
  buttons();drawMap()}
@@ -1054,13 +1056,13 @@ async function online(p){const nm=$('nick').value.trim(),b=$('whogo');b.disabled
   remove:c=>c.van?vans.remove(c):c.dog?dogs.remove(c):drop(c),
   kick(n){const big=MOVES[n].damage>1;startKick(me,MOVES[n].act);comboT=2;beep(big?820:560,big?.4:.2,'sine',.07)},
   hit(by,to,left,n){if(!to)return;const m=n==BY_BAT?BAT:n==BY_DOG?BITE:MOVES[n],big=m.damage>1,out=!left;if(m==BAT&&by){if(!by.move)startKick(by,BAT.act);if(by.move)by.move.t=Math.max(by.move.t,BAT.hit-.06);if(to==me)say(by,pick(GUARDS.hit),1.4)}to.max=HEALTH;to.hp=left;to.hitAt=performance.now();startFlight(to,n,out);for(let i=0;i<(out?3:1);i++)pop(to.x,to.y+2.2,to.z,out?pick(['#ffd23c','#ff5a1f','#ffffff']):undefined);word(pick(out?OUT_WORDS:n==BY_DOG?DOG_WORDS.bite:HIT_WORDS),to.x,to.y+4.4,to.z,out||big);beep(big||out?95:170,.16);if((to==me||by==me)&&!calm)shake=out||big?.28:.12;
-   if(out){beep(1200,1,'sine',.09);setTimeout(()=>beep(60,.3,'sawtooth'),1050);if(by&&n>=0)by.win=2.4;if(by==me)toast(inArena(to)?'Knocked out!':'Knocked out! Help is coming.')}},
+   if(out){beep(1200,1,'sine',.09);setTimeout(()=>beep(60,.3,'sawtooth'),1050);if(by&&n>=0)by.win=2.4}},
   stick(){const x=(K.d?1:0)-(K.a?1:0)+jx,y=(K.s?1:0)-(K.w?1:0)+jy,l=Math.min(1,Math.hypot(x,y));if(raceUi.held)return{a:0,l:0,x:0};if(me.ride&&mode=='online'&&l>.12)return{a:Math.atan2(x,-y),l,x:0};return mode=='online'&&l>.12?{a:Math.atan2(x*Math.cos(yaw)+y*Math.sin(yaw),-x*Math.sin(yaw)+y*Math.cos(yaw)),l,x:x/Math.hypot(x,y)}:{a:0,l:0,x:0}},
   sit(i){sitOn(i)},run:jerya.news,runKey,bought,plates:eatery.plates,meal:eatery.meal,bikes:bikes.set,ride(i){bikes.ride(i);beep(330,.08,'triangle',.08)},
   look(dt,s){comboT-=dt;if(me.ride&&lookT<=0){let d=(me.ry+Math.PI-yaw)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;yaw+=d*Math.min(1,dt*3.6);pit+=(.27-pit)*Math.min(1,dt*2)}if(lookT<=0&&s.l)yaw-=s.x*dt*1.1;lookT-=dt},
   hud(clock,l1,l2){S.t=clock;if(eatery.hint&&!(net&&net.hurt&&net.hurt[1]))[l1,l2]=eatery.hint;const t=clock|0;set(ck.children[0],`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);set(ck.children[1],'');set($('cash').children[0],'Online');set($('cash').children[1],'');set($('goal').children[0],l1);{const f=!(net&&net.hurt)&&goalAt();set($('goal').children[1],f?`Follow the orange line to ${f.name} (${f.distance} m).`:l2)}for(const i of['bl','bx','bs','bg','bt'])$(i).hidden=true;const u=net&&net.hurt,ko=u&&u[1];hp=u?u[0]/HEALTH*100:100;const inn=rooms.shown>=0,a=!ko&&mode=='online'&&netAction(),foot=!ko&&!inn&&!me.ride&&!me.sit&&mode=='online';btn('ba','go',a?a[0]:'',!!a);$('ba').classList.toggle('on',!!a);callIn(a);studyUi.step(clock);btn('bj','jump','Jump',!ko&&!me.sit);const hit=foot&&net&&net.mayFight;btn('bp','kick','Kick',hit);btn('bw','fist','Punch',hit);drawMap()},
   panel(t,txt,b,f){mode='panel';$('panel').hidden=false;$('panel').children[0].textContent=t;$('panel').children[1].textContent=txt;$('opts').innerHTML='';for(const[n,g]of[[b,f]].concat(t=='Online'?[['Change my look',changeLook],...(install.can?[['📲 Install the game',()=>install.open()]]:[]),['Settings',()=>{mode='panel';settings.open(()=>{mode='online'})}],...(touch?[]:[['Keys and mouse',()=>controls.open()]]),['Ideas and bugs',()=>{mode='panel';feedback.open(()=>{mode='online'})}],['Leave',()=>location.reload()]]:[])){const e=document.createElement('button');e.className='go';e.textContent=n;e.onclick=()=>{$('panel').hidden=true;mode='online';g()};$('opts').append(e)}},
-  circle:s=>wolfUi.update(s),race:s=>raceUi.update(s),racing:raceUi.racing,held:()=>raceUi.held||boutUi.held,bout(m){if('call'in m)arenaUi.call(...m.call);else if('board'in m)boutUi.board(m.board);else boutUi.update(m.bout)},fence:()=>boutUi.fence,tables:s=>tableUi.update(s),chat:chat.news,warned:chat.warned,study:studyUi.news,rest:(s,w)=>takeBreak(s,w,()=>location.reload()),voiceChanged(){voiceUi&&voiceUi.show()},
+  circle:s=>wolfUi.update(s),fights:on=>arenaUi.fights(on),out:koUi.news,race:s=>raceUi.update(s),racing:raceUi.racing,held:()=>raceUi.held||boutUi.held,bout(m){if('call'in m)arenaUi.call(...m.call);else if('board'in m)boutUi.board(m.board);else boutUi.update(m.bout)},fence:()=>boutUi.fence,tables:s=>tableUi.update(s),chat:chat.news,warned:chat.warned,study:studyUi.news,rest:(s,w)=>takeBreak(s,w,()=>location.reload()),voiceChanged(){voiceUi&&voiceUi.show()},
   delivered(id,c){handed(MENU.find(i=>i.id==id),c)},
   beep:()=>beep(420,.07,'sine',.08),toast,me});
   begin(null,p,1);raceUi.reset();net=n;nick=nm;voiceUi=createVoiceUi({voice:n.voice,muted:n.muted,near:n.near,report:(id,why)=>n.room.send('z',['report',id,why]),toast});if(!touch)controls.hints(true);for(const c of[...people])if(c!=me&&c!=seller&&!c.staff)drop(c);bodies.clear();for(const d of[...dogs.dogs])dogs.remove(d);packBody.clear();fleet=order=ring8=pack=host=null;cast.clear();mates.clear();for(const g of guards)g.inside=1;tr=0;lock=null;E=null;comboT=-9;const[x,z,ry]=n.spawn;put({x,z});me.ry=ry;yaw=ry-Math.PI;camY=H(x,z);route=[];mode='online'}

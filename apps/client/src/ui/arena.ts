@@ -29,14 +29,16 @@ export function createArenaUi({ me, toast, go }: Setup) {
   return {
     /** Somebody opened a fight, far from here. */
     call(mode: BoutMode, who: string) { show(BOUT_WORDS.call, BOUT_WORDS.callText.replace('{who}', who).replace('{mode}', BOUT_WORDS.modes[mode][0])); },
+    /** The owner switched it while people play. */
+    fights(everywhere: boolean) { toast(everywhere ? ARENA_WORDS.everywhere : ARENA_WORDS.only); },
     /** A few times a second. */
-    update(walking: boolean) {
+    update(walking: boolean, everywhere: boolean) {
       const now = walking && inArena(me);
       if (now == inside) return;
       inside = now;
       badge.hidden = !now;
       if (now) close();
-      if (walking) toast(now ? ARENA_WORDS.enter : ARENA_WORDS.leave);
+      if (walking) toast(now ? ARENA_WORDS.enter : everywhere ? ARENA_WORDS.leaveOpen : ARENA_WORDS.leave);
     },
   };
 }

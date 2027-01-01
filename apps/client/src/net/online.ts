@@ -6,7 +6,7 @@ import { worldData } from '@pole/map';
 import { device } from './device.ts';
 import { accountKey } from './account.ts';
 import { ARENA_WORDS, BOUT_WORDS } from '@pole/content';
-import { keepOut, ropes, type BoutMsg, type BoutNews, inArena, ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
+import { keepOut, ropes, type BoutMsg, type BoutNews, type KoNews, inArena, ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
 import { type StudyMsg, type StudyNews, applyEnsiaDoorSolids, createEnsiaFixtureState, ENSIA_DOOR_MASK, packEnsiaFixtures, readEnsiaFixtures, type EnsiaFixture, type EnsiaFixtureMsg } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
@@ -34,6 +34,10 @@ export interface Hooks {
   bout(m: BoutNews): void;
   /** 1: I fight and the edge holds me. -1: others fight and I stay outside. 0: the ring is free. */
   fence(): number;
+  /** Somebody knocked me out, or I them. */
+  out(m: KoNews): void;
+  /** The owner switched fights everywhere on or off. */
+  fights(everywhere: boolean): void;
   delivered(item: string, rider?: Actor): void;
   /** A kick landed. by, to: null when out of sight. hp: what is left. */
   hit(by: Actor | undefined, to: Actor | undefined, hp: number, move: number): void;
@@ -144,6 +148,8 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('x', (m: ChatNews) => h.chat(m));
     r.onMessage('st', (m: StudyNews) => { if (r == room) h.study(m); });
     r.onMessage('z', (m: RespectNews) => { if (m[0] == 'warn') h.warned(m); else if (r == room) rest(m[1], m[2]); });
+    r.onMessage('o', (m: KoNews) => { if (r == room) h.out(m); });
+    r.onMessage('a', (on: 0 | 1) => { if (r != room) return; welcome.brawl = on || undefined; h.fights(!!on); });
     r.onMessage('k', (id: string) => h.bought(id));
     r.onMessage('q', (l: PlatesMsg) => h.plates(l));
     r.onMessage('b', (l: BikeState[]) => h.bikes(l));
@@ -273,7 +279,7 @@ export async function netPlay(who: Who, h: Hooks) {
     c.x = x; c.z = z; c.ry = mixAngle(p.ry, q.ry, k); c.jh = mix(p.jh, q.jh, k); c.act = p.act; c.sp = t - q.t > 400 ? 0 : q.sp;
   }
 
-  /** Only in the ring, and not while others have an organised fight there. The server checks the same. */
+  /** Everywhere when the owner allows it, otherwise only in the ring, and not while others have an organised fight there. The server checks the same. */
   const mayFight = () => !!welcome.brawl || inArena(cur) && h.fence() >= 0;
   function kick(move: number) {
     if (inRoom(cur.z) || cur.bike >= 0 || bench >= 0 || h.racing(welcome.id)) return; // nobody fights inside, on a bike or on a bench
@@ -364,6 +370,7 @@ export async function netPlay(who: Who, h: Hooks) {
       kick(last);
     },
     get hurt() { return hurt; },
+    get brawl() { return !!welcome?.brawl; },
     get mayFight() { return mayFight(); },
     jump() { if (!hurt?.[1] && bench < 0 && !h.held() && !airborne(w, cur) && !wantJump) { wantJump = true; h.beep(); } },
     hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', h.fence() > 0 ? BOUT_WORDS.out : hurt[2] < -1 ? ARENA_WORDS.rise.replace('{s}', String(-2 - hurt[2])) : hurt[2] < 0 ? 'Waiting for help…' : hurt[2] < 8 ? 'Help is here' : `Help on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },

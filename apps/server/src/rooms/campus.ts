@@ -4,7 +4,7 @@ import { LESSONS } from '@pole/content/lessons';
 import { openStudy } from '../study/store.ts';
 import { createStudyDesk } from '../study/desk.ts';
 import { SEMESTERS, STUDY_PLACES, STUDY_ROOMS, ANIMATOR, COURSES, DISHES, ITEMS, RESIDENCES, SNACKS, mayEnter, vendingItem, WOLF_BOTS } from '@pole/content';
-import { ARENA, createBouts, parseBout, roomAt, roomCentre, keepOut, type BoutNews, ropes, COUNT_OUT, inArena, ON_BREAK, parseRespect, atWaterMachine, ACT, BAT, BITE, CHAT_SPOTS, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, atCounter, createService, MEAL_STATES, type MealMsg, type PlatesMsg, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createRaces, parseRace, createTables, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseTable, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, tableNear, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
+import { ARENA, createBouts, parseBout, roomAt, roomCentre, keepOut, type BoutNews, type KoNews, ropes, COUNT_OUT, inArena, ON_BREAK, parseRespect, atWaterMachine, ACT, BAT, BITE, CHAT_SPOTS, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, atCounter, createService, MEAL_STATES, type MealMsg, type PlatesMsg, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createRaces, parseRace, createTables, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseTable, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, tableNear, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
 import { applyEnsiaDoorSolids, inEnsia, packEnsiaFixtures, parseEnsiaFixture, toggleEnsiaFixture } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
@@ -19,6 +19,7 @@ import { createVoice } from '../systems/voice.ts';
 import { createChat, type ChatDesk } from '../systems/chat.ts';
 import { mask } from '../systems/mask.ts';
 import { createRespect, type RespectDesk } from '../systems/respect.ts';
+import { rules } from '../systems/rules.ts';
 import { DATA } from '../feedback/store.ts';
 import { MAX_PLAYERS, TOO_BUSY } from '../limits.ts';
 import { createCampusRoomWorld, doors, places, restaurants, roads, seats } from '../world.ts';
@@ -45,10 +46,10 @@ const USE_EVERY = TICK_RATE / 2;
 const TEST_CLOCK = Number(process.env.TEST_CLOCK ?? START_CLOCK);
 /** Everybody reads the name above a head. */
 const decent = (name: string) => mask(name) == name ? name : 'Student';
+/** Only for tests of the ambulance: it also comes when a player did it. */
+const TEST_RESCUE = !!process.env.TEST_RESCUE;
 /** Seconds, for the tests: a break of ten minutes is too long for them. */
 const TEST_BREAK = Number(process.env.TEST_BREAK) || 0;
-/** FIGHTS=everywhere: as it was before the arena. */
-const BRAWL = process.env.FIGHTS == 'everywhere';
 /** The classroom of each seat inside a school. */
 const CLASSROOMS = seats.map(c => { const i = roomAt(c.x, c.z), m = roomCentre(i); return Object.keys(STUDY_ROOMS).find(k => { const r = STUDY_ROOMS[k]; return doors[i]?.key == r.door && c.x - m.x > r.x[0] && c.x - m.x < r.x[1] && c.z - m.z > r.z[0] && c.z - m.z < r.z[1]; }) ?? null; });
 const classroom = (bench: number) => CLASSROOMS[bench] ?? null;
@@ -77,6 +78,8 @@ export const chatDesk = (): ChatDesk => [...rooms].map(r => r.chat.desk())[0] ??
 export const respectDesk = (): RespectDesk => [...rooms].map(r => r.respect.desk())[0] ?? { reports: [], breaks: [] };
 export const forgive = (n: number) => [...rooms].map(r => r.respect.forgive(n)).some(Boolean);
 export const judgeChat = (what: 'remove' | 'mute' | 'allow' | 'keep', n: number) => [...rooms].map(r => r.chat[what](n)).some(Boolean);
+/** The owner switched fights everywhere on or off: whoever plays knows at once. */
+export const tellRules = () => { for (const r of rooms) r.broadcast('a', rules().brawl ? 1 : 0); };
 export const banVoice = (id: number) => { for (const r of rooms) r.voice.ban(id); };
 
 export class CampusRoom extends Room {
@@ -217,8 +220,8 @@ export class CampusRoom extends Room {
       const p = this.players.get(client.sessionId);
       if (!p || typeof move != 'number' || p.body.bike >= 0 || p.bench >= 0 || inRoom(p.body.z) || this.seated(client.sessionId) || this.races.busy(client.sessionId)) return;
       const key = client.sessionId, fights = this.bouts.busy(key);
-      if (fights ? this.bouts.held(key) : !BRAWL && (this.bouts.running || !inArena(p.body))) return;
-      kick(p, move, [...this.players].filter(([k, o]) => fights ? this.bouts.against(key, k) : !this.seated(k) && !this.busy(k) && (BRAWL || inArena(o.body))).map(([, o]) => o));
+      if (fights ? this.bouts.held(key) : !rules().brawl && (this.bouts.running || !inArena(p.body))) return;
+      kick(p, move, [...this.players].filter(([k, o]) => fights ? this.bouts.against(key, k) : !this.seated(k) && !this.busy(k) && (rules().brawl || inArena(o.body))).map(([, o]) => o));
     });
     this.onMessage('b', (client: Client) => {
       const p = this.players.get(client.sessionId);
@@ -373,7 +376,7 @@ export class CampusRoom extends Room {
     }
     // coming back is no new start: not safe again, no second meal. The same fighter, so a kick on its way still lands
     if (before) Object.assign(this.players.get(client.sessionId)!, { f: Object.assign(before.f, { move: -1, aim: null }), eat: before.eat, snack: before.snack, used: before.used, rise: before.rise });
-    client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry], ticket, ...(BRAWL && { brawl: 1 as const }), ...(inEnsia(this.campus.doors, body) && { ensia: packEnsiaFixtures(this.campus.fixtures) }) } satisfies Welcome);
+    client.send('w', { id, seed: id * 7919, spawn: [body.x, body.z, ry], ticket, ...(rules().brawl && { brawl: 1 as const }), ...(inEnsia(this.campus.doors, body) && { ensia: packEnsiaFixtures(this.campus.fixtures) }) } satisfies Welcome);
     this.chat.enter(client.sessionId, { id, name: this.players.get(client.sessionId)!.look.name!, address: j.address, ticket, from: j.from, who: seat?.who, send: m => this.players.get(client.sessionId)?.client.send('x', m) });
     this.respect.enter(client.sessionId, { id, name: me.look.name!, device: j.dev ?? ticket, address: j.address, before: seat?.strikes, send: m => this.players.get(client.sessionId)?.client.send('z', m) });
     if (seat) {
@@ -488,7 +491,17 @@ export class CampusRoom extends Room {
     const move = p.f.move, r = strike(this.campus.world, p), v = r && [...this.players].find(([, o]) => o.f == r.hit.f);
     if (!r || !v) return;
     this.struck(v[1], p.look.id, move, r.out, this.bouts.busy(v[0]));
+    if (r.out) this.tellOut(p, v[1]);
     if (r.out) this.bouts.out(v[0], [...this.players].find(([, o]) => o == p)?.[0]);
+  }
+
+  /** Both learn who did it, and what the two of them did so far. */
+  private tellOut(by: Player, out: Player) {
+    try {
+      const d = this.scores.knocked(by.who, out.who), s = Math.ceil(out.rise);
+      out.client.send('o', { won: false, name: by.look.name!, them: d.by, me: d.out, s } satisfies KoNews);
+      by.client.send('o', { won: true, name: out.look.name!, them: d.out, me: d.by, s } satisfies KoNews);
+    } catch (e) { this.onUncaughtException(e as Error, 'knock-outs'); }
   }
 
   /** The residence of the other girls or boys this player is in, 0 for none. */
@@ -519,9 +532,9 @@ export class CampusRoom extends Room {
     for (const o of this.players.values()) if (Math.hypot(o.body.x - v.body.x, o.body.z - v.body.z) < SEE) o.client.send('f', [by, v.look.id, v.f.hp, move] satisfies HitNews);
     if (!out) return;
     v.body.sp = v.body.jh = v.body.vy = 0; // lies on the ground, also when hit on a wall or in a jump
-    const ring = move >= 0 && !BRAWL;
+    const ring = move >= 0 && !TEST_RESCUE; // by a player: up again after a short count. The ambulance is for the work of guards and dogs
     if (bout) v.rise = 0; else if (ring) v.rise = COUNT_OUT; else this.rescue.call(v.body); // in a fight they wait for the next round
-    log('out', { id: v.look.id, ...((ring || bout) && { ring: true }), by: move == BY_BAT ? 'guard' : move == BY_DOG ? 'dog' : by });
+    log('out', { id: v.look.id, ...((bout || inArena(v.body)) && { ring: true }), by: move == BY_BAT ? 'guard' : move == BY_DOG ? 'dog' : by });
   }
 
   /** In a race or in an organised fight: nothing else at the same time. */
