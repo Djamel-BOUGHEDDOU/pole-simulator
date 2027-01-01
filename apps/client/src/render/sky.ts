@@ -83,16 +83,34 @@ export function sunState(up: number) {
 const NEAR = 0.02;
 const along = (x: number) => Math.abs(x) <= NEAR ? 1 - x / 2 + x * x / 6 : (1 - Math.exp(-x)) / x;
 
+/** The dome of the sky has this many rows of corners from top to bottom: one every 2.8 degrees. */
+export const ROWS = 64;
+
+/** The part of the sky's light that changes slowly across the sky: it is worked out at the corners of the dome only and stretched
+ *  between them, which saves a dozen exponentials for every pixel of sky. Both directions are of length 1, y is up.
+ *  through: sunlight scattered once towards the eye, before it is known how much goes that way. rest: the blue fill and the night. */
+export function skyParts(d: Vec3, s: Vec3, sun = sunState(s[1])): { through: Vec3; rest: Vec3 } {
+  const m = mass(Math.max(d[1], 0) + HORIZON), c = d[0] * s[0] + d[1] * s[1] + d[2] * s[2], up = Math.sqrt(Math.max(d[1], 0)), warm = sun.low * (0.5 + 0.5 * c);
+  return {
+    through: THROUGH.map((t, i) => m * sun.left[i] * along(t * (m - sun.mass)) * sun.strength[i] * Math.exp(-OZONE[i] * m)) as Vec3,
+    rest: THROUGH.map((t, i) => {
+      const seen = Math.exp(-t * m);
+      return sun.fill * BLUE[i] * (1 - seen) * (1 + (Math.sqrt(seen) - 1) * warm) + (NIGHT_LOW[i] + (NIGHT_TOP[i] - NIGHT_LOW[i]) * up) * sun.night;
+    }) as Vec3,
+  };
+}
+
+/** The part that is worked out for every pixel: air scatters a little more along the light than across it, and haze far more towards
+ *  the sun, within a few degrees. c: the cosine of the angle between the view and the sun. */
+export function towards(through: Vec3, rest: Vec3, c: number): Vec3 {
+  const air = 0.75 * (1 + c * c), haze = HAZE * (1 - FORWARD * FORWARD) / Math.pow(1 + FORWARD * FORWARD - 2 * FORWARD * c, 1.5);
+  return through.map((v, i) => (AIR[i] * air + haze) * v + rest[i]) as Vec3;
+}
+
 /** The light that comes from this direction of the sky, before the eye. Both are of length 1, y is up. */
 export function skyLight(d: Vec3, s: Vec3, sun = sunState(s[1])): Vec3 {
-  const m = mass(Math.max(d[1], 0) + HORIZON);
-  const c = d[0] * s[0] + d[1] * s[1] + d[2] * s[2], up = Math.sqrt(Math.max(d[1], 0));
-  const warm = sun.low * (0.5 + 0.5 * c), air = 0.75 * (1 + c * c), haze = HAZE * (1 - FORWARD * FORWARD) / Math.pow(1 + FORWARD * FORWARD - 2 * FORWARD * c, 1.5);
-  return THROUGH.map((t, i) => {
-    const seen = Math.exp(-t * m);
-    const once = (AIR[i] * air + haze) * m * sun.left[i] * along(t * (m - sun.mass)) * sun.strength[i] * Math.exp(-OZONE[i] * m);
-    return once + sun.fill * BLUE[i] * (1 - seen) * (1 + (Math.sqrt(seen) - 1) * warm) + (NIGHT_LOW[i] + (NIGHT_TOP[i] - NIGHT_LOW[i]) * up) * sun.night;
-  }) as Vec3;
+  const { through, rest } = skyParts(d, s, sun);
+  return towards(through, rest, d[0] * s[0] + d[1] * s[1] + d[2] * s[2]);
 }
 
 /** The same as it is shown, between 0 and 1. */
@@ -107,25 +125,28 @@ export function cloudLight(up: number): Vec3 {
 }
 
 const v3 = (v: number[]) => `vec3(${v.map(dec)})`;
-/** skyLight for a shader: vec3 air(vec3 d). The uniforms are the fields of sunState. */
+/** skyParts for a vertex shader: void air(vec3 d, out vec3 through, out vec3 rest). The uniforms are the fields of sunState. */
 export const AIR_GLSL = `uniform vec3 sun,left,strength;uniform vec4 state;
 float mass(float u){return 1.0/(u+0.025*exp(-11.0*u));}
-vec3 air(vec3 d){
+void air(vec3 d,out vec3 through,out vec3 rest){
 float m=mass(max(d.y,0.0)+${dec(HORIZON)}),c=dot(d,sun);
 vec3 t=${v3(AIR)}+${dec(HAZE)},seen=exp(-t*m),x=t*(m-state.x),near=step(abs(x),vec3(${dec(NEAR)}));
-vec3 along=mix((1.0-exp(-x-near))/(x+near),1.0-x*0.5+x*x/6.0,near);
-vec3 once=(${v3(AIR)}*(0.75*(1.0+c*c))+${dec(HAZE * (1 - FORWARD * FORWARD))}/pow(${dec(1 + FORWARD * FORWARD)}-${dec(2 * FORWARD)}*c,1.5))*m*left*along*strength*exp(-${v3(OZONE)}*m);
-return once+state.y*${v3(BLUE)}*(1.0-seen)*mix(vec3(1.0),sqrt(seen),state.w*(0.5+0.5*c))+mix(${v3(NIGHT_LOW)},${v3(NIGHT_TOP)},sqrt(max(d.y,0.0)))*state.z;}`;
+through=m*left*mix((1.0-exp(-x-near))/(x+near),1.0-x*0.5+x*x/6.0,near)*strength*exp(-${v3(OZONE)}*m);
+rest=state.y*${v3(BLUE)}*(1.0-seen)*mix(vec3(1.0),sqrt(seen),state.w*(0.5+0.5*c))+mix(${v3(NIGHT_LOW)},${v3(NIGHT_TOP)},sqrt(max(d.y,0.0)))*state.z;}`;
+/** towards for a fragment shader. */
+export const TOWARDS_GLSL = `vec3 towards(vec3 through,vec3 rest,float c){return (${v3(AIR)}*(0.75*(1.0+c*c))+${dec(HAZE * (1 - FORWARD * FORWARD))}/pow(${dec(1 + FORWARD * FORWARD)}-${dec(2 * FORWARD)}*c,1.5))*through+rest;}`;
 
 /** The picture of the sky that shiny surfaces reflect holds the light itself, not the colour shown: up to this many times white, in 8 bits. */
 export const PROBE_RANGE = 4;
 /** For a vec3 named q, looking along d: the ground below the horizon, then the light folded. Three.js unfolds it by squaring (GammaEncoding). */
 export const PROBE_GLSL = `q*=mix(vec3(1.0),vec3(0.3,0.26,0.2),smoothstep(0.0,-0.06,d.y));q=sqrt(min(q,${dec(PROBE_RANGE)})/${dec(PROBE_RANGE)});`;
 
-const VERTEX = 'varying vec3 v;void main(){v=normalize(position);gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}';
-const FRAGMENT = `varying vec3 v;uniform vec3 disc,cloud;uniform float t;uniform sampler2D cl;
+const VERTEX = `varying vec3 v,through,rest;
 ${AIR_GLSL}
-void main(){vec3 d=normalize(v),q=air(d);float s=max(dot(d,sun),0.);
+void main(){v=normalize(position);air(v,through,rest);gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`;
+const FRAGMENT = `varying vec3 v,through,rest;uniform vec3 sun,disc,cloud;uniform vec4 state;uniform float t;uniform sampler2D cl;
+${TOWARDS_GLSL}
+void main(){vec3 d=normalize(v);float c=dot(d,sun),s=max(c,0.);vec3 q=towards(through,rest,c);
 // the sun, and its glare
 q+=disc*(smoothstep(.99972,.99988,s)*40.+pow(s,900.)*2.)*smoothstep(-.03,0.,d.y);
 // stars: one in some of the little cubes the sky is cut into
@@ -146,7 +167,7 @@ export function createSky(T: any, clouds: any) {
   const vec = () => ({ value: new T.Vector3() });
   const u = { sun: vec(), left: vec(), strength: vec(), state: { value: new T.Vector4() }, disc: vec(), cloud: vec(), t: { value: 0 }, cl: { value: clouds } };
   const drawn = { side: T.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: VERTEX, fragmentShader: FRAGMENT };
-  const mesh = new T.Mesh(new T.SphereGeometry(1100, 32, 20), new T.ShaderMaterial(drawn)), probe = new T.Mesh(mesh.geometry, new T.ShaderMaterial({ ...drawn, defines: { PROBE: 1 } }));
+  const mesh = new T.Mesh(new T.SphereGeometry(1100, 32, ROWS), new T.ShaderMaterial(drawn)), probe = new T.Mesh(mesh.geometry, new T.ShaderMaterial({ ...drawn, defines: { PROBE: 1 } }));
   mesh.renderOrder = 5; mesh.frustumCulled = probe.frustumCulled = false;
   return {
     mesh,

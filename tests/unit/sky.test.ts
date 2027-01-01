@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { AIR_GLSL, RISE, SET, cloudLight, skyColour, skyLight, sunDirection, sunHeight } from '../../apps/client/src/render/sky.ts';
+import { AIR_GLSL, RISE, ROWS, SET, TOWARDS_GLSL, cloudLight, skyColour, skyLight, skyParts, sunDirection, sunHeight, towards } from '../../apps/client/src/render/sky.ts';
+import { aces } from '../../apps/client/src/render/tone.ts';
 
 type Vec3 = [number, number, number];
 const NOON = (RISE + SET) / 2, UP: Vec3 = [0, 1, 0];
@@ -97,6 +98,28 @@ test('no ring where the view crosses as much air as the sunlight did', () => {
   }
 });
 
+test('the two parts of the sky put together are the sky', () => {
+  const s = sunDirection(SET - 30, -1, 1), d: [number, number, number] = [0.48, 0.6, 0.64], { through, rest } = skyParts(d, s);
+  expect(towards(through, rest, d[0] * s[0] + d[1] * s[1] + d[2] * s[2])).toEqual(skyLight(d, s));
+  expect(towards(through, rest, 1)[0]).toBeGreaterThan(towards(through, rest, 0)[0] * 2); // towards the sun the haze is far brighter
+});
+
+test('the sky stretched between the corners of the dome is the sky worked out at every pixel', () => {
+  // the slow part is known at the corners, one row apart. Half-way between two rows the stretched sky is furthest from the real one
+  const row = Math.PI / ROWS, half = (a: number[], b: number[]) => a.map((v, i) => (v + b[i]) / 2) as [number, number, number];
+  let worst = 0;
+  for (const minute of [RISE + 10, 500, NOON, 1000, SET - 30, SET + 5, 1320]) {
+    const s = sunDirection(minute, -1, 1);
+    for (const turn of [0, 0.7, 1.6, 2.4, 3.1, 4.5, 5.5]) for (let k = 0; k < ROWS / 2; k++) {
+      const at = (a: number): [number, number, number] => [Math.sin(turn) * Math.cos(a), Math.sin(a), Math.cos(turn) * Math.cos(a)];
+      const low = skyParts(at(k * row), s), high = skyParts(at((k + 1) * row), s), mid = at((k + 0.5) * row);
+      const stretched = aces(towards(half(low.through, high.through), half(low.rest, high.rest), mid[0] * s[0] + mid[1] * s[1] + mid[2] * s[2])).map(Math.sqrt), real = skyColour(mid, s);
+      worst = Math.max(worst, ...real.map((v, i) => Math.abs(v - stretched[i])));
+    }
+  }
+  expect(worst * 255).toBeLessThan(1.5);
+});
+
 test('clouds take the colour of the light that reaches them', () => {
   const noon = cloudLight(sunHeight(NOON)), dusk = cloudLight(sunHeight(SET - 4)), night = cloudLight(sunHeight(1320));
   expect(Math.max(...noon) / Math.min(...noon)).toBeLessThan(1.25); // white
@@ -108,6 +131,8 @@ test('clouds take the colour of the light that reaches them', () => {
 test('the shader is written from the same numbers as the function', () => {
   for (const n of [0.0464, 0.108, 0.2648, 0.0098, 0.0282, 0.0013]) expect(AIR_GLSL).toContain(String(n));
   expect(AIR_GLSL).not.toMatch(/[^.\d]\d+[,)*]/); // no whole numbers: a phone refuses them where it expects a decimal
-  expect(AIR_GLSL).toContain('vec3 air(vec3 d)');
+  expect(AIR_GLSL).toContain('void air(vec3 d,out vec3 through,out vec3 rest)');
+  for (const text of [AIR_GLSL, TOWARDS_GLSL]) expect(text).not.toMatch(/[^.\d]\d+[,)*]/);
+  for (const n of [0.0464, 0.108, 0.2648]) expect(TOWARDS_GLSL).toContain(String(n));
   expect(AIR_GLSL).not.toContain('/(m-'); // nothing is divided by a difference of two amounts of air
 });
