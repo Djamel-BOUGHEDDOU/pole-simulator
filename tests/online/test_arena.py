@@ -34,14 +34,13 @@ try:
             g.evaluate('game.joy(0,0)');return False
         ali=join('Ali','high' if OUT else 'low');sara=join('Sara');until(ali,'game.net.info.others.length')
         ali.wait_for_timeout(5300) # nobody can be hit just after joining
-        ali.click('#bw');check('near the ring: step into it','ring' in ali.inner_text('#toast'),ali.inner_text('#toast'));check('the other one is not hit',not sara.evaluate('game.net.hurt'))
+        gone=lambda g:g.is_hidden('#bp') and g.is_hidden('#bw');check('outside the ring: no punch, no kick, still jump',gone(ali) and ali.is_visible('#bj'));check('the other one is not hit',not sara.evaluate('game.net.hurt'))
         ali.evaluate("for(let m=0;m<9;m++)game.net.room.send('f',m)");ali.wait_for_timeout(900);check('a changed game hits nobody outside either',not sara.evaluate('game.net.hurt'))
-        # far away: the invitation
-        check('away from the arena',walk(ali,3,-172,1.2) and walk(ali,-32,-174,1.5,20),at(ali));ali.click('#bp');ok=until(ali,"!document.querySelector('#duel').hidden",2);check('far away: the invitation',ok and 'show us your skills' in ali.inner_text('#duel'));shot(ali,'invite')
-        ali.click('#duel button');ali.wait_for_timeout(1300);check('the way is drawn','arena' in ali.inner_text('#goal').lower() and ali.is_hidden('#duel'),ali.inner_text('#goal'));shot(ali,'way')
+        # far away: peace
+        check('away from the arena',walk(ali,3,-172,1.2) and walk(ali,-32,-174,1.5,20),at(ali));check('far away: no buttons, no invitation',gone(ali) and ali.is_hidden('#duel'));shot(ali,'outside')
         # in
         walk(ali,3,-172,1.5,20);check('in through the gate',walk(ali,3,-160,1));check('the sign: in the ring',until(ali,"!document.querySelector('#ring').hidden",2));walk(sara,3,-163)
-        check('both are in',until(sara,"!document.querySelector('#ring').hidden",2),at(sara));shot(ali,'ring')
+        check('in the ring: punch and kick',until(ali,"!document.querySelector('#bp').hidden&&!document.querySelector('#bw').hidden",2));check('both are in',until(sara,"!document.querySelector('#ring').hidden",2),at(sara));shot(ali,'ring')
         omar=join('Omar');omar.wait_for_timeout(5300)
         for i in range(16):
             ali.evaluate("([x,z])=>{const d=Math.hypot(x-game.me.x,z-game.me.z);if(d>2.4){game.setYaw(Math.atan2(game.me.x-x,game.me.z-z),.3);game.joy(0,-.5)}else game.joy(0,0)}",at(sara));ali.click('#bw');ali.wait_for_timeout(850)
@@ -57,7 +56,7 @@ try:
         l=B[0].new_context(viewport={'width':1366,'height':768}).new_page();l.set_default_timeout(20000);l.on('pageerror',lambda e:errs.append(str(e)[:300]));l.route('**/fonts.*/**',lambda r:r.abort());l.goto(URL+'?q=low');l.wait_for_selector('#play:not([disabled])');l.click('#online');l.click('[data-v=ai]');l.fill('#nick','Lap');l.click('#whogo');l.wait_for_function('game.voiceUi');l.wait_for_timeout(500)
         if not l.evaluate('game.controls.locked'):l.mouse.click(900,300);l.wait_for_timeout(300)
         l.keyboard.press('Enter');check('laptop: Enter opens the menu of the fights, the mouse is free',until(l,"!document.querySelector('#boutmenu').hidden&&!game.controls.locked",3));shot(l,'laptop');l.click('#boutmenu .soft');l.wait_for_timeout(300)
-        walk(l,-32,-174,1.5,20);l.keyboard.press('j');check('laptop: the invitation',until(l,"!document.querySelector('#duel').hidden",3));l.keyboard.press('Enter');l.wait_for_timeout(1300);check('laptop: Enter shows the way',l.is_hidden('#duel') and 'arena' in l.inner_text('#goal').lower(),l.inner_text('#goal'))
+        walk(l,-32,-174,1.5,20);l.keyboard.press('j');l.wait_for_timeout(900);check('laptop: the punch key does nothing out here',l.is_hidden('#duel') and l.evaluate('!game.me.at'),l.evaluate('game.me.at'))
         logs=''.join(f.read_text(encoding='utf-8') for f in pathlib.Path(DATA,'logs').glob('*'));check('the log knows fights of the ring','"ring":true' in logs)
         check('no page errors',not errs,errs);[b.close() for b in B]
 finally:

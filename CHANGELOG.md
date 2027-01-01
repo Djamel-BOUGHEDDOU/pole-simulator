@@ -3,6 +3,8 @@
 ## Next
 
 ### Added
+- The inside of ENSIA, by MHND09: entrance, two courts, classrooms, computer lab and amphitheatre, with a floor plan, 58 seats, computers, boards, vending machines, and doors and lights that everybody shares. Protocol 20.
+- The camera never goes through a wall. In a room it stops in front of walls, closed doors, balconies and the wall above a door, comes closer when one is behind you, and looks from above in a corner.
 - Nurses on bicycles. When both ambulances are busy, one nurse rides to each person who still lies on the ground, gets off, treats them alone and rides on. Up to 8 at once.
 - Respect. Bad words in the chat are covered from a list of about 9,000 spellings in Darija (Latin and Arabic letters), Arabic, French, English, Tamazight and a dozen more languages, also when they are disguised. The writer gets a kind warning; the third one in a visit is a break of ten minutes from the online game, and playing alone stays possible. Phones and server need the same version: protocol 17.
 - Report somebody with a reason, for what they said in the voice chat in the last five minutes or for a message. Three people on at least two connections, and that player has the same break. Nobody is told who reported. The owner sees reports and breaks in the inspector and can end a break. A new reason is one line in `packages/content/src/respect.ts`.
@@ -26,7 +28,7 @@
 - On a computer, Enter presses the button that the game offers: the way to the arena, a fight, a race, Loup-Garou. The mouse turns the camera and could not reach them.
 - Settings, from the title, online and alone: graphics (automatic or one of four levels), sounds, FPS. Online the game restarts in the same place.
 - Link a Google account to keep the story and the arena scores on any phone, with a place ready for the simulation mode. Only a fingerprint of the number Google gives is kept: no email, name or picture. Signing out and deleting everything are in the settings. It stays hidden until the server has a `GOOGLE_CLIENT_ID`.
-- The arena, in a clearing in the north next to the wide road: a ring, three stands, flags, lamps at night and a gate. Online, players can hit each other only inside the ring; the server decides. Outside, the punch and kick buttons invite to the arena and show the way. Whoever is knocked out there counts to five and stands up, without an ambulance. The arena is invented, it does not exist on the real campus. Four trees made room. Protocol 18. `FIGHTS=everywhere` on the server brings the old rule back.
+- The arena, in a clearing in the north next to the wide road: a ring, three stands, flags, lamps at night and a gate. Online, players can hit each other only inside the ring; the server decides. The punch and kick buttons appear only in the ring. Whoever is knocked out there counts to five and stands up, without an ambulance. The arena is invented, it does not exist on the real campus. Four trees made room. Protocol 18. `FIGHTS=everywhere` on the server brings the old rule back.
 
 ### Fixed
 - Ordinary words were covered: "Niger", "pique-nique", the French "as".

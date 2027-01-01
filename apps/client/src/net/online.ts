@@ -6,7 +6,7 @@ import { worldData } from '@pole/map';
 import { device } from './device.ts';
 import { accountKey } from './account.ts';
 import { ARENA_WORDS, BOUT_WORDS } from '@pole/content';
-import { ARENA, BOUT, keepOut, ropes, type BoutMsg, type BoutNews, inArena, ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
+import { keepOut, ropes, type BoutMsg, type BoutNews, inArena, ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
 import { applyEnsiaDoorSolids, createEnsiaFixtureState, ENSIA_DOOR_MASK, packEnsiaFixtures, readEnsiaFixtures, type EnsiaFixture, type EnsiaFixtureMsg } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
@@ -37,8 +37,6 @@ export interface Hooks {
   delivered(item: string, rider?: Actor): void;
   /** A kick landed. by, to: null when out of sight. hp: what is left. */
   hit(by: Actor | undefined, to: Actor | undefined, hp: number, move: number): void;
-  /** A kick or a punch outside the ring. */
-  invite(): void;
   /** Your own stunt, at once, without waiting for the server. */
   kick(move: number): void;
   voiceChanged(): void;
@@ -271,14 +269,13 @@ export async function netPlay(who: Who, h: Hooks) {
     c.x = x; c.z = z; c.ry = mixAngle(p.ry, q.ry, k); c.jh = mix(p.jh, q.jh, k); c.act = p.act; c.sp = t - q.t > 400 ? 0 : q.sp;
   }
 
-  const inRing = () => Math.hypot(cur.x - ARENA.x, cur.z - ARENA.z) < BOUT.near;
+  /** Only in the ring, and not while others have an organised fight there. The server checks the same. */
+  const mayFight = () => !!welcome.brawl || inArena(cur) && h.fence() >= 0;
   function kick(move: number) {
     if (inRoom(cur.z) || cur.bike >= 0 || bench >= 0 || h.racing(welcome.id)) return; // nobody fights inside, on a bike or on a bench
     const t = performance.now();
     if (down || gone || hurt?.[1] || t < cool) return;
-    if (h.fence() < 0 && !welcome.brawl && inRing()) { cool = t + 400; return h.toast(BOUT_WORDS.watch); }
-    if (h.fence() > 0 && h.held()) return;
-    if (!welcome.brawl && !inArena(cur)) { cool = t + 400; return h.invite(); }
+    if (!mayFight() || h.fence() > 0 && h.held()) return;
     cool = t + MOVES[move].every * 1000;
     leap = t + MOVES[move].hit * 1000;
     h.kick(move);
@@ -362,6 +359,7 @@ export async function netPlay(who: Who, h: Hooks) {
       kick(last);
     },
     get hurt() { return hurt; },
+    get mayFight() { return mayFight(); },
     jump() { if (!hurt?.[1] && bench < 0 && !h.held() && !airborne(w, cur) && !wantJump) { wantJump = true; h.beep(); } },
     hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', h.fence() > 0 ? BOUT_WORDS.out : hurt[2] < -1 ? ARENA_WORDS.rise.replace('{s}', String(-2 - hurt[2])) : hurt[2] < 0 ? 'Waiting for help…' : hurt[2] < 8 ? 'Help is here' : `Help on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     /** Opens the page again and walks on from here, with new settings. */

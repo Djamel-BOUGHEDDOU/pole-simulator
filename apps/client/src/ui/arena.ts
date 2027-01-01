@@ -1,11 +1,11 @@
 import { ARENA_WORDS, BOUT_WORDS } from '@pole/content';
-import { ARENA, inArena, type BoutMode } from '@pole/shared';
+import { inArena, type BoutMode } from '@pole/shared';
 import './arena.css';
 
 interface Setup { me: { x: number; z: number }; toast(t: string): void; /** Draws the way to the gate. */ go(): void }
-const STAYS = 7000, NEAR = 26;
+const STAYS = 7000;
 
-/** The invitation that the punch button shows outside the ring, and the sign that says you are in it. */
+/** The card that calls everybody to an organised fight, and the sign that says you are in it. */
 export function createArenaUi({ me, toast, go }: Setup) {
   const card = document.createElement('div'), badge = document.createElement('div');
   let hide = 0, inside = false;
@@ -27,11 +27,6 @@ export function createArenaUi({ me, toast, go }: Setup) {
   document.body.append(card);
   document.getElementById('hud')!.append(badge);
   return {
-    /** Somebody wants to fight outside the ring. */
-    invite() {
-      if (Math.hypot(me.x - ARENA.x, me.z - ARENA.z) < NEAR) return toast(ARENA_WORDS.close);
-      show(ARENA_WORDS.invite, ARENA_WORDS.invitedText);
-    },
     /** Somebody opened a fight, far from here. */
     call(mode: BoutMode, who: string) { show(BOUT_WORDS.call, BOUT_WORDS.callText.replace('{who}', who).replace('{mode}', BOUT_WORDS.modes[mode][0])); },
     /** A few times a second. */

@@ -1,17 +1,20 @@
 import { drawEnsiaFixtures } from './ensia-fixtures.js';
 import { invitation, kindOf } from '@pole/content';
 import { release } from './zones.ts';
+import { stopsCamera, type Block } from './view.ts';
 import { EMPTY, insideOf, roomCentre, type Door } from '@pole/shared';
 
 /** The drawing tools of the game. any: Three.js r128 has no types. */
 interface Tools { T: any; scene: any; part: any; merge: any; box: any; tex: any; doors: Door[]; insides: Record<string, () => Promise<any>>; colour(key: string): string }
 
+const NONE: readonly Block[] = [];
+
 /** The inside of a building that nobody has built yet: plain on purpose, with a banner that says so. Only the room you are in exists.
- *  Its walls are seen from inside only, so the camera may stand behind them. */
+ *  Its walls are seen from inside only: the camera stays in front of them, see view.ts. */
 export function createRooms(k: Tools) {
   const { T } = k;
   const nearby: { x: number; z: number }[] = [];
-  let now: any = null, shown = -1;
+  let now: any = null, shown = -1, blocks = NONE;
   type G = CanvasRenderingContext2D;
 
   const text = (g: G, s: string, x: number, y: number, size: number, colour: string, most: number) => { g.fillStyle = colour; g.font = `900 ${size}px Nunito,"Noto Sans Arabic",Tahoma,Arial`; g.fillText(s, x, y, most); };
@@ -87,9 +90,13 @@ export function createRooms(k: Tools) {
     // what the builders of this place made, see places/README.md
     else void own().then(draw => {
       if (now !== g) return;
+      const own: Block[] = [];
+      blocks = own;
       draw({
         ...k, drawEnsiaFixtures, group: g, room: d.room, name: d.name, colour: c, flat, text,
         replaceShell: () => release(base),
+        /** Tells the camera about something drawn without a solid, for example the wall above a door. Small things are left out. */
+        stop: (...b: Block) => { if (stopsCamera(b)) own.push(b); },
       });
     }).catch(e => console.error('The inside of', d.name, e));
     return g;
@@ -100,7 +107,7 @@ export function createRooms(k: Tools) {
     show(i: number) {
       if (i == shown) return;
       shown = i;
-      if (now) { release(now); now = null; }
+      if (now) { release(now); now = null; blocks = NONE; }
       if (i >= 0 && k.doors[i]) now = build(i);
     },
     frame(dt: number, minute: number, player: { x: number; z: number }, state: unknown, people?: { x: number; z: number; kind: string }[]) {
@@ -117,5 +124,7 @@ export function createRooms(k: Tools) {
       now.userData.frame(dt, minute, player.x - x, player.z - z, state, nearby);
     },
     get shown() { return shown; },
+    /** What the camera stops at besides the solids of the room, see stop. */
+    get blocks(): readonly Block[] { return blocks; },
   };
 }

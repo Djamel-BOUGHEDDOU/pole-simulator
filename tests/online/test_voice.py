@@ -14,7 +14,7 @@ def shot(g,n):
 def until(g,js,s=12):
     try:g.wait_for_function(js,timeout=s*1000);return True
     except Exception:return False
-srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'PORT':str(PORT),'SECURE_PORT':str(DOOR),'ICE_SERVERS':'[]','TEST_SPAWN':'-20,-28'},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
+srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'PORT':str(PORT),'SECURE_PORT':str(DOOR),'ICE_SERVERS':'[]','FIGHTS':'everywhere','TEST_SPAWN':'-20,-28'},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
 try:
     for _ in range(60):
         try:urllib.request.urlopen(f'https://localhost:{DOOR}/',timeout=1,context=ssl._create_unverified_context());break
