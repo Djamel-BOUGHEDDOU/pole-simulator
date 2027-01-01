@@ -1,3 +1,4 @@
+import { drawEnsiaFixtures } from './ensia-fixtures.js';
 import { invitation, kindOf } from '@pole/content';
 import { release } from './zones.ts';
 import { EMPTY, insideOf, roomCentre, type Door } from '@pole/shared';
@@ -9,6 +10,7 @@ interface Tools { T: any; scene: any; part: any; merge: any; box: any; tex: any;
  *  Its walls are seen from inside only, so the camera may stand behind them. */
 export function createRooms(k: Tools) {
   const { T } = k;
+  const nearby: { x: number; z: number }[] = [];
   let now: any = null, shown = -1;
   type G = CanvasRenderingContext2D;
 
@@ -77,11 +79,19 @@ export function createRooms(k: Tools) {
   function build(i: number) {
     const d = k.doors[i], c = k.colour(d.key), g = new T.Group(), m = roomCentre(i), own = k.insides[d.key];
     g.position.set(m.x, 0, m.z);
-    shell(g, d, c);
+    const base = new T.Group();
+    shell(base, d, c);
+    g.add(base);
     k.scene.add(g);
     if (!d.room || !own) waiting(g, d, c);
     // what the builders of this place made, see places/README.md
-    else void own().then(draw => { if (now == g) draw({ ...k, group: g, room: d.room, name: d.name, colour: c, flat, text }); }).catch(e => console.error('The inside of', d.name, e));
+    else void own().then(draw => {
+      if (now !== g) return;
+      draw({
+        ...k, drawEnsiaFixtures, group: g, room: d.room, name: d.name, colour: c, flat, text,
+        replaceShell: () => release(base),
+      });
+    }).catch(e => console.error('The inside of', d.name, e));
     return g;
   }
 
@@ -92,6 +102,19 @@ export function createRooms(k: Tools) {
       shown = i;
       if (now) { release(now); now = null; }
       if (i >= 0 && k.doors[i]) now = build(i);
+    },
+    frame(dt: number, minute: number, player: { x: number; z: number }, state: unknown, people?: { x: number; z: number; kind: string }[]) {
+      if (!now?.userData.frame) return;
+      const { x, z } = now.position;
+      let count = 0;
+      if (people) for (const other of people) {
+        if (other.kind !== 'player' || other === player) continue;
+        const at = nearby[count++] ??= { x: 0, z: 0 };
+        at.x = other.x - x;
+        at.z = other.z - z;
+      }
+      nearby.length = count;
+      now.userData.frame(dt, minute, player.x - x, player.z - z, state, nearby);
     },
     get shown() { return shown; },
   };
