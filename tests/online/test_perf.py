@@ -36,6 +36,9 @@ try:
             g.click('#perf');check('a tap shows the details','triangles' in g.inner_text('#perf'));shot(g,f'perf_{q}_details')
             if q=='lite':g.context.close()
         check('very light draws much less than full',calls['lite']<calls['high']*.75,calls)
+        # things to use are copies of one model: a bike at its stand is three pieces (two wheels that turn, the rest), machines and bins have none of their own
+        pieces=g.evaluate("game.USE.filter(u=>u.t!='shop').map(u=>{let n=0;u.g.traverse(m=>{n+=!!m.isMesh});return[u.t,n]})")
+        check('bikes, machines and bins are drawn in few pieces',{t for t,n in pieces}=={'bike','soda','hide'} and all(n==(3 if t=='bike' else 0) for t,n in pieces),pieces)
         n=g.evaluate('game.eased.length')
         for k in('shadow','near','nearer','pixels','fewer'):g.evaluate(f"game.ease('{k}')")
         g.wait_for_timeout(1200);check('every step of lightening works',g.evaluate('game.eased.length')==5 and g.evaluate('game.perf.now.calls')<calls['high'],(n,g.evaluate('game.perf.now.calls')));shot(g,'perf_eased')
