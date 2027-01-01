@@ -3,6 +3,8 @@
 ## Next
 
 ### Added
+- Fights everywhere, when the owner wants it: a switch in the admin panel opens them outside the ring and closes them again while people play. Everybody is told at once, and the choice survives a restart.
+- Knocked out by a player: a card says who did it, their K/D and yours, and you stand up after 3 seconds. No ambulance: it still comes after a guard or a dog. Knock-outs are counted for good, everywhere, and move to the account when Google is linked.
 - The floor of the ring is plain again: circles and the word, without the two crossed squares. "In the ring" no longer shows through the list of an organised fight.
 - The title has two modes, Arcade and Simulator. The Simulator opens with the first semester of ENSIA: three classes and an exam on the real seats of the school, in five sessions a day, together with whoever sits there. Energy, money and the next class are on the screen, the rest in "My studies". Study at the Library, eat and wash dishes at the university restaurant, sleep in your residence. A button asks everybody what to change in this first version. Somebody in the arcade sees nothing of it. The story of before is "Play alone".
 - The rules of the Simulator: energy, money, time, classes, absences, marks, retake, and lessons from older students. The students are kept on the server, where a phone cannot write marks or a diploma, and linking Google moves them to the account.

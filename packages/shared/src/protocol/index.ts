@@ -51,6 +51,8 @@ export type HurtState = [hp: number, down: 0 | 1, help: number];
 /** 'e' from the phone: BoutMsg, about the organised fights in the arena. 'e' to the phone: BoutNews. */
 /** 'f' from the phone: the number of a kick in MOVES. The server decides whether it lands. 'f' to everybody near: who hit whom, and the health left. move: BY_BAT when a guard did it, BY_DOG when a dog did. */
 export type HitNews = [by: number, to: number, hp: number, move: number];
+/** 'o' to both after a knock-out between players. won: I did it. them, me: knock-outs and times knocked out, ever. s: seconds until I stand again, 0 in an organised fight. */
+export interface KoNews { won: boolean; name: string; them: [kills: number, deaths: number]; me: [kills: number, deaths: number]; s: number }
 /** 'n' both ways: the phone's own time, sent back untouched, to measure the ping. 'p' from the phone: PerfReport. 'l': LoadReport. */
 /** 'a' from the phone: new clothes. */
 export type DressMsg = [hj: 0 | 1, av: AvatarCode];
@@ -60,7 +62,7 @@ export interface Delivered { item: string; rider: number }
 /** 'm' to every phone, once a second: where each player is, for the map. Whole units. */
 export type Roster = [id: number, name: string, x: number, z: number][];
 /** ticket: secret, only this phone knows it. 'u' to the phone: a new version is waiting, join it with your ticket. */
-/** brawl: this server allows fights everywhere, not only in the arena. */
+/** brawl: fights are allowed everywhere now, not only in the arena. When the owner switches it, everybody gets message 'a' with 1 or 0. */
 export interface Welcome { brawl?: 1; ticket: string; id: number; seed: number; spawn: [x: number, z: number, ry: number]; ensia?: number }
 
 /** 'g' from the phone, about the Loup-Garou circle. */
