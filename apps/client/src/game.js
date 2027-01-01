@@ -623,7 +623,7 @@ let meet=0;const goalAt=()=>raceUi.goal||(net?meet&&(meet.key?{...meet,distance:
 const ITEMS=['Slingshot','Eggs','Crackers'];
 // the main door of a building, from outside and from inside. Online the server decides
 function doorway(){const eat=eatery.counter()||eatery.waits&&rooms.shown<0&&benchNear();if(eat)return eat; // with an order, the chairs next to the door are for sitting
- if(rooms.shown>=0&&!eatery.inside(rooms.shown)&&me.z<roomCentre(rooms.shown).z-2)return['Help build',()=>{const back=mode;mode='panel';feedback.open(()=>{mode=back})}];const d=throughDoor(HOUSES,me.x,me.z);return d&&[d.room<0?'Go out':'Enter',()=>{if(d.room>=0&&gates.closed())return toast(gates.closed());if(net)return orderAt()?toast('Wait for your order outside'):net.door();if(tr>0)return toast('Not while a guard is after you');lock=null;fade(()=>{put(d);me.ry=d.ry;if(d.room<0)bump(me,.6)})}]}
+ if(rooms.shown>=0&&!HOUSES[rooms.shown]?.room&&!eatery.inside(rooms.shown)&&me.z<roomCentre(rooms.shown).z-2)return['Help build',()=>{const back=mode;mode='panel';feedback.open(()=>{mode=back})}];const d=throughDoor(HOUSES,me.x,me.z);return d&&[d.room<0?'Go out':'Enter',()=>{if(d.room>=0&&gates.closed())return toast(gates.closed());if(net)return orderAt()?toast('Wait for your order outside'):net.door();if(tr>0)return toast('Not while a guard is after you');lock=null;fade(()=>{put(d);me.ry=d.ry;if(d.room<0)bump(me,.6)})}]}
 // the green button online
 const netAction=()=>raceUi.on?null:me.ride?['Get off',()=>net.bike()]:me.sit?['Stand up',()=>net.bench()]:atShop()?['Shop',shop]:doorway()||(bikes.near()&&['Ride',()=>net.bike()])||benchNear();
 // walking in or out: another place, another picture

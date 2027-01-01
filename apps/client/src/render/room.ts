@@ -77,11 +77,19 @@ export function createRooms(k: Tools) {
   function build(i: number) {
     const d = k.doors[i], c = k.colour(d.key), g = new T.Group(), m = roomCentre(i), own = k.insides[d.key];
     g.position.set(m.x, 0, m.z);
-    shell(g, d, c);
+    const base = new T.Group();
+    shell(base, d, c);
+    g.add(base);
     k.scene.add(g);
     if (!d.room || !own) waiting(g, d, c);
     // what the builders of this place made, see places/README.md
-    else void own().then(draw => { if (now == g) draw({ ...k, group: g, room: d.room, name: d.name, colour: c, flat, text }); }).catch(e => console.error('The inside of', d.name, e));
+    else void own().then(draw => {
+      if (now !== g) return;
+      draw({
+        ...k, group: g, room: d.room, name: d.name, colour: c, flat, text,
+        replaceShell: () => release(base),
+      });
+    }).catch(e => console.error('The inside of', d.name, e));
     return g;
   }
 
