@@ -3,7 +3,8 @@ import CAMPUS from '@pole/map/campus.json';
 import TOWN from '@pole/map/town.json';
 import { HOUSES, RESTAURANTS } from '../places.ts';
 import { worldData } from '@pole/map';
-import { restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
+import { device } from './device.ts';
+import { ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
@@ -46,6 +47,10 @@ export interface Hooks {
   plates(l: PlatesMsg): void;
   /** What you ordered in a restaurant, with every snapshot. */
   meal(m?: MealMsg): void;
+  /** A message of mine had a covered word. */
+  warned(m: Extract<RespectNews, ['warn', ...unknown[]]>): void;
+  /** Out of the online game for so many seconds. */
+  rest(seconds: number, why: BreakWhy): void;
   /** Messages from everybody online. */
   chat(m: ChatNews): void;
   /** The seller gave you this. */
@@ -87,7 +92,7 @@ export async function netPlay(who: Who, h: Hooks) {
   const [{ Client }, { default: solids }] = await Promise.all([import('@colyseus/sdk'), import('@pole/map/solids.json')]);
   const w = createWorld(worldData(CAMPUS, TOWN.h, solids, restaurantSolids(RESTAURANTS)), HOUSES);
   const client = new Client(`${location.protocol == 'https:' ? 'wss' : 'ws'}://${import.meta.env.DEV ? location.hostname + ':' + PORT : location.host}`);
-  const join: JoinOptions = { v: PROTOCOL_VERSION, name: who.name, g: who.g, sch: who.sch, hj: who.hj ? 1 : 0, av: who.av };
+  const join: JoinOptions = { dev: device(), v: PROTOCOL_VERSION, name: who.name, g: who.g, sch: who.sch, hj: who.hj ? 1 : 0, av: who.av };
   let room!: Awaited<ReturnType<typeof enter>>, welcome!: Welcome;
   const inbox: { s: Snapshot; at: number }[] = [], others = new Map<number, Other>();
   let down = false, fresh = true, gone = false, moving = false;
@@ -116,6 +121,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('y', (m: RunNews) => { if (r == room) h.run(m); });
     r.onMessage('t', (s: TablesNews) => h.tables(s));
     r.onMessage('x', (m: ChatNews) => h.chat(m));
+    r.onMessage('z', (m: RespectNews) => { if (m[0] == 'warn') h.warned(m); else if (r == room) rest(m[1], m[2]); });
     r.onMessage('k', (id: string) => h.bought(id));
     r.onMessage('q', (l: PlatesMsg) => h.plates(l));
     r.onMessage('b', (l: BikeState[]) => h.bikes(l));
@@ -126,6 +132,19 @@ export async function netPlay(who: Who, h: Hooks) {
     try { welcome = await hello; } catch (e) { void r.leave(); throw e; }
     room = r;
     if (h.runKey()) r.send('y', ['hello', h.runKey()]);
+  }
+
+  function rest(seconds: number, why: BreakWhy) {
+    gone = true;
+    if (room) room.reconnection.enabled = false;
+    void voice.setMic('off');
+    h.rest(seconds, why);
+  }
+  /** True when the server says that this phone has a break. */
+  function resting(e: any) { // any: whatever the network throws
+    const b = e?.code == ON_BREAK && parseRefusal(e.message);
+    if (b) rest(b.seconds, b.why);
+    return !!b;
   }
 
   /** The server was updated, or is gone: take the same place in the one that answers now. */
@@ -144,6 +163,7 @@ export async function netPlay(who: Who, h: Hooks) {
         return;
       } catch (e: any) { // any: whatever the network throws
         if (e?.code == 426 && reloadWith(who, welcome.ticket)) return;
+        if (resting(e)) return;
         await new Promise(r => setTimeout(r, Math.min(500 * (n + 1), 3000)));
       }
     }
@@ -153,6 +173,7 @@ export async function netPlay(who: Who, h: Hooks) {
   }
 
   await connect(who.from).catch(async e => {
+    if (resting(e)) return new Promise(() => {}); // the page starts again after it
     if (/no rooms|locked|seat/i.test(e?.message)) throw new Error('The campus is full. Try again later.');
     if (e?.code == 426) { if (reloadWith(who)) return new Promise(() => {}); throw new Error(e.message); }
     await new Promise(r => setTimeout(r, 700)); // perhaps in the middle of an update

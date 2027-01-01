@@ -4,6 +4,16 @@
 
 ### Added
 - Nurses on bicycles. When both ambulances are busy, one nurse rides to each person who still lies on the ground, gets off, treats them alone and rides on. Up to 8 at once.
+- Respect. Bad words in the chat are covered from a list of about 9,000 spellings in Darija (Latin and Arabic letters), Arabic, French, English, Tamazight and a dozen more languages, also when they are disguised. The writer gets a kind warning; the third one in a visit is a break of ten minutes from the online game, and playing alone stays possible. Phones and server need the same version: protocol 17.
+- Report somebody with a reason, for what they said in the voice chat in the last five minutes or for a message. Three people on at least two connections, and that player has the same break. Nobody is told who reported. The owner sees reports and breaks in the inspector and can end a break. A new reason is one line in `packages/content/src/respect.ts`.
+- A name with a bad word becomes "Student".
+
+### Fixed
+- Ordinary words were covered: "Niger", "pique-nique", the French "as".
+- A player who is refused, because of an old version or a full campus, is no longer written to the log as a server error.
+
+### Known
+- Nobody can check a voice automatically: only reports help there. The Tamazight list has to be read by somebody who speaks it. Whoever clears the browser and also changes name can come back before the break is over.
 
 ## v0.7.0, 31 December 2026
 

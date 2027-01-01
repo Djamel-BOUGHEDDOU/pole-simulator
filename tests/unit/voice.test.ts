@@ -37,7 +37,7 @@ describe('who hears whom', () => {
 
 describe('voice messages from a phone', () => {
   it('lets the right ones through', () => {
-    for (const m of [['on', 1], ['on', 0], ['report', 4], ['sig', 3, { type: 'offer', sdp: 'v=0' }], ['sig', 3, { ice: 'candidate:1', mid: '0' }]]) expect(parseVoice(m)).toEqual(m);
+    for (const m of [['on', 1], ['on', 0], ['sig', 3, { type: 'offer', sdp: 'v=0' }], ['sig', 3, { ice: 'candidate:1', mid: '0' }]]) expect(parseVoice(m)).toEqual(m);
   });
   it('stops everything else', () => {
     for (const m of [null, 'on', ['on', 2], ['on'], ['report', -1], ['report', '1'], ['sig', 3], ['sig', 3, null], ['sig', 0, { ice: 'a', mid: '0' }], ['sig', 3, { type: 'rollback', sdp: '' }], ['sig', 3, { type: 'offer', sdp: 'x'.repeat(12000) }], ['sig', 3, { ice: 'x'.repeat(1000), mid: '0' }]]) expect(parseVoice(m)).toBeNull();

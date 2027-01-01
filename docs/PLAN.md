@@ -79,6 +79,7 @@ Asked for on 31 December 2026: "from the phone of the game, a message reaches al
 - The server sends the last 50 messages to whoever arrives. They stay in memory for the visit of the server, survive an update like the seats, and are not kept for longer than a day.
 - Text only, at most 160 characters, Arabic and Latin in the right direction. Name and time from the server. No links that can be pressed.
 - One message in 2 seconds, 12 in a minute, the same text not twice in a row. Phone numbers and links are hidden, insults in Darija, Arabic, French and English are masked: the list is data.
+- Covered words: a warning, and at the third a break of ten minutes. The same after reports by three people. Lists in `packages/content/src/insults.ts`, reasons in `respect.ts`, rules in `apps/server/src/systems/respect.ts`.
 - Every player can hide somebody and report a message. The owner sees reports in the inspector and can remove a message or keep somebody from writing. Contributors cannot.
 
 ## Tasks

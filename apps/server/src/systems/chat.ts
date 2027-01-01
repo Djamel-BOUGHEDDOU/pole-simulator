@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { CHAT_KEPT, parseChat, type ChatLine, type ChatNews, type ChatNo, type ChatState } from '@pole/shared';
-import { mask } from './mask.ts';
+import { check, mask } from './mask.ts';
 
 const HOUR = 36e5, DAY = 24 * HOUR;
 /** ms between two messages, messages in a minute, and for how long the same text is not sent again. */
@@ -32,11 +32,15 @@ interface Setup {
   places: ReadonlySet<string>;
   /** Plays a match, where a word from outside or from the dead would be unfair. */
   match(key: string): boolean;
+  /** This player wrote a word that was covered. */
+  onRude?(key: string): void;
+  /** Somebody reported a message of a player who is still here. */
+  onReport?(by: string, about: string, why: string): void;
   now?(): number;
 }
 
 /** The chat of everybody who is online. */
-export function createChat({ file, places, match, now = Date.now }: Setup) {
+export function createChat({ file, places, match, onRude, onReport, now = Date.now }: Setup) {
   const here = new Map<string, Here>(), tickets = new Map<string, Person>(), left: Person[] = [], address = new Map<string, number[]>();
   let lines: Kept[] = [], cases: Case[] = [], gone: number[] = [], last = 0, dirty = false, read = '';
   let mutes: (Mute & { address?: string })[] = [];
@@ -94,12 +98,13 @@ export function createChat({ file, places, match, now = Date.now }: Setup) {
     p.last = same;
     p.lastAt = t;
     last = Math.max(t, last + 1);
-    const line: ChatLine = [last, h.id, mask(h.name), mask(text)];
+    const { text: shown, rude } = check(text), line: ChatLine = [last, h.id, mask(h.name), shown];
     if (place && places.has(place)) line.push(place);
     lines.push({ line, who: p.who });
     if (lines.length > CHAT_KEPT) lines.shift();
     dirty = true;
     for (const [k, o] of here) if (!match(k)) o.send(['new', line]);
+    if (rude) onRude?.(key);
   }
 
   function report(h: Here, id: number) {
@@ -142,7 +147,7 @@ export function createChat({ file, places, match, now = Date.now }: Setup) {
       if (!h) return;
       if (!m) h.send(['no', 'bad', 0]);
       else if (m[0] == 'say') say(key, h, m[1], m[2]);
-      else if (!match(key)) report(h, m[1]);
+      else if (!match(key)) { report(h, m[1]); const l = lines.find(l => l.line[0] == m[1]), by = l && [...here].find(([, o]) => o.person.who == l.who); if (by) onReport?.(key, by[0], m[2]); }
     },
     /** Back after a cut: say everything again. */
     again(key: string) { const h = here.get(key); if (h) all(key, h); },

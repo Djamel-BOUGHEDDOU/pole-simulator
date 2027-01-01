@@ -118,6 +118,7 @@ python tests/online/test_zones.py              # detail that loads near the play
 python tests/online/test_guards.py              # guards and their bats at the residences, online and alone, needs pnpm build
 python tests/online/test_dogs.py              # the two dogs, online and alone, needs pnpm build
 python tests/online/test_chat.py               # chat of everybody online, limits, masks, reports, needs pnpm build
+python tests/online/test_respect.py           # bad words, warnings, reports and the break of ten minutes, needs pnpm build
 python tests/online/test_friends.py           # friends on the map, needs pnpm build
 python tests/online/test_admin.py             # admin panel: password, charts, logs, needs pnpm build
 python tests/online/test_contributor.py      # contributors read the requests and nothing else, needs pnpm build
