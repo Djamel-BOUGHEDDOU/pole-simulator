@@ -15,7 +15,7 @@
 - The two dogs have a coat (shell fur): short on the face and the legs, longer on the chest, the back and the tail, and it lies the way a dog's hair lies. On the levels mid and high, within 40 m of the camera, where single hairs can be told apart: three more draws for a dog, none further away.
 - Parked cars have a rounded body (subdivision surface) in place of a folded box: a bonnet that runs down, a cabin that leans in, roof rails, a door post between the side windows. The same number of draws. A car is 912 triangles, 3 648 on the level high.
 - The ground is darker where less sky can be seen (ambient occlusion by casting rays): at the foot of walls, in the corners of buildings, in the yards of the residences. Worked out once while the game opens, and painted into the picture of the ground: nothing more to draw afterwards. On every level.
-- What crosses the picture when the view turns or the player runs is smeared along its way, as on film (motion blur). The player stays sharp. On the level high only, and not for whoever asked their device for less motion. It is the first thing given up when frames get slow.
+- What crosses the picture when the view turns or the player runs is smeared along its way, as on film (motion blur). The player stays sharp. On the level high only, and not for whoever asked their device for less motion. It is the first thing given up, as soon as there are fewer than 50 frames a second: on a laptop with a weak chip it costs up to 8 ms for each frame.
 
 ### Changed
 - Every colour goes through a film curve (ACES) on its way to the screen: bright things keep their colour instead of burning to white, and nights are dark without being black. On every level.
@@ -27,7 +27,7 @@
 
 ### Known
 - Nobody can check a voice automatically: only reports help there. The Tamazight list has to be read by somebody who speaks it. Whoever clears the browser and also changes name can come back before the break is over.
-- The new graphics were tried on one phone only, by hand: the game plays well there, and nothing was measured. On a laptop, where they were measured, the cost is too small to see. To compare on a phone: `?q=lite`, `?q=low`, `?q=mid`, `?q=high` at the end of the address.
+- The new graphics were tried on one phone only, by hand: the game plays well there, and nothing was measured. Measured on a laptop: low costs the same as before, mid about 1 ms more for each frame on a weak chip, high 2 to 8 ms more there, most of it the motion blur. To compare on a phone: `?q=lite`, `?q=low`, `?q=mid`, `?q=high` at the end of the address.
 - Opening the game takes a little longer, for the shade of the ground: 0.2 s more on a laptop slowed down four times (6.2 s before, 6.4 s now).
 - Motion blur follows the camera only. A car, a dog or a person that moves by itself is not smeared.
 - Rays are cast once, for the shade of the ground. Light that is followed ray by ray in every frame is out of reach of a phone's browser, and is not in the game.

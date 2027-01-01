@@ -975,7 +975,9 @@ const ease=k=>{if(eased.has(k))return;eased.add(k);EASE[k]()};
 const spots=new T.InstancedMesh(new T.CircleGeometry(.62,14).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false}),64);spots.frustumCulled=false;spots.visible=false;sc.add(spots);
 const spotM=new T.Matrix4;function drawSpots(){if(!spots.visible)return;let n=0;for(const c of people)if(c.g.visible&&n<64&&!c.g.userData.far){spotM.makeTranslation(c.x,H(c.x,c.z)+.09,c.z);spots.setMatrixAt(n++,spotM)}spots.count=n;spots.instanceMatrix.needsUpdate=true}
 if(LITE)for(const k of['shadow','near','pixels'])ease(k);
-const quality=(ms,work)=>{if(bench||mode!='play'&&mode!='online'||ms>400)return;qs+=ms;qw+=work;if(++qn>=75){if(qs/qn>30){const k=BY[qw/qs>.6?'cpu':'gpu'].find(k=>!eased.has(k));if(k)ease(k);if(eased.size==3&&!Q)setTier(-1)}qs=qn=qw=0}};
+// the smear is only beauty: under 50 pictures a second, three times in a row (opening the game stutters once), it goes. The other steps wait until 33
+const BLUR_MS=20;let dull=0;
+const quality=(ms,work)=>{if(bench||mode!='play'&&mode!='online'||ms>400)return;qs+=ms;qw+=work;if(++qn>=75){dull=qs/qn>BLUR_MS?dull+1:0;if(blur&&dull>2)ease('blur');else if(qs/qn>30){const k=BY[qw/qs>.6?'cpu':'gpu'].find(k=>!eased.has(k));if(k)ease(k);if(eased.size==3&&!Q)setTier(-1)}qs=qn=qw=0}};
 const perf=createPerf({quality:()=>QN[QX+1],level:()=>eased.size,pixels:()=>rd.domElement.width,gpu:()=>GPU});let worked=0,told=0;
 const bench=new URLSearchParams(location.search).has('speed')?createBench({rd,sc,sun,sky,still,people:()=>people.map(c=>c.g),basic:new T.MeshBasicMaterial({color:0x999999}),resize(k){rd.setPixelRatio(k);vw=0},lightest(){for(const k of BY.cpu)ease(k);sun.castShadow=false;shade=0},device:()=>GPU,name:()=>nick||'Player'}):null;
 // on the highest level what moves across the picture is smeared along its way, as on film: a second pass over the whole screen, so the first thing to go when frames are slow, whatever seems to be the cause (a weak chip can make the drawing calls themselves slow, which looks like work of the processor)
