@@ -6,12 +6,12 @@ import floorMap from './floor.js';
 import { layout } from './layout.js';
 import { schoolLighting } from './lighting.js';
 
-// The follow camera can be behind an indoor partition. Cut away nearby
-// geometry up to just behind the avatar (8.6 units in portrait, 7.2 landscape).
+// The follow camera stops in front of walls, see apps/client/src/render/view.ts.
+// Only leaves, signs and people that touch the lens are cut away.
 function cutaway(shader) {
   shader.vertexShader = 'varying float cutDepth;\n' + shader.vertexShader.replace('#include <project_vertex>', `
     #include <project_vertex>
-    cutDepth = projectionMatrix[0][0] > projectionMatrix[1][1] ? 8.15 : 6.75;
+    cutDepth = 1.2;
   `);
   shader.fragmentShader = 'varying float cutDepth;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
     #include <clipping_planes_fragment>
@@ -28,8 +28,8 @@ export default function drawSchool(tools) {
   group.add(lobby);
   drawEntrance({ ...tools, group: lobby });
   const lobbySky = lobby.children[0].material.color;
-  for (const mesh of lobby.children) mesh.material.onBeforeCompile = cutaway;
 
+  tools.stop(0, 2.2, -16, 9.2, 1.76, .1); // the gallery window
   const parts = [], plants = [], labels = [], ground = [], feet = [];
   const cube = box(1, 1, 1);
   // The follow camera stays above eye height. Omit the invisible bottom
@@ -42,6 +42,7 @@ export default function drawSchool(tools) {
     const piece = part(shape, colour, x, y, z, w, h, d);
     piece.fixture = y > 7.5 && fixturePaint.has(colour);
     parts.push(piece);
+    tools.stop(x, y, z, w, h, d);
     if (y - h / 2 < .055 && h > .18 && h < 1.2 && Math.min(w, d) < .24)
       feet.push([x, z, w, d, h]);
   };
@@ -139,7 +140,6 @@ export default function drawSchool(tools) {
   labels.push({ label: '< Library    ^ Classes    Admin >', x: 0, y: 5.12, z: 30.73, turn: 0, width: 4.95 });
   // The long window between the covered gallery and second court.
   const glass = new T.MeshBasicMaterial({ color: '#6999aa', transparent: true, opacity: .24, depthWrite: false, side: T.DoubleSide });
-  glass.onBeforeCompile = cutaway;
   const lighting = schoolLighting(T, lobbySky, glass.color);
   const windowPane = new T.Mesh(new T.PlaneGeometry(9.2, 1.74), glass);
   windowPane.position.set(0, 2.2, -16);
@@ -160,7 +160,7 @@ export default function drawSchool(tools) {
     group.add(new T.Mesh(geometry, material));
     return geometry;
   }
-  const walls = lighting.material(new T.MeshBasicMaterial({ vertexColors: true }), 'walls', cutaway);
+  const walls = lighting.material(new T.MeshBasicMaterial({ vertexColors: true }), 'walls');
   const geometry = shadeFaces(parts, walls);
   const fixture = new Uint8Array(geometry.attributes.position.count);
   let offset = 0;
@@ -231,7 +231,7 @@ export default function drawSchool(tools) {
   personLights.origin.value[1] = group.position.z;
   const player = { x: 0, z: 0 };
   const animate = occupants({ ...tools, cutaway, playerPosition: () => player });
-  const fixtures = tools.drawEnsiaFixtures(tools, material => lighting.material(material, 'doors', cutaway));
+  const fixtures = tools.drawEnsiaFixtures(tools, material => lighting.material(material, 'doors'));
   group.userData.frame = (dt, minute, x, z, state, nearby) => {
     player.x = x;
     player.z = z;

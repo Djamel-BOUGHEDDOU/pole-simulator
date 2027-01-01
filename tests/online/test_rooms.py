@@ -5,7 +5,8 @@
 import json,os,sys,pathlib,subprocess,tempfile,time,urllib.request
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[2];OUT=(sys.argv[1:] or [None])[0];PORT=2610;URL=f'http://localhost:{PORT}/';bad=[]
-D=json.loads((ROOT/'packages/map/data/doors.json').read_text(encoding='utf-8'))[0]
+# a school nobody has built inside yet: it still has the banner that asks for help
+DOORS=json.loads((ROOT/'packages/map/data/doors.json').read_text(encoding='utf-8'));N=next(i for i,d in enumerate(DOORS) if d['key']=='cyber');D=DOORS[N]
 def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i,flush=True);ok or bad.append(n)
 def shot(g,n):
@@ -24,9 +25,9 @@ try:
             g=page();g.click('#online');g.click('[data-k=g][data-v=m]');g.click('[data-v=ai]');g.fill('#nick',n);g.click('#whogo');g.wait_for_function('game.net&&game.net.info.others.length');g.wait_for_timeout(400);return g
         g=page();check('the first screen leads to the source code',g.is_visible('#source a') and g.get_attribute('#source a','href').startswith('https://github.com/'));g.locator('#source').scroll_into_view_if_needed();shot(g,'start');g.context.close()
         z=lambda g:g.evaluate('game.net.info.z');X,Y=join('Ali'),join('Sara')
-        check('a button at the door',X.inner_text('#ba')=='Enter',X.inner_text('#ba'));check('a light and a sign at the door, and the button calls',X.evaluate('game.doorMarks.sign')=='aitrue' and X.evaluate("document.getElementById('ba').className.includes('call')"),X.evaluate('game.doorMarks.sign'));shot(X,'door')
+        check('a button at the door',X.inner_text('#ba')=='Enter',X.inner_text('#ba'));check('a light and a sign at the door, and the button calls',X.evaluate('game.doorMarks.sign')=='cybertrue' and X.evaluate("document.getElementById('ba').className.includes('call')"),X.evaluate('game.doorMarks.sign'));shot(X,'door')
         r=X.evaluate("()=>['d0','d1','o3','o2','r1','ai'].map(k=>{game.doorMarks.step(0,game.HOUSES.find(h=>h.key==k),true,game.mayGoIn);return game.doorMarks.sign})");check('green where a boy may go, red on the grounds of the girls, restaurants and offices too',r==['d0true','d1false','o3true','o2false','r1false','aitrue'],r)
-        X.evaluate("game.net.room.send('h',{x:0,z:1000})") ;X.wait_for_function('game.net.info.z>900');X.wait_for_timeout(700);check('inside',X.evaluate('game.rooms.shown')==0 and X.is_hidden('#bp') and not X.evaluate('game.doorMarks.visible'));shot(X,'inside')
+        X.evaluate("game.net.room.send('h',{x:0,z:1000})") ;X.wait_for_function('game.net.info.z>900');X.wait_for_timeout(700);check('inside',X.evaluate('game.rooms.shown')==N and X.is_hidden('#bp') and not X.evaluate('game.doorMarks.visible'));shot(X,'inside')
         m=X.evaluate("game.net.friends()[0]");f=Y.evaluate("game.net.friends()[0]");Y.wait_for_timeout(1100);f=Y.evaluate("game.net.friends()[0]");check('on the map of the others you are at the door',abs(f['x']-D['x'])<=1 and abs(f['z']-D['z'])<=1 and f['distance']<12,f)
         check('and out of sight for them',not Y.evaluate("game.net.info.others.some(o=>o.name=='Ali')"))
         Y.click('#ba');Y.wait_for_function('game.net.info.z>900');Y.wait_for_timeout(600);check('two friends meet inside',Y.evaluate("game.net.info.others.some(o=>o.name=='Ali'&&o.z>900)") and X.evaluate("game.net.info.others.some(o=>o.name=='Sara'&&o.z>900)"))
