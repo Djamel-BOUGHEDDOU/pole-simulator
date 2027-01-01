@@ -1,3 +1,4 @@
+import { ensiaAcoustics } from '../../../places/sidi-abdellah/ensia/audio.js';
 import { schoolActions } from './ui/ensia-actions.js';
 import * as THREE from 'three';
 import CAMPUS from '@pole/map/campus.json';
@@ -564,7 +565,8 @@ const pops=[];const pop=(x,y,z,col='#ffd23c')=>{for(let i=0;i<7;i++){const m=box
 let ac;const beep=(f,d=.1,ty='square',v=.06)=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f*.5),ac.currentTime+d);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)};
 const ambience=createAmbience(()=>ac);
 // a foot touches the ground twice in each turn of the walk
-function foot(c,hard){const d=dist(c,me);if(d>16)return;ambience.foot(groundAt(c.x,c.z),1-d/16,d?((c.x-me.x)*Math.cos(yaw)-(c.z-me.z)*Math.sin(yaw))/16:0,c==me,hard)}
+function acousticAt(c){const i=roomAt(c.x,c.z);if(HOUSES[i]?.key!=='ai')return;const o=roomCentre(i);return ensiaAcoustics(c.x-o.x,c.z-o.z)}
+function foot(c,hard){const d=dist(c,me);if(d>16)return;ambience.foot(groundAt(c.x,c.z),1-d/16,d?((c.x-me.x)*Math.cos(yaw)-(c.z-me.z)*Math.sin(yaw))/16:0,c==me,hard,acousticAt(c))}
 function feet(c){const n=Math.floor(c.ph/Math.PI+.5),up=lift(c)>.05;if(c.sp>.3&&n!=c.fs&&!up&&c.fs!=null)foot(c,1);c.fs=n;if(c.up&&!up)foot(c,1.8);c.up=up}
 const win3=()=>[440,554,660].forEach((f,i)=>setTimeout(()=>beep(f*1.5,.2,'triangle',.1),i*110));
 
@@ -1017,7 +1019,7 @@ function tickAll(dt){controls.frame();if(mode!='title'&&mode!='look')placeNow();
  {const u=(performance.now()/26000)%2,k=u<1?u:2-u;train.position.set(RA[0]+(RB[0]-RA[0])*k,0,RA[1]+(RB[1]-RA[1])*k);train.position.y=H(train.position.x,train.position.z);train.rotation.y=Math.atan2(RB[0]-RA[0],RB[1]-RA[1])}
  meeting(dt);if(mode=='play'&&(routeT-=dt)<0&&goalAt()){routeT=1;findRoute(goalAt())}
  ball.visible=S.m==3&&step>0;if(ball.visible)step==2?ball.position.set(me.x-Math.sin(me.ry)*.9,me.y+2.2,me.z-Math.cos(me.ry)*.9):ball.position.set(SPOT.ballAt.x,H(SPOT.ballAt.x,SPOT.ballAt.z)+.55,SPOT.ballAt.z);
- wind.step(dt);doorMarks.step(dt,me,mode!='title'&&mode!='look'&&rooms.shown<0,mayGoIn);if(mode!='title')zones.step(dt,onMap(HOUSES,me));if(mode!='title')ambience.step(dt,S.t,rooms.shown>=0);rooms.frame(dt,720,me,ensia.state());light();camera(dt);sky.position.copy(cam.position);cull();{const f=mode=='title'?1100:by3(460,600,720)*reach;sc.fog.far=f;sc.fog.near=mode=='title'?260:by3(70,100,120)*reach;if(cam.far!=f+30){cam.far=f+30;cam.updateProjectionMatrix()}}drawSpots();if(mode!='title'&&fn%by3(5,3,2)==0)hud();rd.shadowMap.needsUpdate=shade>1?fn%by3(2,1,1)==0:shade==1;if(shade==1)shade=0;fn++;if(!bench||bench.before())draw(1)}
+ wind.step(dt);doorMarks.step(dt,me,mode!='title'&&mode!='look'&&rooms.shown<0,mayGoIn);if(mode!='title')zones.step(dt,onMap(HOUSES,me));if(mode!='title')ambience.step(dt,S.t,rooms.shown>=0,acousticAt(me));rooms.frame(dt,720,me,ensia.state());light();camera(dt);sky.position.copy(cam.position);cull();{const f=mode=='title'?1100:by3(460,600,720)*reach;sc.fog.far=f;sc.fog.near=mode=='title'?260:by3(70,100,120)*reach;if(cam.far!=f+30){cam.far=f+30;cam.updateProjectionMatrix()}}drawSpots();if(mode!='title'&&fn%by3(5,3,2)==0)hud();rd.shadowMap.needsUpdate=shade>1?fn%by3(2,1,1)==0:shade==1;if(shade==1)shade=0;fn++;if(!bench||bench.before())draw(1)}
 /* ---------- LOST GRAPHICS: a phone can take the 3D view away. Save, go one quality level down and offer a reload ---------- */
 $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();if(mode=='lost')return;if(mode!='title')save();mode='lost';const down=!document.hidden&&!LITE;if(down)setTier(Q-1);
  for(const i of['talk','quiz','menu','big','title'])$(i).hidden=true;$('panel').hidden=false;$('panel').children[0].textContent='Graphics stopped';$('panel').children[1].textContent='This device ran out of room for the 3D view. '+(down?'The game will restart with lighter graphics.':'Close other apps and tabs, then restart.')+' Your progress is saved.';$('opts').innerHTML='';const b=document.createElement('button');b.className='go';b.textContent='Restart';b.onclick=()=>location.reload();$('opts').append(b)});
