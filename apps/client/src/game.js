@@ -10,6 +10,7 @@ import { createDoorMarks } from './render/doors.ts';
 import { createDaylight, linearLight } from './render/daylight.ts';
 import { createSky } from './render/sky.ts';
 import { createLampLight } from './render/lamps.ts';
+import { createShine } from './render/pbr.ts';
 import { GRADE_GLSL } from './render/tone.ts';
 import { createWind } from './render/wind.ts';
 import { GROUND, createAmbience } from './sound/ambience.ts';
@@ -253,8 +254,8 @@ for(const c in roofs)build(two(c),roofs[c],0,1)}
 const glass=c=>new T.MeshPhongMaterial({color:c,shininess:90,specular:0xbfd6dc,side:T.DoubleSide,flatShading:true});
 const bake=g=>{g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),K={},del=[];g.traverse(m=>{if(m.isMesh&&!Array.isArray(m.material)&&!m.isInstancedMesh){const k=m.material.uuid+m.castShadow;(K[k]||(K[k]=[])).push(m);del.push(m)}});for(const k in K){const L=K[k];const q=new T.Mesh(merge(L.map(m=>{const e=m.geometry.clone();e.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,m.matrixWorld));return{g:e,c:new T.Color(1,1,1)}})),L[0].material);q.castShadow=L[0].castShadow;q.receiveShadow=true;g.add(q)}for(const m of del)m.parent.remove(m)};
 // ---------- LANDMARKS, drawn from real photos of the campus ----------
-const phong=(c,s=60,p=0x59636b)=>new T.MeshPhongMaterial({color:c,shininess:s,specular:p,side:T.DoubleSide});
-const curtain=(w,h,nx,ny,dk='#1c2a3a')=>{const m=new T.MeshPhongMaterial({shininess:95,specular:0x8fa6b8,side:T.DoubleSide,map:tex(256,256,g=>{const q=g.createLinearGradient(0,0,60,256);q.addColorStop(0,'#5f97d6');q.addColorStop(.45,'#a9c8e4');q.addColorStop(.62,'#6f93b8');q.addColorStop(1,'#33506e');g.fillStyle=q;g.fillRect(0,0,256,256);g.fillStyle='#ffffff26';for(let i=0;i<7;i++){g.beginPath();g.ellipse(R()*256,R()*150,30+R()*50,9+R()*12,0,0,7);g.fill()}g.fillStyle=dk;for(let i=0;i<=nx;i++)g.fillRect(i*256/nx-2,0,4,256);for(let i=0;i<=ny;i++)g.fillRect(0,i*256/ny-2,256,4)})});return m};
+const shine=createShine(T,by3(0,32,64)),phong=(c,s=60,p=0x59636b)=>shine.solid(c,s,p);
+const curtain=(w,h,nx,ny,dk='#1c2a3a')=>{const m=shine.glass(tex(256,256,g=>{const q=g.createLinearGradient(0,0,60,256);q.addColorStop(0,'#5f97d6');q.addColorStop(.45,'#a9c8e4');q.addColorStop(.62,'#6f93b8');q.addColorStop(1,'#33506e');g.fillStyle=q;g.fillRect(0,0,256,256);g.fillStyle='#ffffff26';for(let i=0;i<7;i++){g.beginPath();g.ellipse(R()*256,R()*150,30+R()*50,9+R()*12,0,0,7);g.fill()}g.fillStyle=dk;for(let i=0;i<=nx;i++)g.fillRect(i*256/nx-2,0,4,256);for(let i=0;i<=ny;i++)g.fillRect(0,i*256/ny-2,256,4)}));return m};
 const sign=(ar,en,w,h)=>new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({emissive:0x554a2c,emissiveIntensity:.5,map:tex(1024,Math.round(1024*h/w),(g,W,Q)=>{g.fillStyle='#151b33';g.fillRect(0,0,W,Q);g.fillStyle='#e6d6a2';g.textAlign='center';g.textBaseline='middle';g.font=`900 ${Q*.36}px Nunito,Arial`;g.fillText(ar,W/2,Q*.32,W*.93);g.font=`900 ${Q*.27}px Nunito,Arial`;g.fillText(en,W/2,Q*.73,W*.93)})}));
 
 const TAN='#d0994f',CREAM='#ddd4c6',GREY='#8d909c',NAVY='#565e78';
@@ -304,12 +305,12 @@ const alphaM=(t0,at=.45,kind,t=clean(t0))=>[airy(new T.MeshLambertMaterial({map:
 {const sh=new T.Shape();[[-2.05,.42],[-2.1,.85],[-1.95,1.08],[-1.35,1.14],[-.85,1.62],[.55,1.66],[1.15,1.16],[1.95,1],[2.1,.8],[2.08,.42]].forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));const bodyG=new T.ExtrudeGeometry(sh,{depth:1.5,bevelEnabled:true,bevelSize:.1,bevelThickness:.12,bevelSegments:2,steps:1});bodyG.translate(0,0,-.75);bodyG.rotateY(-Math.PI/2);
  ['#e9e9e6','#8c1f28','#2d5f8f','#3b3f46','#b9bcc0'].forEach((c,j)=>{const P=CAMPUS.c.filter((_,i)=>i%5==j);if(!P.length)return;const L=[part(bodyG,c)];const gl='#1c2833';L.push(part(bx(1.42,.34,.06),gl,0,1.41,.84,1,1,1,-.86),part(bx(1.42,.36,.06),gl,0,1.4,-1.09,1,1,1,.8));for(const e of[-1,1]){L.push(part(bx(.05,.32,.78),gl,e*.875,1.38,.12),part(bx(.05,.32,.6),gl,e*.875,1.38,-.62),part(bx(.26,.14,.06),'#fff6d8',e*.6,.84,2.17),part(bx(.26,.14,.06),'#b3121c',e*.6,.9,-2.17));for(const z of[-1.3,1.3])L.push(part(cyl(.36,.36,.24,14),'#17181b',e*.78,.36,z,1,1,1,0,1.571),part(cyl(.2,.2,.26,10),'#a9adb3',e*.79,.36,z,1,1,1,0,1.571))}
  L.push(part(bx(.7,.16,.05),'#f4f4ee',0,.62,2.19),part(bx(1.7,.14,.1),'#22252a',0,.46,2.14),part(bx(1.7,.14,.1),'#22252a',0,.46,-2.14));
- chunk(merge(L),new T.MeshPhongMaterial({vertexColors:true,shininess:70,specular:0x555a60}),P,(m,p)=>{m.position.set(p[0],H(p[0],p[1])+.12,p[1]);m.rotation.y=p[2];m.scale.setScalar(.95)},{far:190});P.forEach(p=>lowBox(p[0],p[1],3,3))})}
+ chunk(merge(L),shine.paint(),P,(m,p)=>{m.position.set(p[0],H(p[0],p[1])+.12,p[1]);m.rotation.y=p[2];m.scale.setScalar(.95)},{far:190});P.forEach(p=>lowBox(p[0],p[1],3,3))})}
 // twin globe lamps, like the ones on the promenade
 let lampLight;{const L=[];for(const q of CAMPUS.r){const pr=q.t==1&&q.p.length>9&&q.p.every(a=>EL(a[0],a[1])>1.1&&EL(a[0],a[1])<1.75)&&q.p.some(a=>a[1]<0),st=q.t==0&&q.w==4.6;if(!pr&&!st)continue;let k=4;for(let i=1;i<q.p.length;i++){const a=q.p[i-1],b=q.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(k<l){const e=pr?-1:1,o=pr?3.1:q.w/2+1.7,x=a[0]+(b[0]-a[0])*k/l-(b[1]-a[1])/l*o*e,z=a[1]+(b[1]-a[1])*k/l+(b[0]-a[0])/l*o*e;if(x>-218&&x<260&&z>-198&&z<236&&!cellOf(x,z).some(s=>s.low?Math.hypot(s.x-x,s.z-z)<1.4:inP(s.p,x,z)||edge(s.p,x,z).d<1)&&!CAMPUS.s.some(f=>edge([[f[0],f[1]],[f[3],f[4]]],x,z).d<f[6]/2+1)&&!CAMPUS.r.some(r=>r.p.some((a,j)=>j&&edge([r.p[j-1],a],x,z).d<r.w/2+.45)))L.push([x,z,Math.atan2(b[0]-a[0],b[1]-a[1])]);k+=pr?10:19}k-=l}}
  const at=(m,p)=>{m.position.set(p[0],H(p[0],p[1]),p[1]);m.rotation.y=p[2]};chunk(merge([part(cyl(.06,.1,4.4,8),'#dfe2e6',0,2.2,0),part(cyl(.16,.2,.5,8),'#c9ccd2',0,.25,0),part(cyl(.035,.035,1.1,6),'#dfe2e6',0,4.15,0,1,1,1,1.571)]),new T.MeshLambertMaterial({vertexColors:true}),L,at,{far:140});const gm=new T.MeshLambertMaterial({color:'#f7f6ef',emissive:0xffe6b0,emissiveIntensity:0});glow.push(gm);chunk(merge([part(sph(.27),'#fff',0,4.45,.55),part(sph(.27),'#fff',0,4.45,-.55)]),gm,L,at,{sh:0,far:200});L.forEach(p=>lowBox(p[0],p[1],.3,.3));lampLight=createLampLight(T,L,H,!LITE);sc.add(...lampLight.meshes)}
 // ---------- SKY ----------
-const heaven=createSky(T,noiseT(512,7,4,2.6)),sky=heaven.mesh;sc.add(sky);
+const heaven=createSky(T,noiseT(512,7,4,2.6)),sky=heaven.mesh;sc.add(sky);shine.watch(heaven.probe);
 // railway and train
 let train;{
 train=new T.Group();for(let i=-1;i<2;i++){box(3.2,3.4,17,'#f7f7f7',0,2.4,i*17.6,train);box(3.3,1.1,16,'#1d3b6e',0,2.9,i*17.6,train);box(3.3,.5,17,'#d81f33',0,1.2,i*17.6,train)}sc.add(train)}
@@ -936,7 +937,7 @@ function hud(){phone.update();jerya.update();chat.update();$('phoneb').hidden=ph
  const m=M[S.m],p=goalAt();set($('goal').children[0],E?E.t:m?m.t:'Free roam');set($('goal').children[1],p?`${E?E.d():m.d()} (${Math.round(dist(onMap(HOUSES,me),p))} m)`:S.t>=1080?`Go to ${home().n} to sleep.`:'Class at 09:00 and 14:00. The rest is up to you.');if(eatery.hint)eatery.hint.forEach((t,i)=>set($('goal').children[i],t));
  buttons();drawMap()}
 const C1=new T.Color,DARK=new T.Color('#1a2130');
-function light(){const t=mode=='title'||trying?640:rooms.shown>=0?720:S.t,h=(t-780)/420,east=-h*45-22;heaven.set(t,east,36,cam,C1);sc.background=rooms.shown>=0?DARK:C1;sc.fog.color.copy(sc.background);
+function light(){const t=mode=='title'||trying?640:rooms.shown>=0?720:S.t,h=(t-780)/420,east=-h*45-22;heaven.set(t,east,36,cam,C1);shine.update(rd,t);sc.background=rooms.shown>=0?DARK:C1;sc.fog.color.copy(sc.background);
  const n=clamp((t-1080)/130,0,1);daylight(t);for(const m of glow)m.emissiveIntensity=n*.95;lampLight.set(n,sc.fog.near,sc.fog.far);sun.position.set(me.x+east,me.y+48-18*clamp(Math.abs(h),0,1)**2,me.z+36);sun.target.position.set(me.x,me.y,me.z)}
 let cd=8.5,tilt=.36,camY=0;const cp=new T.Vector3;
 /* ---------- WARDROBE: the player's own body, seen from the front, above the choices ---------- */

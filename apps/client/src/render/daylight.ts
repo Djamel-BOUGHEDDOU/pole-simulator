@@ -3,13 +3,14 @@ import { ACES_GLSL } from './tone.ts';
 
 /** Three.js r128 adds light to the painted colours as they are, and whatever passes white is cut off. Here every lit surface goes to linear light
  *  first (squared: close to the real curve, and cheap) and comes back at the end through the ACES film curve. Fog, sky, signs and everything unlit
- *  stay as painted. Call it once, before the first picture. any: Three.js r128 has no types. */
+ *  stay as painted. The shiny surfaces of pbr.ts go the same way. Call it once, before the first picture. any: Three.js r128 has no types. */
 export function linearLight(T: any) {
   const IN = '\ndiffuseColor.rgb*=diffuseColor.rgb;', GLOW = '\ntotalEmissiveRadiance*=totalEmissiveRadiance;';
   const OUT = `{vec3 q=gl_FragColor.rgb;${ACES_GLSL}gl_FragColor.rgb=sqrt(q);}`;
-  for (const k of ['lambert', 'phong']) {
+  // the step after which the painted colour is complete is not the same in the physical shader, which both of its names use
+  for (const [k, painted] of [['lambert', 'specularmap'], ['phong', 'specularmap'], ['standard', 'roughnessmap'], ['physical', 'roughnessmap']]) {
     let f: string = T.ShaderLib[k].fragmentShader;
-    for (const [at, code] of [['specularmap', IN], ['emissivemap', GLOW], ['tonemapping', OUT]]) {
+    for (const [at, code] of [[painted, IN], ['emissivemap', GLOW], ['tonemapping', OUT]]) {
       const chunk = `#include <${at}_fragment>`;
       if (!f.includes(chunk)) throw new Error(`Three.js changed its ${k} shader: ${chunk}`);
       f = f.replace(chunk, at == 'tonemapping' ? code : chunk + code);

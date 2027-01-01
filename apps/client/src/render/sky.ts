@@ -113,6 +113,11 @@ vec3 t=${v3(AIR)}+${dec(HAZE)},seen=exp(-t*m);
 vec3 once=(${v3(AIR)}*(0.75*(1.0+c*c))+${dec(HAZE * (1 - FORWARD * FORWARD))}/pow(${dec(1 + FORWARD * FORWARD)}-${dec(2 * FORWARD)}*c,1.5))/t*m*(left-seen)/(m-state.x)*strength*exp(-${v3(OZONE)}*m);
 return once+state.y*${v3(BLUE)}*(1.0-seen)*mix(vec3(1.0),sqrt(seen),state.w*(0.5+0.5*c))+mix(${v3(NIGHT_LOW)},${v3(NIGHT_TOP)},sqrt(max(d.y,0.0)))*state.z;}`;
 
+/** The picture of the sky that shiny surfaces reflect holds the light itself, not the colour shown: up to this many times white, in 8 bits. */
+export const PROBE_RANGE = 4;
+/** For a vec3 named q, looking along d: the ground below the horizon, then the light folded. Three.js unfolds it by squaring (GammaEncoding). */
+export const PROBE_GLSL = `q*=mix(vec3(1.0),vec3(0.3,0.26,0.2),smoothstep(0.0,-0.06,d.y));q=sqrt(min(q,${dec(PROBE_RANGE)})/${dec(PROBE_RANGE)});`;
+
 const VERTEX = 'varying vec3 v;void main(){v=normalize(position);gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}';
 const FRAGMENT = `varying vec3 v;uniform vec3 disc,cloud;uniform float t;uniform sampler2D cl;
 ${AIR_GLSL}
@@ -125,16 +130,24 @@ q+=vec3(.85,.9,1.)*(max(h-.9965,0.)*290.*smoothstep(.45,.05,length(fract(p)-.5))
 // clouds, lit by what is left of the sun
 if(d.y>.02){vec2 p=d.xz/(d.y+.18)*.16;float n=texture2D(cl,p+t*.0016).r*.66+texture2D(cl,p*2.7-t*.0009).r*.34;
 float a=smoothstep(.52,.78,n)*smoothstep(.02,.22,d.y);q=mix(q,mix(cloud*mix(.55,1.,smoothstep(.5,.85,n+.12)),q,.18),a*.88);}
-${ACES_GLSL}q=sqrt(q);${GRADE_GLSL}gl_FragColor=vec4(q,1.);}`;
+#ifdef PROBE
+${PROBE_GLSL}
+#else
+${ACES_GLSL}q=sqrt(q);${GRADE_GLSL}
+#endif
+gl_FragColor=vec4(q,1.);}`;
 
 /** The dome of the sky. clouds is a picture of noise that repeats. any: Three.js r128 has no types. */
 export function createSky(T: any, clouds: any) {
   const vec = () => ({ value: new T.Vector3() });
   const u = { sun: vec(), left: vec(), strength: vec(), state: { value: new T.Vector4() }, disc: vec(), cloud: vec(), t: { value: 0 }, cl: { value: clouds } };
-  const mesh = new T.Mesh(new T.SphereGeometry(1100, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
-  mesh.renderOrder = 5; mesh.frustumCulled = false;
+  const drawn = { side: T.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: VERTEX, fragmentShader: FRAGMENT };
+  const mesh = new T.Mesh(new T.SphereGeometry(1100, 32, 20), new T.ShaderMaterial(drawn)), probe = new T.Mesh(mesh.geometry, new T.ShaderMaterial({ ...drawn, defines: { PROBE: 1 } }));
+  mesh.renderOrder = 5; mesh.frustumCulled = probe.frustumCulled = false;
   return {
     mesh,
+    /** The same sky as light and not as colour, for the reflections of pbr.ts. It is not in the scene. */
+    probe,
     /** Sets the sky for this minute, with the sun on the side the light comes from. Fills horizon (a Three.js colour) with the sky at the
      *  horizon where the camera looks: far things fade to it, so they fade into the sky behind them. Once per picture. */
     set(minute: number, east: number, south: number, camera: any, horizon: any) {
