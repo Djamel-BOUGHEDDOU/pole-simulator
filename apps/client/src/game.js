@@ -505,7 +505,7 @@ const eatery=createRestaurants({T,scene:sc,part,merge,box:bx,cyl,list:RESTAURANT
 const rooms=createRooms({T,scene:sc,part,merge,box:bx,cyl,tex,doors:HOUSES,insides:INSIDES,colour:k=>COL[k]||eatery.colour(k)||COL[/^r/.test(k)?'resto':/^d\d/.test(k)?'dorm':'dir']});
 const vans=createVans({T,scene:sc,part,merge,box:bx,cyl,tex,height:H,ear:()=>me,audio:()=>ac,far:by3(60,80,105)});
 // two dogs. Alone they live here, online on the server
-const dogs=createDogBodies({T,scene:sc,part,merge,box:bx,cyl,sph,height:H,ear:()=>me,audio:()=>ac,far:by3(60,75,90),calm,on:()=>ambience.on});let pack=null,growled=0;const packBody=new Map();
+const dogs=createDogBodies({T,scene:sc,part,merge,box:bx,cyl,sph,height:H,ear:()=>me,audio:()=>ac,far:by3(60,75,90),calm,on:()=>ambience.on,fur:by3(0,5,12),eye:()=>cam.position});let pack=null,growled=0;const packBody=new Map();
 function dogStep(dt){if(!net&&mode=='play'){if(!pack){let n=0;pack=createDogs(FW,R,()=>++n);for(const d of pack.dogs)packBody.set(d.id,dogs.add(d.kind))}
   for(const{dog}of pack.step(dt,me.hide||me.held||inRoom(me.z)?[]:[{body:me,bite:!me.sit&&!me.safe&&lift(me)<.8}])){word(pick(DOG_WORDS.bite),me.x,me.y+4.4,me.z);hurtMe(BATTED,packBody.get(dog.id))}
   for(const d of pack.dogs)Object.assign(packBody.get(d.id),{x:d.body.x,z:d.body.z,ry:d.body.ry,sp:d.body.sp,act:d.act})}
