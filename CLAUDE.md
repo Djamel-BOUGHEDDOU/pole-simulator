@@ -125,6 +125,7 @@ python tests/online/test_contributor.py      # contributors read the requests an
 python tests/online/test_update.py            # a new version while people play, and a crash, needs pnpm build
 python tests/online/test_controls.py          # keyboard and mouse on a laptop, needs pnpm build
 python tests/online/test_rooms.py             # entering buildings, needs pnpm build
+python tests/online/test_shaders.py           # the shaders paint what the tested functions say, needs Node 24, no build
 pnpm wishes                                  # what players asked for
 pnpm logs                                    # ping, FPS and errors of the last day played, add a date for another
 python tools/map/export.py                   # after any change of the map or an obstacle in web/

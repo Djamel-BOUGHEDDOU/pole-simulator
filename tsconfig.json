@@ -4,5 +4,5 @@
     "strict": true, "noUncheckedIndexedAccess": false, "noEmit": true, "allowJs": true, "checkJs": false,
     "allowImportingTsExtensions": true, "resolveJsonModule": true, "skipLibCheck": true, "types": ["node"]
   },
-  "include": ["apps/*/src", "packages/*/src", "tests/unit"]
+  "include": ["apps/*/src", "packages/*/src", "tests/unit", "tests/online"]
 }
