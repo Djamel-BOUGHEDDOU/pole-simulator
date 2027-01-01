@@ -21,8 +21,11 @@ export function aces(light: Rgb): Rgb {
   return turn(BACK, [fit(q[0]), fit(q[1]), fit(q[2])]).map(v => Math.min(1, Math.max(0, v))) as Rgb;
 }
 
-/** A shader refuses 2 where it expects 2.0 */
-const dec = (n: number) => { const s = String(n); return /[.e]/.test(s) ? s : s + '.0'; };
+/** A number as a shader wants it: it refuses 2 where it expects 2.0 */
+export const dec = (n: number) => { const s = String(Number(n.toPrecision(9))); return /[.e]/.test(s) ? s : s + '.0'; };
 
 /** The same, for a vec3 named q. */
 export const ACES_GLSL = `q=mat3(${INTO.map(dec)})*(q*${dec(EXPOSURE)});q=(q*(q+${dec(A)})-${dec(B)})/(q*(${dec(C)}*q+${dec(D)})+${dec(E)});q=clamp(mat3(${BACK.map(dec)})*q,0.0,1.0);`;
+
+/** The last touch on every picture: a little less colour, a little more contrast, a little warmer. For a vec3 named q, as it will be shown. */
+export const GRADE_GLSL = 'q=clamp(q,0.,1.);q=mix(vec3(dot(q,vec3(.3,.59,.11))),q,.86);q=mix(q,q*q*(3.-2.*q),.2);q*=vec3(1.05,1.02,.97);';

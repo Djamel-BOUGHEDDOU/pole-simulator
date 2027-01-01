@@ -1,0 +1,149 @@
+/* The sky, coloured the way air colours it.
+
+   Air scatters blue light about six times more than red (Rayleigh). Looking up, what is seen is sunlight that air sent sideways: blue.
+   Towards the horizon there is so much air that every colour has been scattered: pale. At sunset the light has crossed forty times
+   more air than at noon and the blue has been scattered out of it on the way: orange. Dust and water (Mie) add the white glow around
+   the sun, ozone keeps the evening sky blue overhead.
+
+   The model is one scattering in a flat layer of air, which has an exact answer and costs a phone a few exponentials per pixel.
+   Two things are not physics and are said so below: the blue that light scattered twice adds, and the eye getting used to the evening.
+   The same function runs here (the colour far things fade to, and the tests) and in the shader, which is written from the same numbers. */
+import { ACES_GLSL, GRADE_GLSL, aces, dec } from './tone.ts';
+
+type Vec3 = [number, number, number];
+
+/** The minutes when the sun crosses the horizon. The lights of daylight.ts turn orange and then blue around the same minutes. */
+export const RISE = 420, SET = 1150;
+/** How high the sun stands in the middle of the day: the sine of 62 degrees. */
+const TOP = 0.883;
+
+// What each colour (red, green, blue) loses on the way straight down through the air.
+/** The air itself: 5.8, 13.5 and 33.1 millionths per metre, through 8 km of it. */
+const AIR: Vec3 = [0.0464, 0.108, 0.2648];
+/** Dust and water: every colour alike. */
+const HAZE = 0.012;
+/** Ozone absorbs orange and green and scatters nothing. */
+const OZONE: Vec3 = [0.0098, 0.0282, 0.0013];
+const THROUGH = AIR.map(a => a + HAZE) as Vec3;
+/** Haze sends light mostly straight on: 0 would be every direction alike, 1 only forward. */
+const FORWARD = 0.85;
+/** The ozone is a thin layer high up: sunlight never crosses more than this many times its depth. */
+const OZONE_PATH = 11;
+/** The horizon is drawn as the sky is a few degrees above it: lower than that it is only white. */
+const HORIZON = 0.1;
+
+/** How bright the sun is for the curve of tone.ts. */
+const SUN = 1.45;
+/** Not physics: the evening sky is twenty times darker than at noon and the eye opens up. This much more light when the sun is low. */
+const EVENING = 1.1;
+/** Not physics: light scattered more than once, which one scattering leaves out. It is blue, and it is what fills the side away from the sun.
+ *  Towards a low sun it has crossed as much air as the rest and lost its blue too. */
+const FILL = 0.35, BLUE: Vec3 = [0.3, 0.52, 1];
+/** The night, at the horizon and overhead. Not from the model: starlight and a town. */
+const NIGHT_LOW: Vec3 = [0.0088, 0.02, 0.084], NIGHT_TOP: Vec3 = [0.0012, 0.0072, 0.0625], NIGHT_CLOUD: Vec3 = [0.022, 0.03, 0.055];
+/** Clouds are high: the light on them has crossed half the air that the light on the ground has, and never more than 7 times its depth. */
+const CLOUD_HEIGHT = 0.5, CLOUD_PATH = 14, CLOUD = 1.12, CLOUD_FILL = 0.25;
+
+const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+/** How many times more air than straight up, looking this high (the sine of the angle). Rozenberg's formula: 40 at the horizon. */
+const mass = (up: number) => 1 / (up + 0.025 * Math.exp(-11 * up));
+/** 1 by day, 0 by night, and the twilight in between. */
+const daylight = (up: number) => smooth(-0.16, 0.02, up);
+const strengthOf = (up: number) => SUN * (1 + EVENING * (1 - smooth(0, 0.22, up))) * daylight(up);
+
+/** The sine of the sun's height above the horizon. Negative at night. */
+export function sunHeight(minute: number): number {
+  return TOP * Math.sin(Math.PI * (minute - RISE) / (SET - RISE));
+}
+
+/** Where the sun is: as high as the minute says, on the side the light comes from (east and south, any length), so that shadows point away from it. */
+export function sunDirection(minute: number, east: number, south: number): Vec3 {
+  const y = sunHeight(minute), flat = Math.sqrt(1 - y * y) / (Math.hypot(east, south) || 1);
+  return [east * flat, y, south * flat];
+}
+
+/** What depends on the sun alone: worked out once per picture, here and for the shader. */
+export function sunState(up: number) {
+  const m = mass(Math.max(up, 0)), strength = strengthOf(up);
+  return {
+    mass: m,
+    /** the sunlight that is left after the air, by colour */
+    left: THROUGH.map(t => Math.exp(-t * m)) as Vec3,
+    /** how strong it is, less what the ozone took */
+    strength: OZONE.map(o => strength * Math.exp(-o * Math.min(m, OZONE_PATH))) as Vec3,
+    fill: FILL * smooth(-0.2, 0.35, up) * strength,
+    night: 1 - daylight(up),
+    /** 1 when the sun is at the horizon, 0 when it is high */
+    low: 1 - smooth(0, 0.35, up),
+  };
+}
+
+/** The light that comes from this direction of the sky, before the eye. Both are of length 1, y is up. */
+export function skyLight(d: Vec3, s: Vec3, sun = sunState(s[1])): Vec3 {
+  let m = mass(Math.max(d[1], 0) + HORIZON);
+  if (Math.abs(m - sun.mass) < 0.02) m = sun.mass + 0.02; // the answer divides by this difference
+  const c = d[0] * s[0] + d[1] * s[1] + d[2] * s[2], up = Math.sqrt(Math.max(d[1], 0));
+  const warm = sun.low * (0.5 + 0.5 * c), air = 0.75 * (1 + c * c), haze = HAZE * (1 - FORWARD * FORWARD) / Math.pow(1 + FORWARD * FORWARD - 2 * FORWARD * c, 1.5);
+  return THROUGH.map((t, i) => {
+    const seen = Math.exp(-t * m);
+    const once = (AIR[i] * air + haze) / t * m * (sun.left[i] - seen) / (m - sun.mass) * sun.strength[i] * Math.exp(-OZONE[i] * m);
+    return once + sun.fill * BLUE[i] * (1 - seen) * (1 + (Math.sqrt(seen) - 1) * warm) + (NIGHT_LOW[i] + (NIGHT_TOP[i] - NIGHT_LOW[i]) * up) * sun.night;
+  }) as Vec3;
+}
+
+/** The same as it is shown, between 0 and 1. */
+export function skyColour(d: Vec3, s: Vec3, sun = sunState(s[1])): Vec3 {
+  return aces(skyLight(d, s, sun)).map(Math.sqrt) as Vec3;
+}
+
+/** The light on the clouds: white at noon, orange when the sun is low, nearly nothing at night. */
+export function cloudLight(up: number): Vec3 {
+  const m = Math.min(mass(Math.max(up, 0)), CLOUD_PATH) * CLOUD_HEIGHT, strength = strengthOf(up) / SUN, fill = CLOUD_FILL * smooth(-0.2, 0.35, up), night = 1 - daylight(up);
+  return THROUGH.map((t, i) => CLOUD * strength * (Math.exp(-t * m - OZONE[i] * Math.min(m, OZONE_PATH)) + fill * BLUE[i]) + NIGHT_CLOUD[i] * night) as Vec3;
+}
+
+const v3 = (v: number[]) => `vec3(${v.map(dec)})`;
+/** skyLight for a shader: vec3 air(vec3 d). The uniforms are the fields of sunState. */
+export const AIR_GLSL = `uniform vec3 sun,left,strength;uniform vec4 state;
+float mass(float u){return 1.0/(u+0.025*exp(-11.0*u));}
+vec3 air(vec3 d){
+float m=mass(max(d.y,0.0)+${dec(HORIZON)}),c=dot(d,sun);
+if(abs(m-state.x)<0.02)m=state.x+0.02;
+vec3 t=${v3(AIR)}+${dec(HAZE)},seen=exp(-t*m);
+vec3 once=(${v3(AIR)}*(0.75*(1.0+c*c))+${dec(HAZE * (1 - FORWARD * FORWARD))}/pow(${dec(1 + FORWARD * FORWARD)}-${dec(2 * FORWARD)}*c,1.5))/t*m*(left-seen)/(m-state.x)*strength*exp(-${v3(OZONE)}*m);
+return once+state.y*${v3(BLUE)}*(1.0-seen)*mix(vec3(1.0),sqrt(seen),state.w*(0.5+0.5*c))+mix(${v3(NIGHT_LOW)},${v3(NIGHT_TOP)},sqrt(max(d.y,0.0)))*state.z;}`;
+
+const VERTEX = 'varying vec3 v;void main(){v=normalize(position);gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}';
+const FRAGMENT = `varying vec3 v;uniform vec3 disc,cloud;uniform float t;uniform sampler2D cl;
+${AIR_GLSL}
+void main(){vec3 d=normalize(v),q=air(d);float s=max(dot(d,sun),0.);
+// the sun, and its glare
+q+=disc*(smoothstep(.99972,.99988,s)*40.+pow(s,900.)*2.)*smoothstep(-.03,0.,d.y);
+// stars: one in some of the little cubes the sky is cut into
+if(state.z>.02&&d.y>0.){vec3 p=d*190.;float h=fract(sin(dot(floor(p),vec3(12.9898,78.233,37.719)))*43758.5453);
+q+=vec3(.85,.9,1.)*(max(h-.9965,0.)*290.*smoothstep(.45,.05,length(fract(p)-.5))*state.z*smoothstep(0.,.25,d.y));}
+// clouds, lit by what is left of the sun
+if(d.y>.02){vec2 p=d.xz/(d.y+.18)*.16;float n=texture2D(cl,p+t*.0016).r*.66+texture2D(cl,p*2.7-t*.0009).r*.34;
+float a=smoothstep(.52,.78,n)*smoothstep(.02,.22,d.y);q=mix(q,mix(cloud*mix(.55,1.,smoothstep(.5,.85,n+.12)),q,.18),a*.88);}
+${ACES_GLSL}q=sqrt(q);${GRADE_GLSL}gl_FragColor=vec4(q,1.);}`;
+
+/** The dome of the sky. clouds is a picture of noise that repeats. any: Three.js r128 has no types. */
+export function createSky(T: any, clouds: any) {
+  const vec = () => ({ value: new T.Vector3() });
+  const u = { sun: vec(), left: vec(), strength: vec(), state: { value: new T.Vector4() }, disc: vec(), cloud: vec(), t: { value: 0 }, cl: { value: clouds } };
+  const mesh = new T.Mesh(new T.SphereGeometry(1100, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
+  mesh.renderOrder = 5; mesh.frustumCulled = false;
+  return {
+    mesh,
+    /** Sets the sky for this minute, with the sun on the side the light comes from. Fills horizon (a Three.js colour) with the sky at the
+     *  horizon where the camera looks: far things fade to it, so they fade into the sky behind them. Once per picture. */
+    set(minute: number, east: number, south: number, camera: any, horizon: any) {
+      const s = sunDirection(minute, east, south), sun = sunState(s[1]), c = cloudLight(s[1]);
+      u.sun.value.set(s[0], s[1], s[2]); u.left.value.set(sun.left[0], sun.left[1], sun.left[2]); u.strength.value.set(sun.strength[0], sun.strength[1], sun.strength[2]);
+      u.state.value.set(sun.mass, sun.fill, sun.night, sun.low); u.disc.value.set(sun.left[0] * sun.strength[0], sun.left[1] * sun.strength[1], sun.left[2] * sun.strength[2]);
+      u.cloud.value.set(c[0], c[1], c[2]); u.t.value += 0.016;
+      const e = camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1, far = skyColour([-e[8] / flat, 0, -e[10] / flat], s, sun);
+      horizon.setRGB(far[0], far[1], far[2]);
+    },
+  };
+}

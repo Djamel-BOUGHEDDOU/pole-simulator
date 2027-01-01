@@ -8,6 +8,8 @@ import { createZones } from './render/zones.ts';
 import { createRooms } from './render/room.ts';
 import { createDoorMarks } from './render/doors.ts';
 import { createDaylight, linearLight } from './render/daylight.ts';
+import { createSky } from './render/sky.ts';
+import { GRADE_GLSL } from './render/tone.ts';
 import { createWind } from './render/wind.ts';
 import { GROUND, createAmbience } from './sound/ambience.ts';
 import { decodeGrid } from '@pole/map';
@@ -89,7 +91,7 @@ const box=(w,h,d,c,x,y,z,p=sc,sh=1)=>{const k=[w,h,d].join(),m=new T.Mesh(geo[k]
 // painted textures are half size on low. raw: keep the exact size
 const tex=(w,h,f,raw)=>{const c=document.createElement('canvas'),k=raw||Q?1:.5,g=c.getContext('2d');c.width=w*k;c.height=h*k;g.scale(k,k);f(g,w,h);const t=new T.CanvasTexture(c);t.anisotropy=4;return t};
 // ---------- LOOK: colour grade, noise, surface grain ----------
-T.ShaderChunk.fog_fragment+='\n{vec3 q=clamp(gl_FragColor.rgb,0.,1.);float l=dot(q,vec3(.3,.59,.11));q=mix(vec3(l),q,.86);q=mix(q,q*q*(3.-2.*q),.2);gl_FragColor.rgb=q*vec3(1.05,1.02,.97);}\n';
+T.ShaderChunk.fog_fragment+=`\n{vec3 q=gl_FragColor.rgb;${GRADE_GLSL}gl_FragColor.rgb=q;}\n`;
 const fbm=(n,o,f0)=>{const a=new Float32Array(n*n);let amp=1,sum=0;for(let k=0,f=f0;k<o;k++,f*=2,amp*=.55){const g=new Float32Array(f*f).map(()=>R());sum+=amp;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n*f,v=y/n*f,i=u|0,j=v|0,s=t=>t*t*(3-2*t),p=s(u-i),q=s(v-j),I=(i+1)%f,J=(j+1)%f;a[y*n+x]+=amp*((g[j*f+i]*(1-p)+g[j*f+I]*p)*(1-q)+(g[J*f+i]*(1-p)+g[J*f+I]*p)*q)}}for(let i=0;i<a.length;i++)a[i]/=sum;return a};
 const noiseT=(n,o,f0,k=1)=>{const a=fbm(n,o,f0),t=tex(n,n,g=>{const I=g.createImageData(n,n);a.forEach((v,i)=>{const c=clamp((v-.5)*k+.5,0,1)*255;I.data[i*4]=I.data[i*4+1]=I.data[i*4+2]=c;I.data[i*4+3]=255});g.putImageData(I,0,0)},1);t.wrapS=t.wrapT=T.RepeatWrapping;return t};
 const grainT=noiseT(256,6,6,2.3);
@@ -306,8 +308,7 @@ const alphaM=(t0,at=.45,kind,t=clean(t0))=>[airy(new T.MeshLambertMaterial({map:
 {const L=[];for(const q of CAMPUS.r){const pr=q.t==1&&q.p.length>9&&q.p.every(a=>EL(a[0],a[1])>1.1&&EL(a[0],a[1])<1.75)&&q.p.some(a=>a[1]<0),st=q.t==0&&q.w==4.6;if(!pr&&!st)continue;let k=4;for(let i=1;i<q.p.length;i++){const a=q.p[i-1],b=q.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(k<l){const e=pr?-1:1,o=pr?3.1:q.w/2+1.7,x=a[0]+(b[0]-a[0])*k/l-(b[1]-a[1])/l*o*e,z=a[1]+(b[1]-a[1])*k/l+(b[0]-a[0])/l*o*e;if(x>-218&&x<260&&z>-198&&z<236&&!cellOf(x,z).some(s=>s.low?Math.hypot(s.x-x,s.z-z)<1.4:inP(s.p,x,z)||edge(s.p,x,z).d<1)&&!CAMPUS.s.some(f=>edge([[f[0],f[1]],[f[3],f[4]]],x,z).d<f[6]/2+1)&&!CAMPUS.r.some(r=>r.p.some((a,j)=>j&&edge([r.p[j-1],a],x,z).d<r.w/2+.45)))L.push([x,z,Math.atan2(b[0]-a[0],b[1]-a[1])]);k+=pr?10:19}k-=l}}
  const at=(m,p)=>{m.position.set(p[0],H(p[0],p[1]),p[1]);m.rotation.y=p[2]};chunk(merge([part(cyl(.06,.1,4.4,8),'#dfe2e6',0,2.2,0),part(cyl(.16,.2,.5,8),'#c9ccd2',0,.25,0),part(cyl(.035,.035,1.1,6),'#dfe2e6',0,4.15,0,1,1,1,1.571)]),new T.MeshLambertMaterial({vertexColors:true}),L,at,{far:140});const gm=new T.MeshLambertMaterial({color:'#f7f6ef',emissive:0xffe6b0,emissiveIntensity:0});glow.push(gm);chunk(merge([part(sph(.27),'#fff',0,4.45,.55),part(sph(.27),'#fff',0,4.45,-.55)]),gm,L,at,{sh:0,far:200});L.forEach(p=>lowBox(p[0],p[1],.3,.3))}
 // ---------- SKY ----------
-const skyU={top:{value:new T.Color},hor:{value:new T.Color},sun:{value:new T.Vector3(0,1,0)},tint:{value:sun.color},t:{value:0},day:{value:1},cl:{value:noiseT(512,7,4,2.6)}};
-const sky=new T.Mesh(new T.SphereGeometry(1100,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:skyU,vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}',fragmentShader:'varying vec3 v;uniform vec3 top,hor,sun,tint;uniform float t,day;uniform sampler2D cl;void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 c=mix(hor,top,pow(h,.55));float s=max(dot(d,normalize(sun)),0.);c+=tint*(pow(s,420.)*1.2+pow(s,14.)*.18)*day;if(d.y>.02){vec2 p=d.xz/(d.y+.18)*.16;float n=texture2D(cl,p+t*.0016).r*.66+texture2D(cl,p*2.7-t*.0009).r*.34;float a=smoothstep(.52,.78,n)*smoothstep(.02,.22,d.y);vec3 w=mix(vec3(.72,.76,.82),vec3(1.,.985,.95),smoothstep(.5,.85,n+.12))*mix(.24,1.,day);c=mix(c,mix(w,hor,.18),a*.88);}gl_FragColor=vec4(c,1.);}'}));sky.renderOrder=5;sky.frustumCulled=false;sc.add(sky);
+const heaven=createSky(T,noiseT(512,7,4,2.6)),sky=heaven.mesh;sc.add(sky);
 // railway and train
 let train;{
 train=new T.Group();for(let i=-1;i<2;i++){box(3.2,3.4,17,'#f7f7f7',0,2.4,i*17.6,train);box(3.3,1.1,16,'#1d3b6e',0,2.9,i*17.6,train);box(3.3,.5,17,'#d81f33',0,1.2,i*17.6,train)}sc.add(train)}
@@ -933,10 +934,9 @@ function hud(){phone.update();jerya.update();chat.update();$('phoneb').hidden=ph
  set($('cash').children[0],`${S.cash} DA`);set($('cash').children[1],S.abs?`Absences ${S.abs}/${MAX_ABS}`:'');
  const m=M[S.m],p=goalAt();set($('goal').children[0],E?E.t:m?m.t:'Free roam');set($('goal').children[1],p?`${E?E.d():m.d()} (${Math.round(dist(onMap(HOUSES,me),p))} m)`:S.t>=1080?`Go to ${home().n} to sleep.`:'Class at 09:00 and 14:00. The rest is up to you.');if(eatery.hint)eatery.hint.forEach((t,i)=>set($('goal').children[i],t));
  buttons();drawMap()}
-const TOPC=new T.Color(.36,.6,.86),C1=new T.Color,SKY=[[0,0x18244a],[360,0x26386b],[440,0xffb98a],[520,0xb4d3e6],[1020,0xb4d3e6],[1130,0xff9d6b],[1230,0x26346b],[1440,0x18244a]].map(a=>[a[0],new T.Color(a[1])]);
-const DARK=new T.Color('#1a2130');
-function light(){const t=mode=='title'||trying?640:rooms.shown>=0?720:S.t;let i=0;while(i<SKY.length-2&&SKY[i+1][0]<t)i++;const a=SKY[i],b=SKY[i+1];C1.copy(a[1]).lerp(b[1],clamp((t-a[0])/(b[0]-a[0]),0,1));sc.background=rooms.shown>=0?DARK:C1;sc.fog.color.copy(sc.background);
- const n=clamp((t-1080)/130,0,1);daylight(t);skyU.hor.value.copy(C1);skyU.top.value.copy(C1).multiply(TOPC);skyU.day.value=1-n;skyU.t.value+=.016;for(const m of glow)m.emissiveIntensity=n*.95;const h=(t-780)/420;sun.position.set(me.x-h*45-22,me.y+48-18*clamp(Math.abs(h),0,1)**2,me.z+36);sun.target.position.set(me.x,me.y,me.z);skyU.sun.value.copy(sun.position).sub(sun.target.position)}
+const C1=new T.Color,DARK=new T.Color('#1a2130');
+function light(){const t=mode=='title'||trying?640:rooms.shown>=0?720:S.t,h=(t-780)/420,east=-h*45-22;heaven.set(t,east,36,cam,C1);sc.background=rooms.shown>=0?DARK:C1;sc.fog.color.copy(sc.background);
+ const n=clamp((t-1080)/130,0,1);daylight(t);for(const m of glow)m.emissiveIntensity=n*.95;sun.position.set(me.x+east,me.y+48-18*clamp(Math.abs(h),0,1)**2,me.z+36);sun.target.position.set(me.x,me.y,me.z)}
 let cd=8.5,tilt=.36,camY=0;const cp=new T.Vector3;
 /* ---------- WARDROBE: the player's own body, seen from the front, above the choices ---------- */
 let lookA=0;const wardrobe=createWardrobe({turn(px){lookA-=px*.012},change(c){Object.assign(S,{hj:c.hj,av:packAvatar(c.av)});dress()},done(c){keepLook();cam.clearViewOffset();lookDone(c)}});let lookDone=()=>{};
