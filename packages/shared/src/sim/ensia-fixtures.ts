@@ -47,6 +47,16 @@ export function applyEnsiaDoorSolids(doors: readonly Door[], state: EnsiaFixture
   ];
 }
 
+/** The room for who looks for a way. It leads through the middle of a door, open or closed: there the button opens the door. */
+const GAP = 2.2;
+const POSTS: Inside['solids'] = ENSIA_FIXTURE_IDS.flatMap(id => {
+  const { axis, solid: [x, z, w, d] } = ENSIA_FIXTURES[id], side = ((axis == 'x' ? w : d) - GAP) / 2, off = (GAP + side) / 2;
+  return [-off, off].map((o): Inside['solids'][number] => axis == 'x' ? [x + o, z, side, d, 4] : [x, z + o, w, side, 4]);
+});
+export const openDoors = (room: Inside): Inside => ({ ...room, solids: [...room.solids.filter(s => !DOOR_SOLIDS.includes(s)), ...POSTS] });
+/** Is a closed door near here? at: from the middle of the room. */
+export const shutNear = (room: Inside, at: Body, reach: number): boolean => room.solids.some(s => DOOR_SOLIDS.includes(s) && Math.hypot(at.x - s[0], at.z - s[1]) < reach);
+
 function localAt(at: Body): Body {
   const centre = roomCentre(roomAt(at.x, at.z));
   return { x: at.x - centre.x, z: at.z - centre.z };
@@ -67,7 +77,10 @@ function fixtureDistance({ x, z }: Body, { kind, id }: EnsiaFixture): number {
 
 export function ensiaFixtureNear(doors: readonly Door[], at: Body): EnsiaFixture | undefined {
   if (!inEnsia(doors, at)) return;
-  const local = localAt(at);
+  const local = localAt(at), solids = doors[roomAt(at.x, at.z)]!.room!.solids;
+  // who stands before a closed door wants to go through. The light is for who stands beside it
+  const closed = ENSIA_FIXTURE_IDS.find(id => solids.includes(ENSIA_FIXTURES[id].solid) && Number.isFinite(fixtureDistance(local, { kind: 'door', id })));
+  if (closed) return { kind: 'door', id: closed };
   let best: EnsiaFixture | undefined, nearest = Infinity;
   for (const id of ENSIA_FIXTURE_IDS) {
     for (const kind of ['door', 'light'] as const) {

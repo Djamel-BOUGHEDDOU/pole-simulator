@@ -10,6 +10,8 @@ interface Setup {
   player(): { x: number; z: number };
   paintCampus(switchHeight: number): void;
   drawPlayer(g: CanvasRenderingContext2D, scale: number): void;
+  /** The way to follow, in the world. */
+  way(): readonly { x: number; z: number }[] | null;
 }
 
 const PAD = 4;
@@ -52,7 +54,7 @@ function drawPlan(room: Inside) {
 }
 
 /** Switch the existing map overlay between campus and the playable ENSIA interior. */
-export function createIndoorMap({ overlay, doors, player, paintCampus, drawPlayer }: Setup) {
+export function createIndoorMap({ overlay, doors, player, paintCampus, drawPlayer, way }: Setup) {
   const campus = overlay.querySelector<HTMLCanvasElement>('#bigc')!;
   const friends = overlay.querySelector<HTMLElement>('#friends')!;
   const closeButton = overlay.querySelector<HTMLButtonElement>('#bigx')!;
@@ -97,6 +99,22 @@ export function createIndoorMap({ overlay, doors, player, paintCampus, drawPlaye
       paint();
     });
     return button;
+  }
+
+  /** The orange line of the campus map, and a dot where it ends. */
+  function drawWay(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, wide: number) {
+    const path = way();
+    if (!path || path.length < 2) return;
+    g.save();
+    g.lineJoin = g.lineCap = 'round';
+    g.beginPath();
+    path.forEach((p, i) => i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)));
+    g.strokeStyle = '#ffffff'; g.lineWidth = wide * 1.7; g.stroke();
+    g.strokeStyle = '#ff5a1f'; g.lineWidth = wide; g.stroke();
+    const end = path[path.length - 1]!;
+    g.beginPath(); g.arc(X(end.x), Z(end.z), wide * 1.6, 0, 7);
+    g.fillStyle = '#ff5a1f'; g.strokeStyle = '#ffffff'; g.lineWidth = wide * .6; g.fill(); g.stroke();
+    g.restore();
   }
 
   function paint() {
@@ -160,6 +178,7 @@ export function createIndoorMap({ overlay, doors, player, paintCampus, drawPlaye
       g.strokeText(label, midX + lx * scale, midY + lz * scale, 21 * scale);
       g.fillText(label, midX + lx * scale, midY + lz * scale, 21 * scale);
     }
+    drawWay(g, v => midX + (v - centre.x) * scale, v => midY + (v - centre.z) * scale, 4);
     g.fillStyle = EXIT;
     g.fillText('Exit', midX, height - 4 * scale);
     g.save();
@@ -201,6 +220,7 @@ export function createIndoorMap({ overlay, doors, player, paintCampus, drawPlaye
       g.rotate(yaw);
       g.drawImage(plan, (centre.x - at.x - mapWidth / 2) * unit,
         (centre.z - at.z - mapHeight / 2) * unit, mapWidth * unit, mapHeight * unit);
+      drawWay(g, v => (v - at.x) * unit, v => (v - at.z) * unit, 7);
       g.restore();
       return true;
     },

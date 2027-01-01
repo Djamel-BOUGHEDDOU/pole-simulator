@@ -23,3 +23,4 @@
 #online:not([hidden])~#play{min-height:44px;margin-top:10px;background:none;box-shadow:none;color:inherit;font:700 16px Nunito,sans-serif;text-decoration:underline}
 #title #simnote{color:#14213a;text-shadow:none;margin:0 0 8px;padding:9px 12px;border-radius:12px;background:#ffe2a6;font-size:15px}
 @media(max-height:560px){#studybar{top:120px}#classroom{max-height:calc(100% - 24px)}#classroom .idea{min-height:0}}
+body:has(#studybar:not([hidden])) #toast{top:44%}

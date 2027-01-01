@@ -2,11 +2,30 @@
 
 Ideas of the owner for later. **Nothing here is approved or started.** Each one needs a plan and a yes first. What players ask for is elsewhere: `pnpm wishes`.
 
+## Fun activities: the new direction (2 January 2027)
+
+The owner wants more things that are simply fun to do together. Anybody may propose to build one: open an issue first, so that two people do not do the same.
+
+### Paintball, the first one
+- A paint gun that shoots balls of colour. You aim, and the paint stays visible on people, walls and the ground for a while.
+- A hit takes health and can knock somebody out. Then it works like a fight: a card says who did it, K/D counts, and you are back after 3 seconds.
+- Later: teams with a colour each, a limited number of balls with places to refill, and a match with a winner.
+
+Notes for whoever plans it:
+- It is a colourful toy, clearly not a real weapon, and nothing is copied from another game.
+- The server decides every hit. The phone only says where it aims and that it shoots. The ball flies slowly enough to see it and to step aside, which is also fair when the ping is high.
+- Aiming has to work with one thumb in portrait, and with the mouse. Some help with aiming on phones.
+- Paint marks cost FPS: one shared picture, a fixed number of marks, the oldest disappears first.
+- It follows the switch of the owner: only in the ring, or everywhere. Nobody is hit inside buildings, on a bench, at a table, in a race or in the first seconds.
+- Small steps: one gun and one ball in the ring, then the marks, then everywhere, then teams.
+
+Open questions: does everybody have the gun, or is it picked up or bought? Does it work together with punches and kicks?
+
 ## Two modes: arcade and simulation (1 January 2027, replaces the three modes below)
 
 The owner's decision, because few people are online at once: chill and fights share one world.
 
-- **Arcade** is the campus of today: chill, with one arena for fights. Nobody can hit anybody outside it.
+- **Arcade** is the campus of today: chill, with one arena for fights. Nobody can hit anybody outside it. Since 2 January 2027 the owner can open fights everywhere with a switch in the admin panel, because players asked for it.
 - The arena stands in the north of the map and attracts people. There you organise fights, and each player has a score: knock-outs and times knocked out (K/D), wins, losses.
 - The punch and kick buttons appear only in the ring. At first they stayed everywhere and showed an invitation to the arena; players found it annoying.
 - Step 1, the arena itself and peace everywhere else, is live. Step 2, organised fights, scores and the board of the week, is built. Accounts have an empty place named `sim` for the progress of the simulation mode.

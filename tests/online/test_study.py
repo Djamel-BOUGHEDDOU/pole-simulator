@@ -14,6 +14,7 @@ srv=start(PORT,DATA,'18,1005',505)
 # a second campus, where everybody starts inside the restaurant: rooms stand 200 apart, in the order of the doors
 RESTO=[d['key'] for d in json.load(open(ROOT/'packages/map/data/doors.json',encoding='utf-8'))].index('resto');srv2=start(PORT+1000,tempfile.mkdtemp(prefix='pole-'),f'{RESTO*200},1004',1250)
 GO="""([x,z])=>new Promise(ok=>{const t0=performance.now(),f=()=>{const g=game,dx=x-g.me.x,dz=z-g.me.z,d=Math.hypot(dx,dz);if(d<.35||performance.now()-t0>9000){g.joy(0,0);return ok(d)}g.setYaw(0,.3);const k=Math.min(1,.35+d/3);g.joy(dx/d*k,dz/d*k);requestAnimationFrame(f)};f()})"""
+srv3=start(PORT+2000,tempfile.mkdtemp(prefix='pole-'),'0,1035.5',505) # and a third, where everybody starts at the entrance of ENSIA
 VIEW='game.studyUi.view'
 try:
     for _ in range(60):
@@ -54,6 +55,16 @@ try:
         check('the restaurant offers a meal and a job',[x.split(' ',1)[1] for x in e.locator('#studybar .deeds button').all_inner_texts()]==['Eat, 10 DA','Wash dishes, +60 DA'],e.inner_text('#studybar'));shot(e,'11-places')
         e.locator('#studybar .deeds button').first.tap();e.wait_for_selector('#studybar .busy');shot(e,'12-busy');e.wait_for_function(f'{VIEW}.me.money==190&&!{VIEW}.me.busy',timeout=30000);check('a meal takes a moment and costs 10 DA',True)
         e.tap('#studybar .values');check('everybody is asked what to change',e.locator('#studies .ideas').is_visible());shot(e,'13-ideas');e.tap('#studies .ideas');check('and can write it',e.evaluate('game.mode')=='panel')
+        f=phone(f'http://localhost:{PORT+2000}/');join(f,'#sim','Newcomer');f.wait_for_selector('#studies:not([hidden])');f.tap('#studies button');f.wait_for_function('game.guide.path&&game.guide.mark');f.wait_for_timeout(900);shot(f,'14-arrows')
+        check('from the entrance: arrows to a free seat, and the metres on the card',f.evaluate('game.guide.path.length')>2 and ' m' in f.inner_text('#studybar .next') and 'TD classroom' in f.inner_text('#studybar .next'),f.inner_text('#studybar'))
+        f.tap('#map');f.wait_for_timeout(500);shot(f,'15-map');f.tap('#bigx');corners=f.evaluate('game.guide.path.slice(1)');opened=0
+        for i,c in enumerate(corners):
+            f.evaluate(GO,[c['x'],c['z']])
+            if f.evaluate('game.guide.shut') and not opened:
+                check('a closed door on the way: the card says so, the button opens it','Open the door' in f.inner_text('#studybar .next') and f.inner_text('#ba')=='Open door',[f.inner_text('#studybar .next'),f.inner_text('#ba')]);shot(f,'16-door');f.tap('#ba');f.wait_for_function('!game.guide.shut');opened=1
+            left=f.evaluate(GO,[c['x'],c['z']])
+        f.wait_for_timeout(300);shot(f,'17-seat');check('the door was closed',opened==1);check('who follows them can sit down',f.inner_text('#ba')=='Sit',[left,f.evaluate('[game.me.x,game.me.z]'),corners])
+        f.tap('#ba');f.wait_for_function('game.me.sit');f.wait_for_timeout(400);check('and then the arrows are gone',f.evaluate('game.guide.path')==None)
         check('no page errors',not errs,errs);b.close()
-finally:srv.kill();srv2.kill()
+finally:srv.kill();srv2.kill();srv3.kill()
 print('\nRESULT:','everything works' if not bad else 'FAILED '+', '.join(bad));sys.exit(bool(bad))
