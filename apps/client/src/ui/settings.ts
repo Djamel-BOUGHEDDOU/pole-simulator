@@ -10,6 +10,9 @@ interface Setup {
   toast(t: string): void;
   /** The game on the home screen: the button is there only when this browser can do it. */
   install: { can(): boolean; open(): void };
+  /** Everybody else online, null outside the shared world. */
+  people(): { id: number; name: string }[] | null;
+  reportName(id: number): void;
   /** The phone was linked, or not any more. */
   linked(): void;
 }
@@ -24,7 +27,7 @@ const google = () => (loading ??= new Promise((ok, no) => {
 const node = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 const button = (text: string, f: (b: HTMLButtonElement) => void, cls = '') => { const b = node('button', text, cls) as HTMLButtonElement; b.type = 'button'; b.onclick = () => f(b); return b; };
 
-export function createSettings({ graphics, sounds, fps, toast, linked, install }: Setup) {
+export function createSettings({ graphics, sounds, fps, toast, linked, install, people, reportName }: Setup) {
   const root = node('div'), box = node('div', '', 'in'), mine = node('section');
   root.id = 'settings'; root.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', W.title);
   root.append(box); document.body.append(root);
@@ -39,6 +42,30 @@ export function createSettings({ graphics, sounds, fps, toast, linked, install }
     names.forEach((n, i) => { const b = button(n, () => { if (b.getAttribute('aria-pressed') == 'true') return; for (const o of r.children) o.setAttribute('aria-pressed', String(o == b)); pick(i); }); b.setAttribute('aria-pressed', String(i == on)); r.append(b); });
     return r;
   };
+  const told = new Set<number>();
+  /** Somebody found a way around the list of bad words: everybody online can be chosen here. */
+  function names(): HTMLElement[] {
+    const all = people();
+    if (!all) return [];
+    const part = node('section', '', 'names'), list = all.filter(p => !told.has(p.id)).sort((a, b) => a.name.localeCompare(b.name));
+    part.append(node('h3', W.name), node('p', W.nameWhy));
+    if (!list.length) { part.append(node('p', W.nobody)); return [part]; }
+    const pick = document.createElement('select');
+    pick.setAttribute('aria-label', W.who);
+    pick.append(new Option(W.who, ''), ...list.map(p => new Option(p.name, String(p.id))));
+    const send = button(W.report, () => {
+      const p = list.find(p => String(p.id) == pick.value);
+      if (!p) return;
+      told.add(p.id); reportName(p.id);
+      const next = names()[0];
+      next.append(node('p', W.reported.replace('{name}', () => p.name), 'say'));
+      part.replaceWith(next);
+    }, 'danger');
+    send.disabled = true;
+    pick.onchange = () => { send.disabled = !pick.value; };
+    part.append(pick, send);
+    return [part];
+  }
   /** The part about the account. It stays away when this server cannot link. */
   async function drawAccount(say = '') {
     const n = ++turn;
@@ -71,7 +98,7 @@ export function createSettings({ graphics, sounds, fps, toast, linked, install }
     open(then = () => {}) {
       closed = then;
       box.replaceChildren(node('h2', W.title), ...(install.can() ? [button('📲 ' + APP_WORDS.title, () => { close(); install.open(); }, 'install')] : []), node('h3', W.graphics), node('p', W.restarts), row([W.auto, ...graphics.names], graphics.kept() + 1, i => graphics.pick(i - 1), 'graphics'), node('small', W.now.replace('{level}', graphics.names[graphics.now])),
-        node('h3', W.sounds), row(sounds.names, sounds.on(), sounds.pick, 'sounds'), node('h3', W.fps), row(fps.names, fps.on(), fps.pick, 'fps'), mine, button(W.close, close, 'done'));
+        node('h3', W.sounds), row(sounds.names, sounds.on(), sounds.pick, 'sounds'), node('h3', W.fps), row(fps.names, fps.on(), fps.pick, 'fps'), ...names(), mine, button(W.close, close, 'done'));
       mine.replaceChildren();
       root.hidden = false; box.scrollTop = 0;
       void drawAccount();

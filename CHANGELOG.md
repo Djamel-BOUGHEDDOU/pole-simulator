@@ -3,6 +3,7 @@
 ## Next
 
 ### Added
+- Report a name, in the settings while online: choose somebody of everybody here whose name got around the list of bad words. It works like the other reports: three people on two connections, and they are out for ten minutes. The owner sees it in the panel.
 - 36 campus bikes instead of 5: at every school, the Library, the restaurant and all six residences.
 - A punch or a kick also catches somebody on a bike at full speed, and they fall off. Before, it nearly always missed: the bike was gone when the foot arrived.
 - The Simulator shows the way to class: orange arrows on the ground, from where you stand to a free seat in the right room, the same line on the map of ENSIA, and the metres that are left. Outside they lead to the school.

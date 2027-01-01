@@ -6,6 +6,7 @@ export const REASONS = [
   { key: 'hate', label: 'Against a region, a religion, girls or boys', counts: true },
   { key: 'bother', label: 'Does not leave somebody alone', counts: true },
   { key: 'noise', label: 'Shouting or loud noise', counts: true },
+  { key: 'name', label: 'A bad or invalid name', counts: true },
 ] as const satisfies readonly { key: string; label: string; counts: boolean }[];
 export type Reason = typeof REASONS[number]['key'];
 

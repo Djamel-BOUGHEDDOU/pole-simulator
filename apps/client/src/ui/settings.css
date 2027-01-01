@@ -6,3 +6,4 @@
 #settings button[aria-pressed=true]{background:#ffe2a6;border-color:#d8402a}#settings .danger{background:none;color:#b3202c;border-color:#b3202c40}#settings .done{margin-top:18px!important;min-height:54px;background:#ff5a1f;color:#fff;font-size:17px}
 #settings .google{display:flex;justify-content:center;min-height:44px;margin:8px 0}#settings .say{padding:8px 12px;border-radius:12px;background:#ffe2a6}
 #settings .install{margin-bottom:6px;background:#14213a;color:#fff}
+#settings select{width:100%;min-height:48px;margin:0 0 7px;padding:0 10px;border:3px solid #e0d6c0;border-radius:14px;background:#fff;color:#14213a;font:800 16px Nunito,sans-serif}#settings button:disabled{opacity:.45}
