@@ -15,7 +15,7 @@ describe('the arena', () => {
     const before = decodeGrid(campus.h), after = campusGround(campus);
     for (const r of campus.r) for (const [x, z] of r.p) if (r.t == 0 && x > before.x && z > before.z && x < before.x + before.nx * 2 - 4 && z < before.z + before.nz * 2 - 4) expect(sampleHeight(after, x, z), `${x} ${z}`).toBeCloseTo(sampleHeight(before, x, z), 2);
     let changed = 0;
-    for (let i = 0; i < before.v.length; i++) if (before.v[i] != after.v[i]) changed++;
+    for (let i = 0; i < before.v.length; i++) if (before.v[i] != after.v[i] && before.z + Math.floor(i / before.nx) * before.c < -130) changed++; // further south is the square, which has its own test
     expect(changed).toBeLessThan(260);
     expect(campus.t.length - campusTrees(campus).length).toBeLessThan(8);
   });

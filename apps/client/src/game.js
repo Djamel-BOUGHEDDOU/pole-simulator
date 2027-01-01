@@ -20,7 +20,7 @@ import { createMotionBlur } from './render/blur.ts';
 import { GRADE_GLSL } from './render/tone.ts';
 import { createWind } from './render/wind.ts';
 import { GROUND, createAmbience } from './sound/ambience.ts';
-import { campusGround, campusTrees, decodeGrid } from '@pole/map';
+import { squareOf, campusGround, campusTrees, decodeGrid } from '@pole/map';
 import { SETTINGS_WORDS, ARENA_WORDS, ANIMATOR, CLOTH, HAIR, HEIGHTS, NICK_WORDS, SKIN, ITEMS as MENU, SONEX, KIOSK, SNACKS, WOLF_BOTS, HIT_WORDS, OUT_WORDS, SOURCE, GUARDS, DOG_WORDS, RESIDENCES, mayEnter } from '@pole/content';
 import { ARENA, arenaSolids, cleared, inArena, ACT, BAT, BITE, BY_BAT, BY_DOG, DOG, createDogs, createGuards, guard, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, ACROSS, CURVES, GARDENS, onCurve, BENCHES, BENCH, beforeBench, freeSpot, bikeStands, CIRCLE, TABLES, TABLE, createTables, stoolAt, tableNear, tableSolids, HEALTH, MOVES, POSTURE, STEP, createCircle, newAvatar, packAvatar, parseAvatar, seatAt, createFleet, clamp, crosses, edge, inP, floorOf, LEDGE, pushOut, sampleHeight, inRoom, keepInRoom, onMap, roomAt, roomCentre, insideOf, throughDoor } from '@pole/shared';
 import { netPlay, seatKept } from './net/online.ts';
@@ -141,7 +141,7 @@ const lowBox=(x,z,w,d)=>addSolid({low:1,x,z,w,d,x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+
 const build=(m,P,U,shadow)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));if(U)g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.computeVertexNormals();const q=new T.Mesh(g,m);q.castShadow=!!shadow;q.receiveShadow=true;sc.add(q);return q};
 const two=c=>grain(new T.MeshLambertMaterial({color:c,side:T.DoubleSide}),.3,.22,.3);
 // ---------- GROUND: real heights, with everything flat painted on it ----------
-const HG=campusGround(CAMPUS),OG=decodeGrid(TOWN.h),samp=sampleHeight;
+const SQUARE=squareOf(CAMPUS),HG=campusGround(CAMPUS),OG=decodeGrid(TOWN.h),samp=sampleHeight;
 const HX=HG.x+(HG.nx-1)*HG.c,HZ=HG.z+(HG.nz-1)*HG.c,H=(x,z)=>inRoom(z)?0:x>HG.x&&x<HX&&z>HG.z&&z<HZ?samp(HG,x,z):samp(OG,x,z);
 // what is under the feet: one byte for each square unit
 const GD={w:HX-HG.x|0,h:HZ-HG.z|0};GD.v=new Uint8Array(GD.w*GD.h);
@@ -195,7 +195,7 @@ let isGreen=()=>false,shadeGround=()=>{};
 {const BE=GARDENS; // the eight oval gardens: x, z, turn
  const EX=80.5*.945,EZ=55.5*.945,K=by3(6,8,11),cv=document.createElement('canvas');cv.width=EX*2*K;cv.height=EZ*2*K;const g=cv.getContext('2d');g.scale(K/2,K/2);g.translate(28+EX*2,145+EZ*2); // from here: real metres
  const el=(x,z,a,b,r=0)=>{g.beginPath();g.ellipse(x,z,a,b,r,0,7)};
- el(-28,-145,EX*2,EZ*2);g.save();g.clip();g.fillStyle='#cbbfad';g.fillRect(-220,-270,400,260);g.strokeStyle='#b5a996';g.lineWidth=.35;for(let i=-220;i<180;i+=5){g.beginPath();g.moveTo(i,-270);g.lineTo(i,-10);g.stroke()}for(let i=-270;i<0;i+=5){g.beginPath();g.moveTo(-220,i);g.lineTo(180,i);g.stroke()}
+ shape(g,SQUARE.edge.map(([x,z])=>[x*2,z*2]));g.save();g.clip();g.fillStyle='#cbbfad';g.fillRect(-220,-270,400,260);g.strokeStyle='#b5a996';g.lineWidth=.35;for(let i=-220;i<180;i+=5){g.beginPath();g.moveTo(i,-270);g.lineTo(i,-10);g.stroke()}for(let i=-270;i<0;i+=5){g.beginPath();g.moveTo(-220,i);g.lineTo(180,i);g.stroke()}
  for(let i=0;i<5000;i++){g.fillStyle=i%2?'#ffffff16':'#8a7a6014';g.fillRect(-220+R()*400,-270+R()*260,1+R()*3,1+R()*3)}
  // yellow gardens
  g.lineWidth=3;g.strokeStyle='#f7f0e0';for(const p of[[[-118,-99],[-75,-104],[-55,-98],[-25,-88],[0,-93],[22,-97],[44,-88],[47,-70],[42,-54],[0,-43],[-40,-41],[-85,-46],[-125,-58],[-133,-75],[-130,-90]],[[-122,-171],[-70,-172],[-55,-182],[-35,-197],[0,-199],[33,-212],[32,-230],[25,-243],[-20,-245],[-60,-242],[-100,-230],[-135,-210],[-141,-195],[-135,-180]]]){curve(g,p);g.fillStyle='#c79d6b';g.fill();g.stroke()}
@@ -216,10 +216,9 @@ let isGreen=()=>false,shadeGround=()=>{};
   for(const[w0,w1,h]of[[front,back,.57],[back,out,.95]]){const y0=PT-.1,y1=PT+h,Qd=(A,B,ya,C,D,yb)=>P.push(A[0],ya,A[1],B[0],ya,B[1],C[0],yb,C[1],A[0],ya,A[1],C[0],yb,C[1],D[0],yb,D[1]);for(let k=0;k<n;k++){const A=at(k,w0),B=at(k+1,w0),C=at(k+1,w1),D=at(k,w1);Qd(A,B,y1,C,D,y1);Qd(A,B,y0,B,A,y1);Qd(D,C,y0,C,D,y1)}for(const k of[0,n]){const A=at(k,w0),D=at(k,w1);Qd(A,D,y0,D,A,y1)}}
   for(let k=0;k<n;k+=2){const p=[at(k,front),at(k+2,front),at(k+2,out),at(k,out)],xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);addSolid({p,thin:1,h:.9,y:PT,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)})}}build(two(c0),P,0,1)}
  // stone retaining wall with a low parapet
- const P=[],C=[];const gap=(x,z)=>CAMPUS.es.some(i=>{const f=CAMPUS.s[i],l=Math.hypot(f[3]-f[0],f[4]-f[1]),ux=(f[3]-f[0])/l,uz=(f[4]-f[1])/l,a=(x-f[0])*ux+(z-f[1])*uz,b=Math.abs((x-f[0])*uz-(z-f[1])*ux);return b<f[6]/2+.5&&a>-7&&a<l+2})||CAMPUS.r.some(q=>q.t==0&&q.p.some((a,j)=>j&&edge([q.p[j-1],a],x,z).d<q.w/2+.6));
- for(let i=0;i<240;i++){const q=k=>{const a=k/240*6.28319;return[-14+Math.sin(a)*EX,-72.5+Math.cos(a)*EZ]},[x,z]=q(i),[X,Z]=q(i+1);if(gap(x,z)||gap(X,Z))continue;const y0=Math.min(H(-14+(x+14)*1.03,-72.5+(z+72.5)*1.03),PT)-1.5,y1=PT+.75,nx=(x+14)*.006,nz=(z+72.5)*.006;
-  P.push(x,y0,z,X,y0,Z,X,y1,Z,x,y0,z,X,y1,Z,x,y1,z);C.push(x+nx,y1,z+nz,X+nx,y1,Z+nz,X-nx,y1,Z-nz,x+nx,y1,z+nz,X-nx,y1,Z-nz,x-nx,y1,z-nz,x-nx,PT,z-nz,X-nx,PT,Z-nz,X-nx,y1,Z-nz,x-nx,PT,z-nz,X-nx,y1,Z-nz,x-nx,y1,z-nz);
-  const p=[[x+nx,z+nz],[X+nx,Z+nz],[X-nx,Z-nz],[x-nx,z-nz]],xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);addSolid({p,thin:1,h:.7,y:PT,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)})}
+ const P=[],C=[];SQUARE.walls.forEach(({a:[x,z],b:[X,Z],parapet},i)=>{const s=SQUARE.solids[i],y0=Math.min(H(x+(x+14)*.03,z+(z+72.5)*.03),H(X+(X+14)*.03,Z+(Z+72.5)*.03),PT)-1.5,y1=PT+(parapet?.75:.05),nx=(x+14)*.006,nz=(z+72.5)*.006;
+  P.push(x,y0,z,X,y0,Z,X,y1,Z,x,y0,z,X,y1,Z,x,y1,z);if(parapet)C.push(x+nx,y1,z+nz,X+nx,y1,Z+nz,X-nx,y1,Z-nz,x+nx,y1,z+nz,X-nx,y1,Z-nz,x-nx,y1,z-nz,x-nx,PT,z-nz,X-nx,PT,Z-nz,X-nx,y1,Z-nz,x-nx,PT,z-nz,X-nx,y1,Z-nz,x-nx,y1,z-nz);
+  addSolid({...s,thin:1,h:.7,y:PT})});
  build(two('#cbbfa8'),P,0,1);build(two('#f1eadb'),C,0,0)}
 // ---------- STAIRS ----------
 {const st=[],ch=[],ra=[];for(const[x0,z0,y0,x1,z1,y1,w]of CAMPUS.s){const L=Math.hypot(x1-x0,z1-z0),dy=y1-y0,n=Math.max(2,Math.round(Math.abs(dy)/.27)),ry=Math.atan2(x1-x0,z1-z0),nx=(z1-z0)/L,nz=-(x1-x0)/L;

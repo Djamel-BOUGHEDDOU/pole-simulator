@@ -2,7 +2,8 @@ import { inRoom, keepInRoom, type Door } from './rooms.ts';
 import { clamp, crosses, edge, inP, type Pt, type Seg } from './geom.ts';
 
 /** Height grid: v holds centimetres (already scaled to game units x 100). */
-export interface Grid { x: number; z: number; c: number; nx: number; nz: number; v: ArrayLike<number> }
+/** flat: something built that carries people above the ground, or -Infinity. */
+export interface Grid { x: number; z: number; c: number; nx: number; nz: number; v: ArrayLike<number>; flat?(x: number, z: number): number }
 /** A box (low) or a polygon that nobody can walk through. seg = thin wall that must not be crossed in one step.
  *  hop = low enough to jump over or stand on: its height above the ground. Without it, nobody gets over. */
 export interface Solid { hop?: number; low?: number; x?: number; z?: number; w?: number; d?: number; p?: Pt[]; seg?: Seg; x0: number; x1: number; z0: number; z1: number }
@@ -16,7 +17,8 @@ export const LIMITS = { x0: -218, x1: 262, z0: -198, z1: 238 };
 export function sampleHeight(g: Grid, x: number, z: number): number {
   const f = clamp((x - g.x) / g.c, 0, g.nx - 1.001), k = clamp((z - g.z) / g.c, 0, g.nz - 1.001);
   const i = f | 0, j = k | 0, a = f - i, b = k - j, n = j * g.nx + i, v = g.v;
-  return (v[n] * (1 - a) * (1 - b) + v[n + 1] * a * (1 - b) + v[n + g.nx] * (1 - a) * b + v[n + g.nx + 1] * a * b) / 100;
+  const y = (v[n] * (1 - a) * (1 - b) + v[n + 1] * a * (1 - b) + v[n + g.nx] * (1 - a) * b + v[n + g.nx + 1] * a * b) / 100;
+  return g.flat ? Math.max(y, g.flat(x, z)) : y;
 }
 
 /** Feet this far below a top still make it: you pull yourself up. A jump lifts the feet 1.27, a low wall is 1.6. */
