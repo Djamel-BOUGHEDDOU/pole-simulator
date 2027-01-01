@@ -36,7 +36,7 @@ try:
             check('says that it is a game order',"nothing is really sold" in g.inner_text('#phone footer'));check('no link out of the game',g.evaluate("document.querySelectorAll('#phone a').length")==0);g.click('.put')
             # riders serve the crowd too: play on quickly in an open place, with a rider's customer in view
             r=g.evaluate("""()=>{const G=game;G.me.x=0;G.me.z=-29;let n=0,s=0,most=0,was=0;for(let i=0;i<4800;i++){G.hp=100;G.S.t=660;G.tr=0;G.tick(.05);const c=G.people.find(p=>p.kind=='student'&&p.hold>4.9);if(c&&!was)n++;was=!!c;most=Math.max(most,G.people.filter(p=>p.bike).length)}return{n,riders:most,mode:G.mode}}""")
-            check('a rider comes by now and then, one at a time',2<=r['n']<=12 and r['riders']==1,r)
+            check('a rider comes by now and then, one at a time, and mine may still be on the way home',2<=r['n']<=12 and 1<=r['riders']<=2,r)
             if OUT:
                 k=g.evaluate("""()=>{const G=game;for(let i=0;i<9000;i++){G.hp=100;G.S.t=660;G.tr=0;G.tick(.05);const f=G.fleet.riders.find(r=>r.phase=='give'&&r.t>1.3&&r.t<1.6);if(f){const a=f.body,b=f.to,x=(a.x+b.x)/2,z=(a.z+b.z)/2,n=Math.atan2(b.x-a.x,b.z-a.z)+1.57;let ok=1;for(let d=1;d<9;d++)if(G.wallAt(x+Math.sin(n)*d,G.H(x,z)+2,z+Math.cos(n)*d))ok=0;if(!ok)continue;requestAnimationFrame=()=>0;G.me.x=x+Math.sin(n)*9;G.me.z=z+Math.cos(n)*9;G.tick(.05);setTimeout(()=>G.closeup(x+Math.sin(n)*6,z+Math.cos(n)*6,3,x,z,1.7),120);return 1}}return 0}""");g.wait_for_timeout(300);shot(g,'solo7_students') if k else None
             check('no page errors, alone',not g.errs,g.errs);g.context.browser.close()
