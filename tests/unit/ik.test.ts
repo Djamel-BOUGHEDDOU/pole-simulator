@@ -49,23 +49,32 @@ test('on flat ground nothing changes', () => {
   expect(w.c.bd.position.y).toBeCloseTo(0, 6);
 });
 
+/** The ground rises to the east by this much for each unit, and the body is 0.8 of its own units, as in walker(). */
+const RISE = 0.5, SIZE = 0.8, east = (x: number) => x * RISE;
+
 test('across a slope the hips come down to the lower foot and the knee of the higher one bends', () => {
-  const w = walker({ 5: 0.05, 7: 0.05 }), rise = 0.5; // the ground rises to the east, the body faces south: one foot stands higher
-  w.settle(x => x * rise);
-  const [, leftKnee, , rightKnee] = w.angles(), step = rise * APART; // what the ground rises over half the width of the feet, in the units of the body
+  // it faces south: the first foot of pose() (joints 4 and 5) is at -APART, to the west, where the ground is lower
+  const w = walker({ 5: 0.05, 7: 0.05 }), step = RISE * APART; // what the ground rises over half the width of the feet, in the units of the body
+  w.settle(east);
+  const [, westKnee, , eastKnee] = w.angles();
   expect(w.c.bd.position.y).toBeCloseTo(-step, 3);
-  expect(Math.max(leftKnee, rightKnee)).toBeGreaterThan(0.3);
-  expect(Math.min(leftKnee, rightKnee)).toBeCloseTo(0.05, 2);
-  // both soles are on the ground: each sole is as far under the hips as the ground under it
-  const f = w.c.feet!;
-  [0, 1].forEach(i => { const [, down] = footAt(w.angles()[i * 2], w.angles()[i * 2 + 1]); expect(down).toBeCloseTo(footAt(0, 0.05)[1] + f[2] - f[i], 4); });
+  expect(westKnee).toBeCloseTo(0.05, 2);
+  expect(eastKnee).toBeGreaterThan(0.3);
+  // both soles are on their ground, worked out here from where the feet are: under the hips by the drawn leg, less what the hips came down, less the ground
+  const drawn = footAt(0, 0.05)[1];
+  [-1, 1].forEach((side, i) => { const ground = east(side * APART * SIZE) / SIZE; expect(footAt(w.angles()[i * 2], w.angles()[i * 2 + 1])[1]).toBeCloseTo(drawn + w.c.bd.position.y - ground, 3); });
 });
 
-test('the body turned round, it is the other knee that bends', () => {
-  const a = walker({ 5: 0.05, 7: 0.05 }), b = walker({ 5: 0.05, 7: 0.05 });
-  b.c.ry = Math.PI;
-  a.settle(x => x * 0.5); b.settle(x => x * 0.5);
-  expect(a.angles()[1] > a.angles()[3]).toBe(b.angles()[1] < b.angles()[3]);
+test('the body turned round, it is the other knee that bends; turned a quarter, neither', () => {
+  const knees = (heading: number) => { const w = walker({ 5: 0.05, 7: 0.05 }); w.c.ry = heading; w.settle(east); return [w.angles()[1], w.angles()[3], w.c.bd.position.y]; };
+  const [west, eastward] = knees(Math.PI); // facing north: the first foot is now to the east
+  expect(west).toBeGreaterThan(0.3);
+  expect(eastward).toBeCloseTo(0.05, 2);
+  for (const heading of [Math.PI / 2, -Math.PI / 2]) { // facing along the rise: both feet at the same height
+    const [a, b, hips] = knees(heading);
+    expect(a).toBeCloseTo(b, 3);
+    expect(Math.abs(hips)).toBeLessThan(0.03);
+  }
 });
 
 test('a ledge is not a step: the foot does not go down a wall, and nobody crouches beside one', () => {

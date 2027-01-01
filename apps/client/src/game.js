@@ -9,7 +9,7 @@ import { createRooms } from './render/room.ts';
 import { createDoorMarks } from './render/doors.ts';
 import { createDaylight, linearLight } from './render/daylight.ts';
 import { createSky } from './render/sky.ts';
-import { createLampLight, slopeAt } from './render/lamps.ts';
+import { createLampLight, nightOf, slopeAt } from './render/lamps.ts';
 import { createShine } from './render/pbr.ts';
 import { GRADE_GLSL } from './render/tone.ts';
 import { createWind } from './render/wind.ts';
@@ -814,7 +814,7 @@ function pose(c,dt){
  const f=Math.exp(-7*dt);if(Math.abs(c.kx)+Math.abs(c.kz)>.1){c.x+=c.kx*dt;c.z+=c.kz*dt;c.kx*=f;c.kz*=f;bump(c,.6)}
  {const gy=H(c.x,c.z);c.y+=(gy-c.y)*Math.min(1,dt*18);if(Math.abs(gy-c.y)>2)c.y=gy}
  const ti=mode=='title',d=ti?Math.hypot(c.x-cam.position.x,c.z-cam.position.z)*by3(1,.8,.6):dist(c,me);c.atk=Math.max(0,c.atk-dt);c.hurt=Math.max(0,c.hurt-dt);if(c.fall)c.fall=Math.max(0,c.fall-dt*.8);
- c.g.visible=!c.inside&&d<by3(60,80,105)&&!(c==me&&(me.hide||mode=='title'))&&(ti||c==me||(c.x-cam.position.x)*fwd.x+(c.z-cam.position.z)*fwd.z>-4);if(!c.g.visible)return;
+ c.g.visible=!c.inside&&d<by3(60,80,105)&&!(c==me&&(me.hide||mode=='title'))&&(ti||c==me||(c.x-cam.position.x)*fwd.x+(c.z-cam.position.z)*fwd.z>-4);if(!c.g.visible){c.feet&&c.feet.fill(0);return}
  const sh=!ti&&d<by3(14,26,36);if(c.shw!==sh){c.shw=sh;c.g.traverse(m=>{if(m.isMesh&&m!=c.bar)m.castShadow=sh&&!m.userData.face})}
  const p=PZ,t=performance.now()/1000;let stand=0;p.fill(0);p[13]=.1;
  if((c==me&&me.ride)||c.act==ACT.ride){const b=c!=me||me.ride=='bike';if(b){c.ph+=(c==me?me.v:c.sp)*dt*.55;const q=Math.sin(c.ph),k=Math.cos(c.ph);p[0]=p[2]=-1.02;p[1]=p[3]=-.42;p[8]=.42;p[13]=.02;p[4]=-1.02+q*.34;p[6]=-1.02-q*.34;p[5]=1.28-k*.3;p[7]=1.28+k*.3;p[11]=.36}else{p[9]=1.1;p[13]=.75;p[1]=p[3]=-.5;p[4]=-.45;p[6]=.35;p[5]=p[7]=.55;p[8]=.18;p[11]=.12}}
@@ -940,7 +940,7 @@ function hud(){phone.update();jerya.update();chat.update();$('phoneb').hidden=ph
  buttons();drawMap()}
 const C1=new T.Color,DARK=new T.Color('#1a2130');
 function light(){const t=mode=='title'||trying?640:rooms.shown>=0?720:S.t,h=(t-780)/420,east=-h*45-22;heaven.set(t,east,36,cam,C1);shine.update(rd,t);sc.background=rooms.shown>=0?DARK:C1;sc.fog.color.copy(sc.background);
- const n=clamp((t-1080)/130,0,1);daylight(t);for(const m of glow)m.emissiveIntensity=n*.95;lampLight.set(n,sc.fog.near,sc.fog.far);sun.position.set(me.x+east,me.y+48-18*clamp(Math.abs(h),0,1)**2,me.z+36);sun.target.position.set(me.x,me.y,me.z)}
+ const n=nightOf(t);daylight(t);for(const m of glow)m.emissiveIntensity=n*.95;lampLight.set(n,sc.fog.near,sc.fog.far);sun.position.set(me.x+east,me.y+48-18*clamp(Math.abs(h),0,1)**2,me.z+36);sun.target.position.set(me.x,me.y,me.z)}
 let cd=8.5,tilt=.36,camY=0;const cp=new T.Vector3;
 /* ---------- WARDROBE: the player's own body, seen from the front, above the choices ---------- */
 let lookA=0;const wardrobe=createWardrobe({turn(px){lookA-=px*.012},change(c){Object.assign(S,{hj:c.hj,av:packAvatar(c.av)});dress()},done(c){keepLook();cam.clearViewOffset();lookDone(c)}});let lookDone=()=>{};
