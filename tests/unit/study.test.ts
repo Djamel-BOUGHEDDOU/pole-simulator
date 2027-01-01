@@ -4,8 +4,10 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openPlayers, phoneKey } from '../../apps/server/src/players/store.ts';
 import { openStudy } from '../../apps/server/src/study/store.ts';
-import { SEMESTERS } from '../../packages/content/src/index.ts';
-import { DEEDS, LIFE, act, arrive, depart, endSlot, enroll, excuse, failed, markOf, mayTeach, newStudent, nextSlot, pass, seeded, sit, type Semester, type Deed, type Outcome, type Student } from '../../packages/shared/src/index.ts';
+import { SEMESTERS, STUDY_PLACES, STUDY_ROOMS } from '../../packages/content/src/index.ts';
+import { LESSONS } from '../../packages/content/src/lessons/index.ts';
+import { createStudyDesk } from '../../apps/server/src/study/desk.ts';
+import { DEEDS, LIFE, act, arrive, depart, endSlot, enroll, excuse, failed, markOf, mayPair, mayTeach, newStudent, nextSlot, pass, seeded, sit, type Semester, parseStudy, type Deed, type StudyNews, type Outcome, type Student } from '../../packages/shared/src/index.ts';
 
 const C = SEMESTERS[0], at = (day: number, h: number, m = 0) => day * 1440 + h * 60 + m;
 const ok = (o: Outcome): Student => { if (typeof o == 'string') throw new Error(o); return o; };
@@ -24,14 +26,18 @@ describe('a day of a student', () => {
   });
   it('a class has a door that opens and closes, and leaving it in between counts nothing', () => {
     const s = start();
-    expect([sit(s, C, at(0, 8, 20)), sit(start(10), C, at(0, 10))]).toEqual(['The room is still closed.', 'The door is closed. Be here next time.']);
+    for (const t of [at(0, 8, 20), at(0, 10), at(0, 20)]) expect(sit(s, C, t)).toMatch(/No session now/);
+    for (const h of C.hours) expect(ok(sit(start(h / 60 - 0.5), C, h)).sits).toBe(h);
     expect(depart(ok(sit(s, C, at(0, 9))))).toMatchObject({ slot: 0, absences: 0, energy: 100 });
     expect(act(ok(sit(s, C, at(0, 9))), C, 'job', at(0, 9, 5))).toBe('You are in class.');
   });
   it('nobody is absent from a class that started before they came in, or on a day they do not play', () => {
     expect(pass(start(9.5), C, at(1, 8))).toMatchObject({ slot: 0, absences: 0 });
+    expect(pass(start(), C, at(0, 18))).toMatchObject({ slot: 0, absences: 0 }); // the last session is still to come
     expect(pass(depart(start()), C, at(9, 8))).toMatchObject({ slot: 0, absences: 0 });
-    expect(pass(start(), C, at(0, 10))).toMatchObject({ slot: 1, absences: 1, missed: [0] });
+    expect(pass(start(), C, at(0, 19))).toMatchObject({ slot: 1, absences: 1, missed: [0], today: 0 });
+    const two = attend(attend(start(), at(0, 9)), at(0, 14));
+    expect(pass(two, C, at(0, 23))).toMatchObject({ slot: 2, absences: 0, today: 0 }); // two a day are enough
   });
   it('many small steps of time and one large one give the same', () => {
     let s = start(); for (let t = at(0, 8); t <= at(3, 8); t += 0.07) s = pass(s, C, t);
@@ -76,19 +82,19 @@ describe('marks and semesters', () => {
   it('a failed or missed retake repeats the semester and keeps the knowledge', () => {
     const s = attend(classes(none), at(1, 14), none), again = attend(s, at(2, 9), none);
     expect(again).toMatchObject({ phase: 'on', slot: 0, repeats: 1, exam: {}, missed: [], knowledge: { math: 8, ai: 4 } });
-    expect(pass(s, C, at(2, 10))).toMatchObject({ slot: 0, repeats: 1 });
+    expect(pass(pass(s, C, at(2, 2)), C, at(2, 19))).toMatchObject({ slot: 0, repeats: 1 });
   });
   it('two absences lose the module, an excuse takes one away', () => {
-    let s = pass(start(), C, at(0, 10)); s = attend(s, at(0, 14)); s = pass(s, C, at(1, 10));
+    let s = pass(start(), C, at(0, 20)); s = attend(s, at(1, 9)); s = pass(s, C, at(1, 20));
     expect(s).toMatchObject({ absences: 2, lost: ['maths'] });
     expect(ok(excuse(s, C))).toMatchObject({ absences: 1, lost: [] });
     expect(excuse(ok(excuse(s, C)), C)).toBe('Only once in a semester.');
-    expect(failed(attend(s, at(1, 14)), C)).toEqual(['maths']);
+    expect(failed(attend(s, at(2, 14)), C)).toEqual(['maths']);
   });
   it('somebody who comes to class and eats passes every time, and somebody who only guesses often does not', () => {
     const play = (right: (r: () => number) => number, seed: number) => {
       const r = seeded(seed), sc = () => ({ maths: [right(r), 2], dsa1: [right(r), 2] }) as Record<string, [number, number]>; let s = start(), n = 0;
-      for (let d = 0; n < 4 && s.phase == 'on' && !s.repeats; n++) { const k = nextSlot(s, C)!; if (n && k.hour == 540) { s = did(s, 'restaurant', at(d, 18)); s = did(s, 'sleep', at(d, 22)); d++; } s = attend(s, at(d, k.hour / 60), sc()); }
+      for (let d = 0; n < 5 && s.phase == 'on' && !s.repeats; n++) { if (n && n % 2 == 0) { s = did(s, 'restaurant', at(d, 17)); s = did(s, 'sleep', at(d, 22)); d++; } s = attend(s, at(d, n % 2 ? 14 : 9), sc()); }
       return s.phase == 'between';
     };
     const good = Array.from({ length: 200 }, (_, i) => play(() => 2, i + 1)).filter(Boolean).length, guess = Array.from({ length: 200 }, (_, i) => play(r => +(r() < 1 / 3) + +(r() < 1 / 3), i + 1)).filter(Boolean).length;
@@ -110,6 +116,11 @@ describe('marks and semesters', () => {
   });
 });
 
+it('the final project needs two of the same school and level', () => {
+  const a = { ...start(), year: 5 };
+  expect([mayPair(a, { ...a }), mayPair(a, { ...a, semester: 2 }), mayPair(a, { ...a, school: 'math' }), mayPair(start(), start())]).toEqual([true, false, false, false]);
+});
+
 describe('the timetables', () => {
   it('name real modules, with one exam at the end, and never two slots at once', () => {
     expect(new Set(SEMESTERS.map(c => c.id)).size).toBe(SEMESTERS.length);
@@ -117,7 +128,15 @@ describe('the timetables', () => {
       expect(c.slots.map(s => s.kind).lastIndexOf('class')).toBe(c.slots.length - 2); expect(c.slots.at(-1)!.kind).toBe('exam');
       for (const m of c.modules) expect(c.slots.some(s => s.module == m.id), m.id).toBe(true);
       for (const s of c.slots) if (s.kind == 'class') expect(c.modules.some(m => m.id == s.module), s.module).toBe(true);
-      c.slots.forEach((s, i) => i && expect(s.hour != c.slots[i - 1].hour).toBe(true));
+      for (const s of c.slots) expect(STUDY_ROOMS[s.room], s.room).toBeTruthy();
+      expect(c.hours.every((h, i) => !i || h - c.hours[i - 1] >= LIFE.early + LIFE.late)).toBe(true);
+      for (const m of c.modules) {
+        const l = LESSONS[c.id][m.id];
+        expect(l.length, m.id).toBe(c.slots.filter(s => s.module == m.id).length);
+        for (const q of l.flatMap(x => [...x.questions, ...x.exam])) { expect(new Set(q.answers).size, q.ask).toBe(4); expect(q.ask.length < 130 && q.why.length < 130 && q.answers.every(a => a.length < 60), q.ask).toBe(true); }
+        for (const x of l) for (const i of x.ideas) expect(i.length, i).toBeLessThan(190);
+        expect(l.flatMap(x => x.exam).length).toBeGreaterThanOrEqual(6);
+      }
     }
   });
 });
@@ -159,5 +178,64 @@ describe('students on the server', () => {
     expect([study.load('gA')!.student.money, study.load(phoneKey(two))!.student.money]).toEqual([77, LIFE.money]);
     players.erase('gA');
     expect(study.load('gA')).toBeNull();
+  });
+
+  /** Right answers by their text, as a student who knows them. */
+  const RIGHT = new Map(Object.values(LESSONS).flatMap(c => Object.values(c)).flat().flatMap(l => [...l.questions, ...l.exam]).map(q => [q.ask, q.answers[0]]));
+  function school(courses = SEMESTERS) {
+    const o = open(courses), room: Record<string, string | null> = {}, house: Record<string, string | null> = {}, got: Record<string, StudyNews[]> = {}, skill: Record<string, boolean | null> = {};
+    const desk = createStudyDesk({ store: o.study, semesters: courses, lessons: LESSONS, rooms: STUDY_ROOMS, where: k => room[k] ?? null, place: k => house[k] ?? null, places: STUDY_PLACES, speed: 1.4 });
+    let clock = 480;
+    const say = (k: string, m: unknown, who = k) => desk.message(k, who, m, n => { (got[k] ??= []).push(n); const c = n.class; if (c?.step == 'ask' && !n.class!.gone!.length && skill[k] != null) { const right = c.answers!.indexOf(RIGHT.get(c.text)!); queueMicrotask(() => {}); todo.push(() => say(k, ['answer', skill[k] ? right : (right + 1) % 4], who)); } });
+    const todo: (() => void)[] = [];
+    const run = (minutes: number) => { for (let i = 0; i < minutes / 0.35; i++) { clock = (clock + 0.35) % 1440; desk.step(0.35, clock); for (const f of todo.splice(0)) f(); } };
+    const me = (k: string) => got[k].filter(n => n.me).at(-1)!.me!, last = (k: string) => got[k].filter(n => n.class !== undefined).at(-1)?.class, ends = (k: string) => got[k].flatMap(n => n.end ?? []);
+    return { ...o, desk, room, house, got, skill, say, run, me, last, ends };
+  }
+  it('a whole semester, sitting in the real order of the rooms: everything right is 20, everything wrong repeats it', () => {
+    const s = school();
+    s.skill.a = true; s.skill.b = false;
+    for (const k of ['a', 'b']) s.say(k, ['in', 'ai']);
+    expect(s.me('a')).toMatchObject({ energy: 100, next: { kind: 'class', name: 'Foundational Mathematics', room: 'TD classroom' } });
+    for (let d = 0; d < 1440 * 4 && !(s.ends('a').some(e => e.passed) && s.ends('b').some(e => e.again)); d += 10) { for (const k of ['a', 'b']) s.room[k] = { 'TD classroom': 'td', 'Computer lab': 'lab' }[s.me(k).next?.room ?? ''] ?? null; s.run(10); }
+    expect(s.ends('a').map(e => [e.kind, ...e.score])).toEqual([['class', 2, 2], ['class', 2, 2], ['class', 2, 2], ['exam', 6, 6]]);
+    expect(s.ends('a').at(-1)!.passed!.average).toBe(20);
+    expect(s.ends('b').slice(0, 5).map(e => [e.kind, e.score[0], !!e.retake, !!e.again])).toEqual([['class', 0, false, false], ['class', 0, false, false], ['class', 0, false, false], ['exam', 0, true, false], ['retake', 0, false, true]]);
+    expect(s.study.load('a')!.student).toMatchObject({ phase: 'between', since: null });
+  });
+  it('a class is shared: who is on time sees the same idea at the same moment', () => {
+    const s = school(); for (const k of ['a', 'b']) s.say(k, ['in', 'ai']);
+    s.run(35); s.room.a = 'td'; s.run(10); s.room.b = 'td'; s.run(16);
+    expect(s.last('a')).toMatchObject({ step: 'idea', here: 2, i: 1 });
+    expect(s.last('b')).toEqual(s.last('a'));
+  });
+  it('the answer is not in what the phone receives, and getting up does not start the questions again', () => {
+    const s = school(); s.say('a', ['in', 'ai']); s.run(45); s.room.a = 'td'; s.run(15 + 3 * 18.2 + 5);
+    const q = s.last('a')!;
+    expect(q).toMatchObject({ step: 'ask', i: 1, n: 2 });
+    expect(JSON.stringify(q)).not.toMatch(/right|why/);
+    s.say('a', ['answer', 0]); expect(s.last('a')!.said).toBeTruthy();
+    s.room.a = null; s.run(2); expect(s.last('a')).toBeNull();
+    s.room.a = 'td'; s.run(1); if (s.last('a')) expect(s.last('a')!.text).not.toBe(q.text);
+  });
+  it('sleeps, eats, works and studies only in the right building, and walking out ends it', () => {
+    const s = school(); for (const k of ['a', 'b']) s.say(k, ['in', 'ai']);
+    for (const d of [['study', 'math'], ['restaurant'], ['job'], ['sleep']]) s.say('a', ['do', ...d]);
+    s.run(70); expect(s.me('a')).toMatchObject({ energy: 100, money: 200, busy: null, deeds: [] });
+    s.house.a = 'resto'; s.run(1); expect(s.me('a').deeds).toEqual(['restaurant', 'job']);
+    s.say('a', ['do', 'job']); s.run(30); s.house.a = null; s.run(40); expect(s.me('a')).toMatchObject({ money: 200, busy: null });
+    s.house.a = 'resto'; s.run(1); s.say('a', ['do', 'job']); s.run(62); expect(s.me('a')).toMatchObject({ money: 260, energy: 85 });
+    expect(s.study.load('a')!.student.money).toBe(260);
+    s.house.a = s.house.b = 'lib'; s.run(1); s.say('a', ['do', 'study', 'math']); s.run(1); s.say('b', ['do', 'study', 'ai']); s.run(62);
+    expect([s.me('a').knowledge.math, s.me('b').knowledge.ai]).toEqual([3, 4]);
+    s.say('a', ['do', 'teach', 'math']); s.say('a', ['do', 'sleep']); s.run(62); expect(s.me('a')).toMatchObject({ energy: 70, respect: 0 });
+  });
+  it('the same student on a second phone takes over, and a phone cannot ask for anything else', () => {
+    const s = school(); s.say('one', ['in', 'ai'], 'p'); s.say('two', ['in', 'ai'], 'p');
+    expect(s.got.one.at(-1)).toEqual({ off: 'elsewhere' }); expect(s.desk.size).toBe(1);
+    s.say('x', ['in', 'nano']); expect(s.got.x).toEqual([{ off: 'none' }]);
+    for (const m of [null, ['in', 'law'], ['answer', 9], ['answer', 1.5], ['do', 'toString'], ['money', 999], ['in', 'ai', 1, 2]]) expect(parseStudy(m)).toBeNull();
+    s.say('two', ['do', 'job'], 'p'); s.say('two', ['enroll'], 'p'); s.desk.close();
+    expect(s.study.load('p')!.student).toMatchObject({ money: LIFE.money, energy: 100, semester: 1 });
   });
 });

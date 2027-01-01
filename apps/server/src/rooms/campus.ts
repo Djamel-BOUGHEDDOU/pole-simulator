@@ -1,7 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import { Room, ServerError, type AuthContext, type Client } from '@colyseus/core';
-import { ANIMATOR, COURSES, DISHES, ITEMS, RESIDENCES, SNACKS, mayEnter, vendingItem, WOLF_BOTS } from '@pole/content';
-import { ARENA, createBouts, parseBout, keepOut, type BoutNews, ropes, COUNT_OUT, inArena, ON_BREAK, parseRespect, atWaterMachine, ACT, BAT, BITE, CHAT_SPOTS, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, atCounter, createService, MEAL_STATES, type MealMsg, type PlatesMsg, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createRaces, parseRace, createTables, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseTable, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, tableNear, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
+import { LESSONS } from '@pole/content/lessons';
+import { openStudy } from '../study/store.ts';
+import { createStudyDesk } from '../study/desk.ts';
+import { SEMESTERS, STUDY_PLACES, STUDY_ROOMS, ANIMATOR, COURSES, DISHES, ITEMS, RESIDENCES, SNACKS, mayEnter, vendingItem, WOLF_BOTS } from '@pole/content';
+import { ARENA, createBouts, parseBout, roomAt, roomCentre, keepOut, type BoutNews, ropes, COUNT_OUT, inArena, ON_BREAK, parseRespect, atWaterMachine, ACT, BAT, BITE, CHAT_SPOTS, BODY, BY_BAT, BY_DOG, createDogs, createGuards, harm, EATING, EAT_EVERY, EAT_TIME, atKiosk, kioskAt, kioskOpen, atCounter, createService, MEAL_STATES, type MealMsg, type PlatesMsg, BENCH_SPOTS, BENCH_REACH, beforeBench, freeSpot, bikeStands, createBikes, onFoot, travel, type BikeState, type RideState, type Rider, HEALTH, HEAR_SIREN, MOVES, PROTOCOL_VERSION, RECONNECT_SECONDS, SEE, STEP, TICK_RATE, UNSEE, createCircle, createRaces, parseRace, createTables, createFleet, createRescue, fighter, freeName, inRoom, onMap, throughDoor, parseDress, parseInput, parseLoad, parsePerf, parseJoin, parseTable, parseVoice, parseWolf, kick, leaping, recover, revive, seeded, strike, tableNear, type Fighter, type HitNews, type HurtState, type InputMsg, type Courier, type Customer, type Delivered, type Fleet, type JoinOptions, type Look, type PerfReport, type Roster, type Pose, type Snapshot, type Welcome } from '@pole/shared';
 import { applyEnsiaDoorSolids, inEnsia, packEnsiaFixtures, parseEnsiaFixture, toggleEnsiaFixture } from '@pole/shared';
 import { createCrowd, stepCrowd, type Npc } from '../systems/crowd.ts';
 import { addLoad, measure, slowest, stepTime, type PlayerRow } from '../systems/meter.ts';
@@ -46,6 +49,9 @@ const decent = (name: string) => mask(name) == name ? name : 'Student';
 const TEST_BREAK = Number(process.env.TEST_BREAK) || 0;
 /** FIGHTS=everywhere: as it was before the arena. */
 const BRAWL = process.env.FIGHTS == 'everywhere';
+/** The classroom of each seat inside a school. */
+const CLASSROOMS = seats.map(c => { const i = roomAt(c.x, c.z), m = roomCentre(i); return Object.keys(STUDY_ROOMS).find(k => { const r = STUDY_ROOMS[k]; return doors[i]?.key == r.door && c.x - m.x > r.x[0] && c.x - m.x < r.x[1] && c.z - m.z > r.z[0] && c.z - m.z < r.z[1]; }) ?? null; });
+const classroom = (bench: number) => CLASSROOMS[bench] ?? null;
 const TEST_SPAWN = process.env.TEST_SPAWN?.split(',').map(Number);
 
 interface Player { /** for the scores: the account, or the phone */ who: string; asked: number; /** seconds until they get up by themselves, 0: an ambulance comes */ rise: number; run: Runner; ticket: string; f: Fighter; look: Look; dressed: number; body: Rider & Customer; used: number; bench: number; eat: number; snack: number; order: { item: string; rider: Courier } | null; client: Client; queue: InputMsg[]; ack: number; credit: number; idle: number; sees: Set<number>; again: boolean; perf: PerfReport | null; loaded: boolean; /** players shown at once */ most: number; since: number; bytes: [number, number, number, number, number] }
@@ -105,6 +111,9 @@ export class CampusRoom extends Room {
   });
   /** The organised fights in the arena. */
   private scores = openPlayers();
+  /** The students of the Simulator. Whoever plays the arcade is never in here. */
+  private students = openStudy(SEMESTERS);
+  private study = createStudyDesk({ store: this.students, semesters: SEMESTERS, lessons: LESSONS, rooms: STUDY_ROOMS, where: key => classroom(this.players.get(key)?.bench ?? -1), place: key => { const b = this.players.get(key)?.body; return b ? doors[roomAt(b.x, b.z)]?.key ?? null : null; }, places: STUDY_PLACES, speed: MINUTES_PER_SECOND, log, pace: Number(process.env.TEST_PACE) || 1 });
   /** Who started the fight that is on: also whoever closed the game in the middle counts. */
   private boxers = new Map<string, string>();
   private called = -Infinity;
@@ -198,6 +207,7 @@ export class CampusRoom extends Room {
       const p = this.players.get(client.sessionId), m = parseRace(raw);
       if (p && m) this.races.message(client.sessionId, { id: p.look.id, name: p.look.name!, body: p.body }, m);
     });
+    this.onMessage('st', (client: Client, raw: unknown) => { const p = this.players.get(client.sessionId); if (p && !this.over) this.study.message(client.sessionId, p.who, raw, m => p.client.send('st', m)); });
     this.onMessage('e', (client: Client, raw: unknown) => {
       const p = this.players.get(client.sessionId), m = parseBout(raw);
       if (p && m?.[0] == 'board') { if (this.tick - p.asked >= TICK_RATE) { p.asked = this.tick; this.tellBoard(p); } }
@@ -304,13 +314,14 @@ export class CampusRoom extends Room {
   handOver(tell: boolean) {
     if (this.over) return this.players.size;
     this.save();
+    this.study.close(); // before the others read them
     this.over = true;
     log('handover', { online: this.players.size });
     if (tell) this.broadcast('u', 1);
     return this.players.size;
   }
 
-  onDispose() { clearInterval(this.loop); clearInterval(this.diary); this.times.close(); this.scores.close(); rooms.delete(this); }
+  onDispose() { clearInterval(this.loop); clearInterval(this.diary); this.study.close(); this.students.close(); this.times.close(); this.scores.close(); rooms.delete(this); }
 
   rows(): PlayerRow[] {
     const now = performance.now();
@@ -385,7 +396,7 @@ export class CampusRoom extends Room {
 
   onReconnect(client: Client) {
     const p = this.players.get(client.sessionId);
-    if (p) { p.client = client; p.sees.clear(); p.again = true; this.tables.lost(client.sessionId, false); this.bouts.lost(client.sessionId, false); this.voice.again(p.look.id); this.runs.again(p.run); this.chat.again(client.sessionId); log('back', { id: p.look.id }); }
+    if (p) { p.client = client; p.sees.clear(); p.again = true; this.tables.lost(client.sessionId, false); this.bouts.lost(client.sessionId, false); this.voice.again(p.look.id); this.runs.again(p.run); this.chat.again(client.sessionId); this.study.again(client.sessionId); log('back', { id: p.look.id }); }
   }
 
   onLeave(client: Client) { if (this.players.has(client.sessionId)) this.gone(client.sessionId); }
@@ -397,6 +408,7 @@ export class CampusRoom extends Room {
 
   private gone(key: string) {
     const p = this.players.get(key);
+    this.study.leave(key);
     this.circle.forget(key);
     this.bouts.forget(key);
     this.races.leave(key);
@@ -431,6 +443,7 @@ export class CampusRoom extends Room {
       p.eat = Math.max(0, p.eat - STEP);
     } });
     for (const p of this.players.values()) this.land(p);
+    if (this.tick % 5 == 0) measure('Classes', () => this.study.step(5 * STEP * MINUTES_PER_SECOND, this.clockMin));
     measure('Races', () => this.races.step());
     measure('Arena', () => this.bouts.step());
     measure('Loup-Garou', () => this.circle.step());

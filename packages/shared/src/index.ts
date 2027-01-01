@@ -51,3 +51,4 @@ export * from './protocol/respect.ts';
 export * from './protocol/ensia-fixtures.ts';
 export * from './sim/vending.ts';
 export * from './sim/study.ts';
+export * from './protocol/study.ts';

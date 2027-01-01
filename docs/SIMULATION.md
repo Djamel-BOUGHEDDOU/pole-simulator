@@ -1,6 +1,6 @@
 # Simulator mode: draft, to discuss
 
-**Status: the split of the two modes is approved (1 January 2027), and the first two parts are being built: the rules (`packages/shared/src/sim/study.ts`) and the students on the server (`apps/server/src/study/`). Nothing of it is in the live game. The rest is a draft.** It is written for the friends who will help to design it, and for their coding agents. Change it by pull request, or write your opinion in an issue.
+**Status: the split of the two modes is approved (1 January 2027), and the first parts are built on a branch: the rules (`packages/shared/src/sim/study.ts`), the students on the server (`apps/server/src/study/`), the title with two modes, and the classes and exam of the first semester of ENSIA. One can study at the Library, eat and wash dishes at the university restaurant, and sleep in one's residence. It is a **first version for the public**: what players ask for decides what comes next. Nothing of it is in the live game. The rest is a draft.** It is written for the friends who will help to design it, and for their coding agents. Change it by pull request, or write your opinion in an issue.
 
 ## Read this first
 
@@ -25,10 +25,11 @@ The single-player story ("alone", with absences, money and missions) is a third,
 
 - You are a student. You start in the first year, at one of the 5 schools: ENSIA, NHSM, ENSCS, ENSNN, ENSTSA.
 - You have money, energy and time, and you must choose how to spend them.
-- Going to class without absences, missions and helping people take you to the second, third and fourth year. Then you graduate.
+- Going to class without absences, missions and helping people take you from year to year, up to the fifth. Then you graduate.
 - Time is compact. A diploma must not need tens of hours.
 - The diploma shows in your profile, where everybody sees it. Then you can study at another school.
-- The Simulator is online only, and a diploma takes a real investment of time. How much is open, see "To discuss".
+- The Simulator is online only, and a diploma takes a real investment of time: **about 20 hours**, over **five years**.
+- The fifth year has some modules and the final year project. The project needs a **binôme**: another player of the same school and the same level.
 - Students share lectures, and somebody of the second year can help somebody of the first.
 - What is taught follows the public programmes of the schools.
 - There are hackathons and competitions. Whoever has studied more fields has more knowledge, and knowledge helps there.
@@ -75,8 +76,10 @@ Seven values are many on a phone. On the screen only three: **energy, money, nex
 
 The clock of the campus is shared by everybody. It runs 1.4 minutes each second, so a full day takes about **17 minutes**. It cannot be skipped for one player, because friends must be able to sit in the same class.
 
-- 1 semester = 2 days of the campus. 1 year = 2 semesters, about **70 minutes**.
-- 4 years = about **4 and a half hours** of play for a diploma. You can stop and continue: your calendar waits for you, only the campus goes on.
+- **The time of day belongs to the server, the calendar to each student.** Whoever arrives starts with the first lesson, at any moment. Nobody waits for a semester to begin.
+- Every class and exam is given five times a day: 9:00, 11:00, 14:00, 16:00, 18:00. Any session will do, so friends can choose the same one. A lecture starts at the hour for everybody in the room.
+- Nobody has to attend more than two a day. Whoever was there from the morning to the evening and did less has an absence.
+- 5 years = about **20 hours** of play for a diploma, 2 hours for a semester. You can stop and continue: your calendar waits for you, only the campus goes on.
 - A day that you do not play is never an absence. You say "I am in today" in the morning, and only then classes count.
 
 | Hour | What happens |
@@ -121,7 +124,8 @@ Check: two classes, one study and one job cost 70 energy. Lunch gives back only 
 | 1 | Discover the campus, classes, the restaurant, the first friend |
 | 2 | Clubs, small jobs, group work |
 | 3 | Hackathons, an internship |
-| 4 | A final project with other players, the defence in front of a jury, the diploma |
+| 4 | Specialised modules, a stay in a company |
+| 5 | Some modules, and the final year project with a binôme of the same level: the work, the defence in front of a jury, the diploma |
 
 **Hackathon**: teams of 2 to 4 players, 5 minutes, a subject that mixes two fields. A team with different schools has an advantage. That is the reason to meet people from elsewhere.
 
@@ -189,8 +193,8 @@ Each part can move alone once the numbers and the format of a module are agreed.
 
 ## To discuss with friends
 
-1. **Four years or five?** The owner said four. The programme of ENSIA has five, and the fifth is only the final project.
-2. **How much real time is a diploma?** With 2 modules in a semester: about 4 and a half hours for four years. With the 6 real modules of the first semester and 2 or 3 classes each, a semester is about 8 days of the campus, 2 hours and 20 minutes, and a diploma close to 20 hours. The timetable is data, so this can change without new code.
+1. **Which modules has the fifth year?** The public programme of ENSIA lists only the final project there, the owner knows that there are some modules too.
+2. What happens when the partner of the final project stops playing? Proposed: after seven days without them, one may choose another partner and keeps the own part.
 3. Real questions, easy or hard? Should somebody from outside be able to graduate?
 4. Is failing possible, or does one only get a worse mark?
 5. What does the diploma give, besides the profile: a gown, a key to a room, a new job?

@@ -9,9 +9,11 @@ export const isField = (f: unknown): f is Field => FIELDS.includes(f as Field);
 
 export const LIFE = {
   energy: 100, money: 200, grant: 150,
-  years: 4, semesters: 2,
+  years: 5, semesters: 2,
   /** Minutes: how long before and after its start a class can be entered, and when a place left empty for long is taken away. */
-  early: 30, late: 45, sitMost: 240,
+  early: 30, late: 45, sitMost: 360,
+  /** Nobody has to attend more in one day. Whoever wants may. */
+  daily: 2,
   /** What a class or an exam costs and teaches. */
   class: { energy: -20, knowledge: 4 }, exam: { energy: -20 },
   /** A mark out of 20: the part of the exercises in class, the part of the exam, and what is needed. */
@@ -39,9 +41,9 @@ export type Deed = keyof typeof DEEDS;
 export const isDeed = (d: unknown): d is Deed => typeof d == 'string' && Object.hasOwn(DEEDS, d);
 const STUDY: Partial<Record<Deed, number>> = { study: 3, together: 4, teach: 2, taught: 5 }, RESPECT: Partial<Record<Deed, number>> = { help: 5, teach: 5 }, MEALS: Deed[] = ['restaurant', 'kiosk'];
 
-/** One semester of one school: data, in packages/content. hour: minutes after midnight. The exam is about every module. */
-export interface Slot { kind: 'class' | 'exam'; module?: string; hour: number }
-export interface Semester { id: string; school: Field; year: number; semester: number; modules: { id: string; name: string; field: Field; /** how much it weighs in the average */ coef: number }[]; slots: Slot[]; retake: number }
+/** One semester of one school: data, in packages/content. The exam is about every module. room: a key of STUDY_ROOMS. */
+export interface Slot { kind: 'class' | 'exam'; module?: string; room: string }
+export interface Semester { id: string; school: Field; year: number; semester: number; modules: { id: string; name: string; field: Field; /** how much it weighs in the average */ coef: number }[]; slots: Slot[]; /** Every class and exam is given at each of these hours, minutes after midnight, for another group. */ hours: number[] }
 
 /** right answers out of all */
 export type Score = [right: number, of: number];
@@ -56,6 +58,8 @@ export interface Student {
   /** The next slot of the course. After the last one: the retake. */
   slot: number;
   exercises: Record<string, Score>; exam: Record<string, number>;
+  /** Classes and exams since the last evening. */
+  today: number;
   absences: number; excused: boolean;
   /** The slots of the classes nobody saw them in. */
   missed: number[];
@@ -74,13 +78,17 @@ export type Outcome = Student | string;
 const DAY = 1440, clamp = (v: number) => Math.max(0, Math.min(100, v)), half = (v: number) => Math.round(v * 2) / 2;
 const hourOf = (now: number) => ((now % DAY) + DAY) % DAY;
 /** The first time after `after` at this hour. */
-const nextAt = (hour: number, after: number) => after + (((hour - after) % DAY) + DAY) % DAY;
+const nextAt = (hour: number, after: number) => after + ((((hour - after) % DAY) + DAY) % DAY || DAY);
+/** The session whose door is open now, null for none. */
+export const sessionAt = (c: Semester, now: number) => c.hours.find(h => hourOf(now) >= h - LIFE.early && hourOf(now) <= h + LIFE.late) ?? null;
+/** The next session that can still be entered, in minutes after midnight. */
+export const nextSession = (c: Semester, now: number) => c.hours.find(h => hourOf(now) <= h + LIFE.late) ?? c.hours[0];
 const cent = (v: number) => Math.round(v * 100) / 100, mean = (m: number[]) => cent(m.reduce((a, b) => a + b, 0) / (m.length || 1));
 
 const fresh = () => ({ slot: 0, exercises: {}, exam: {}, absences: 0, excused: false, missed: [] as number[], lost: [] as string[] });
 export function newStudent(c: Semester): Student {
   return { v: 1, school: c.school, year: c.year, semester: c.semester, phase: 'on', energy: LIFE.energy, money: LIFE.money, respect: 0, knowledge: { ai: 0, math: 0, cyber: 0, nano: 0, auto: 0 },
-    ...fresh(), repeats: 0, meals: 0, napped: false, passed: [], since: null, seen: 0, busy: null, sits: null };
+    ...fresh(), repeats: 0, today: 0, meals: 0, napped: false, passed: [], since: null, seen: 0, busy: null, sits: null };
 }
 /** The semester after this one: where it is, or null with a diploma. */
 export const upNext = (s: Student) => s.semester < LIFE.semesters ? { year: s.year, semester: s.semester + 1 } : s.year < LIFE.years ? { year: s.year + 1, semester: 1 } : null;
@@ -96,9 +104,12 @@ export function enroll(s: Student, c: Semester): Outcome {
 /** Who may teach whom: the same school, a later year, or the diploma of it. */
 export const mayTeach = (a: Student, b: Student) => a.school == b.school && (a.phase == 'graduate' || a.year > b.year);
 
+/** The final project of the last year is done by two: the same school and the same level, and neither has a partner yet. */
+export const mayPair = (a: Student, b: Student) => a.phase == 'on' && b.phase == 'on' && a.school == b.school && a.year == LIFE.years && b.year == a.year && a.semester == b.semester;
+
 /** What comes next, null between two semesters. */
 export function nextSlot(s: Student, c: Semester): (Omit<Slot, 'kind'> & { kind: 'class' | 'exam' | 'retake' }) | null {
-  return s.phase != 'on' ? null : s.slot < c.slots.length ? c.slots[s.slot] : { kind: 'retake', hour: c.retake };
+  return s.phase != 'on' ? null : s.slot < c.slots.length ? c.slots[s.slot] : { kind: 'retake', room: c.slots.at(-1)!.room };
 }
 export function markOf(s: Student, c: Semester, module: string): number {
   const all = c.slots.filter(x => x.kind == 'class' && x.module == module).length, [r, n] = s.exercises[module] ?? [0, 0];
@@ -142,12 +153,17 @@ export function pass(s: Student, c: Semester, now: number): Student {
   for (;;) {
     const n = nextSlot(s, c), since: number = s.since!;
     // nobody is absent from a class that had started before they came in
-    let end = Infinity;
-    if (n && s.sits != null) end = s.sits + LIFE.sitMost;
-    else if (n) { end = nextAt(n.hour, Math.max(since, s.seen - LIFE.late)) + LIFE.late; if (end <= s.seen) end += DAY; }
+    const last = c.hours.at(-1)!, end = !n ? Infinity : s.sits != null ? s.sits + LIFE.sitMost : nextAt(last + LIFE.late, s.seen);
     const free = s.busy?.until ?? Infinity, t = Math.min(end, free);
     if (t > now) return { ...s, seen: now };
-    s = free <= end ? finish({ ...s, seen: t }) : miss({ ...s, seen: t }, c);
+    if (free <= end) s = finish({ ...s, seen: t });
+    else if (s.sits != null) s = miss({ ...s, seen: t }, c);
+    else {
+      // the evening: the last session is over
+      const here = since <= end - LIFE.late - last + c.hours[0];
+      s = here && s.today < LIFE.daily ? miss({ ...s, seen: t }, c) : { ...s, seen: t };
+      s.today = 0;
+    }
   }
 }
 function finish(s: Student): Student {
@@ -191,9 +207,7 @@ export function sit(s: Student, c: Semester, now: number): Outcome {
   if (!n) return 'No class now. The next semester has not started.';
   if (s.sits != null) return 'You sit already.';
   if (s.busy) return 'Finish what you are doing first.';
-  const h = hourOf(now);
-  if (h < n.hour - LIFE.early) return 'The room is still closed.';
-  if (h > n.hour + LIFE.late) return 'The door is closed. Be here next time.';
+  if (sessionAt(c, now) == null) return 'No session now. The door opens half an hour before the next one.';
   return { ...s, sits: now };
 }
 const share = ([r, n]: Score) => (n > 0 ? Math.max(0, Math.min(1, r / n)) : 0);
@@ -202,7 +216,7 @@ export function endSlot(s: Student, c: Semester, now: number, scores: Record<str
   s = pass(s, c, now);
   const n = nextSlot(s, c);
   if (!n || s.sits == null) return 'You are not in class.';
-  const t: Student = { ...s, slot: s.slot + 1, sits: null };
+  const t: Student = { ...s, slot: s.slot + 1, today: s.today + 1, sits: null };
   if (n.kind == 'class') {
     const m = c.modules.find(x => x.id == n.module)!, [r, of] = scores[m.id] ?? [0, 0], [r0, n0] = s.exercises[m.id] ?? [0, 0];
     return { ...t, energy: clamp(s.energy + LIFE.class.energy), exercises: { ...s.exercises, [m.id]: [r0 + Math.min(r, of), n0 + of] }, knowledge: { ...s.knowledge, [m.field]: clamp(s.knowledge[m.field] + LIFE.class.knowledge) } };

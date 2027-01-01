@@ -10,13 +10,13 @@
 </head><body>
 <canvas id="view"></canvas>
 <section id="title"><div><h1>Pole Simulator</h1><p>The real campus, five schools, three absences before you're out.</p></div>
-<div class="card" id="who" hidden><h2>Who are you?</h2>
+<div class="card" id="who" hidden><h2>Who are you?</h2><p id="simnote" hidden></p>
 <div class="seg" role="group" aria-label="Gender"><button data-k="g" data-v="m">Boy</button><button data-k="g" data-v="f">Girl</button></div>
 <button id="looks">Change my look</button>
 <div id="nickrow" hidden><label for="nick">Username, not your real name</label><div><input id="nick" maxlength="14" placeholder="Username" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="nickdice" aria-label="Another username">🎲</button></div></div>
 <h3>Your school</h3><div id="slist" role="group" aria-label="School"></div><p id="lives" role="status"></p><button class="go" id="whogo">Start</button></div>
-<div class="card" id="tcard"><button class="go" id="play" disabled>Loading campus…</button><button class="alt" id="fresh" hidden>Start over</button>
-<button class="go live" id="online" hidden>Play online</button>
+<div class="card" id="tcard"><button class="go live mode" id="online" hidden></button><button class="go mode" id="sim" hidden></button>
+<button class="go" id="play" disabled>Loading campus…</button><button class="alt" id="fresh" hidden>Start over</button>
 <div id="instp"></div>
 <button class="alt" id="setb">Settings</button>
 <button class="alt" id="mus">Tap for music</button><small id="help"></small><small id="source" hidden><a style="color:inherit" target="_blank" rel="noopener">Source code</a>, AGPL-3.0. Built by students, you can join.</small><small>Map data © <a href="https://www.openstreetmap.org/copyright" style="color:inherit">OpenStreetMap contributors</a>. Heights: Copernicus DEM © DLR/Airbus, ESA. Vegetation and surroundings: modified Copernicus Sentinel data 2026.</small></div></section>

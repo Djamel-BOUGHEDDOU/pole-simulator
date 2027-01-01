@@ -7,7 +7,7 @@ import { device } from './device.ts';
 import { accountKey } from './account.ts';
 import { ARENA_WORDS, BOUT_WORDS } from '@pole/content';
 import { keepOut, ropes, type BoutMsg, type BoutNews, inArena, ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
-import { applyEnsiaDoorSolids, createEnsiaFixtureState, ENSIA_DOOR_MASK, packEnsiaFixtures, readEnsiaFixtures, type EnsiaFixture, type EnsiaFixtureMsg } from '@pole/shared';
+import { type StudyMsg, type StudyNews, applyEnsiaDoorSolids, createEnsiaFixtureState, ENSIA_DOOR_MASK, packEnsiaFixtures, readEnsiaFixtures, type EnsiaFixture, type EnsiaFixtureMsg } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
@@ -60,6 +60,8 @@ export interface Hooks {
   rest(seconds: number, why: BreakWhy): void;
   /** Messages from everybody online. */
   chat(m: ChatNews): void;
+  /** The Simulator: studies and classes. */
+  study(m: StudyNews): void;
   /** The seller gave you this. */
   bought(snack: string): void;
 }
@@ -74,7 +76,7 @@ interface Other { look: Look; c: Actor; buf: Sample[]; delay: number }
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const mixAngle = (a: number, b: number, k: number) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return a + d * k; };
 
-interface Who { name: string; g: 'm' | 'f'; sch: any; hj: number; av: AvatarCode; from?: string } // any: checked by the server
+interface Who { name: string; g: 'm' | 'f'; sch: any; hj: number; av: AvatarCode; from?: string; /** plays the Simulator */ sim?: 1 } // any: checked by the server
 const SEAT = 'polelife-seat', FRESH = 60000;
 /** This page is too old for the server: load the new one and walk on where we were. False when that was just tried. */
 function reloadWith(who: Who, from?: string) {
@@ -140,6 +142,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('e', (m: BoutNews) => { if (r == room) h.bout(m); });
     r.onMessage('t', (s: TablesNews) => h.tables(s));
     r.onMessage('x', (m: ChatNews) => h.chat(m));
+    r.onMessage('st', (m: StudyNews) => { if (r == room) h.study(m); });
     r.onMessage('z', (m: RespectNews) => { if (m[0] == 'warn') h.warned(m); else if (r == room) rest(m[1], m[2]); });
     r.onMessage('k', (id: string) => h.bought(id));
     r.onMessage('q', (l: PlatesMsg) => h.plates(l));
@@ -151,6 +154,7 @@ export async function netPlay(who: Who, h: Hooks) {
     try { welcome = await hello; } catch (e) { void r.leave(); throw e; }
     room = r;
     syncFixtures(welcome.ensia ?? defaultFixtures);
+    if (who.sim) r.send('st', ['in', who.sch] satisfies StudyMsg);
     if (h.runKey()) r.send('y', ['hello', h.runKey()]);
   }
 
@@ -317,6 +321,7 @@ export async function netPlay(who: Who, h: Hooks) {
     race(m: RaceMsg) { if (!down) room.send('r', m); },
     bout(m: BoutMsg) { if (!down) room.send('e', m); },
     table(m: TableMsg) { if (!down) room.send('t', m); },
+    study(m: StudyMsg) { if (!down && !gone) room.send('st', m); },
     wolf(m: WolfMsg) { if (!down) room.send('g', m); },
     /** False: not sent, the line is cut. */
     chat(m: ChatMsg) { if (down || gone) return false; room.send('x', m); return true; },
