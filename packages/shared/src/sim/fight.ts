@@ -22,6 +22,8 @@ export type HitButton = keyof typeof BUTTONS;
 export const HOLD_FOR_BIG = 0.4;
 /** Where the attacker stops, and how far the foot reaches at that moment: whoever ran away in time is missed. */
 const STOP = 1.7, FOOT = 3, KO_PUSH = 24, HOP = 1.2;
+/** Somebody on a bike is fast: the attacker jumps to where the bike will be, LEAP further away than others, with a jump CHASE longer, and the foot reaches this far. */
+const BIKE_LEAP = 2.5, BIKE_CHASE = 5, BIKE_FOOT = 5;
 const REST = 7, HEAL_EVERY = 1.5;
 /** Seconds during which nobody can hit you: after joining, and after the ambulance. */
 export const SAFE = 5;
@@ -29,8 +31,10 @@ export const SAFE = 5;
 /** move: the kick in progress, -1 for none. t: since it began. vx, vz: the leap. */
 export interface Fighter { hp: number; down: boolean; cool: number; safe: number; rest: number; kx: number; kz: number; move: number; t: number; vx: number; vz: number; aim: Target | null }
 export const fighter = (): Fighter => ({ hp: HEALTH, down: false, cool: 0, safe: SAFE, rest: 0, kx: 0, kz: 0, move: -1, t: 0, vx: 0, vz: 0, aim: null });
-interface Place { x: number; z: number; ry: number }
+/** bike, v: see Rider. */
+interface Place { x: number; z: number; ry: number; bike?: number; v?: number }
 export interface Target { body: Place; f: Fighter }
+const rides = (b: Place) => (b.bike ?? -1) >= 0;
 const open = (t: Target) => !t.f.down && t.f.safe <= 0;
 /** While leaping nobody steers. */
 export const leaping = (f: Fighter) => f.move >= 0 && f.t < MOVES[f.move].hit;
@@ -41,13 +45,14 @@ export function kick(a: Target, move: number, others: Iterable<Target>): boolean
   if (!m || f.down || f.cool > 0) return false;
   f.cool = m.every; f.move = move; f.t = 0; f.aim = null;
   f.safe = 0; // whoever attacks can be attacked
-  let best = Infinity, leap = HOP;
+  let best = Infinity, leap = HOP, ry = a.body.ry;
   for (const o of others) {
     if (o == a || !open(o)) continue;
     const dx = o.body.x - a.body.x, dz = o.body.z - a.body.z, d = Math.hypot(dx, dz), front = (dx * Math.sin(a.body.ry) + dz * Math.cos(a.body.ry)) / (d || 1), score = d - front * 1.5;
-    if (d < m.reach && score < best) { best = score; f.aim = o; leap = Math.max(0, d - STOP); }
+    const bike = rides(o.body), on = bike ? (o.body.v ?? 0) * m.hit : 0, tx = dx + Math.sin(o.body.ry) * on, tz = dz + Math.cos(o.body.ry) * on, then = Math.hypot(tx, tz), reach = m.reach + (bike ? BIKE_LEAP : 0);
+    if (Math.min(d, then) < reach && score < best) { best = score; f.aim = o; leap = Math.min(m.reach + BIKE_CHASE, Math.max(0, then - STOP)); ry = Math.atan2(tx, tz); }
   }
-  if (f.aim) a.body.ry = Math.atan2(f.aim.body.x - a.body.x, f.aim.body.z - a.body.z);
+  a.body.ry = ry;
   f.vx = Math.sin(a.body.ry) * leap / m.hit;
   f.vz = Math.cos(a.body.ry) * leap / m.hit;
   return true;
@@ -65,7 +70,7 @@ export function strike(w: World, a: Target): { hit: Target; out: boolean } | nul
   const o = f.aim;
   if (before >= m.hit || f.t < m.hit || !o || !open(o)) return null;
   const dx = o.body.x - a.body.x, dz = o.body.z - a.body.z, h = o.f;
-  if (Math.hypot(dx, dz) > FOOT) return null;
+  if (Math.hypot(dx, dz) > (rides(o.body) ? BIKE_FOOT : FOOT)) return null;
   return { hit: o, out: harm(h, dx, dz, m) };
 }
 

@@ -24,9 +24,13 @@ export const BIKE_IDLE = 90;
 
 export const onFoot = (w: Walker): Rider => ({ ...w, bike: -1, v: 0, sr: 0 });
 
-/** The five stands: door, how far to the side of it, how far in front of it. */
-const AT = [['d0', 18, -3], ['ai', -15.95, -0.6], ['lib', -11.7, 14], ['math', 15.95, -0.6], ['resto', 15.95, -0.6]] as const;
-export const bikeStands = (doors: readonly Door[]): Stand[] => AT.map(([key, side, out]) => {
+/** Where the bikes stand: door, how far in front of it, and how far to the side of it for each bike. */
+const AT: [door: string, out: number, ...sides: number[]][] = [
+  ['d0', -3, 18, 16, 14.4, 12.8], ['ai', -0.6, -15.95, -17.6, -19.2, 7, 8.6], ['lib', 14, -11.7, -13.3, -10.1], ['math', -0.6, 15.95, 14.3, 12.7], ['resto', -0.6, 15.95, 17.6, 14.3],
+  ['cyber', -0.6, -15.95, -14.3, -17.6], ['nano', -0.6, 10, 11.6, 13.2], ['auto', -0.6, 7, 8.6],
+  ['dorm', -3, 8, 9.6], ['d1', -3, 8, 9.6], ['d2', -3, 8, 9.6], ['d3', -3, 8, 9.6], ['d4', -3, 8, 9.6],
+];
+export const bikeStands = (doors: readonly Door[]): Stand[] => AT.flatMap(([key, out, ...sides]) => sides.map(side => [key, side, out] as const)).map(([key, side, out]) => {
   const d = doors.find(d => d.key == key);
   if (!d) throw new Error(`No door "${key}" for a bike stand`);
   return { x: d.x + d.nx * out - d.nz * side, z: d.z + d.nz * out + d.nx * side, ry: Math.atan2(d.nx, d.nz) + 1.2 };
