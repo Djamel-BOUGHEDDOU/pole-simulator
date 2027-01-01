@@ -30,6 +30,27 @@ The single-player story ("alone", with absences, money and missions) is a third,
 - The diploma shows in your profile, where everybody sees it. Then you can study at another school.
 - There are hackathons and competitions. Whoever has studied more fields has more knowledge, and knowledge helps there.
 - Progress can be linked to a Google account, so a lost phone does not lose years of study.
+- The game asks for an account only in the Simulator, where there is progress to keep. The arcade never asks.
+
+## Proposed: the way in, and the account
+
+The title has two large buttons. The old story stays as a small link, because it is the only part that works without internet.
+
+| On the title | Opens | Account |
+|---|---|---|
+| **Arcade** | The campus of today, online | Never asked. Linking stays possible in the settings, to keep the arena scores |
+| **Simulator** | The same campus, with energy, money and classes | Asked once, at the end of the first day |
+| Play alone | The older story, on this phone | No |
+
+**Why after the first day and not before.** Somebody who has not played has nothing to lose yet, and a sign-in on the first screen makes people leave. After one day there is a mark to keep.
+
+1. First opening: choose the school, start. The server makes an anonymous student, known by a key on this phone.
+2. End of day 1: "Keep your studies", with *Continue with Google* or *Later*.
+3. *Later*: asked again at the end of the semester, not every day. The student stays on this phone only.
+4. A diploma needs a linked account, because everybody sees it and it must not get lost.
+5. Another phone: "I already study: sign in" on the first screen of the Simulator.
+
+One account has one student. Arcade and Simulator share the name and the look, never the scores, money or energy. To change the mode, go back to the title.
 
 ## Proposed: what a student has
 
