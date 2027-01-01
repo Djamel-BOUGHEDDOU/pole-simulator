@@ -3,6 +3,9 @@
 ## Next
 
 ### Added
+- The floor of the ring is plain again: circles and the word, without the two crossed squares. "In the ring" no longer shows through the list of an organised fight.
+- The title has two modes, Arcade and Simulator. The Simulator opens with the first semester of ENSIA: three classes and an exam on the real seats of the school, in five sessions a day, together with whoever sits there. Energy, money and the next class are on the screen, the rest in "My studies". Study at the Library, eat and wash dishes at the university restaurant, sleep in your residence. A button asks everybody what to change in this first version. Somebody in the arcade sees nothing of it. The story of before is "Play alone".
+- The rules of the Simulator: energy, money, time, classes, absences, marks, retake, and lessons from older students. The students are kept on the server, where a phone cannot write marks or a diploma, and linking Google moves them to the account.
 - The game can be installed on the home screen (progressive web app): its own icon, full screen, opens without the bars of the browser. A button on the title, in the settings and in the online menu, and an invitation after four minutes of play, at most three times ever. iPhones get the three steps, browsers inside Instagram and others are told to open Chrome or Safari.
 - A new version always arrives. The page comes from the server every time, kept files change their name with their content, and an app left open asks every five minutes: on the title it updates by itself, in a game a green button waits for a calm moment and keeps the place. Without a connection the last version opens for playing alone.
 - The square between the Library and the Auditorium has one exact edge for the picture, the walls and the server. It no longer hangs over the pavement of the ring road, has a wall everywhere except at its stairs, and is flat up to the edge: near it, people used to sink into the paving.

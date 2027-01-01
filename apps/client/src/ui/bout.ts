@@ -136,6 +136,7 @@ export function createBoutUi({ T, scene, me, net, idle, face, tone, win, board }
       if (open.textContent != text) open.textContent = text;
       if (!menu.hidden && !near) menu.hidden = true;
       bar.classList.toggle('covered', !idle() && !mine());
+      document.body.classList.toggle('boutbar', !bar.hidden && !bar.classList.contains('covered')); // the same place as "In the ring"
     },
     /** Once per picture. */
     frame() {

@@ -20,6 +20,10 @@ describe('structure', () => {
     for (const { f, t } of code('apps/client/src')) expect(imports(t).filter(i => /apps\/server|\.\.\/server|@pole\/server|^@colyseus\/core|^node:/.test(i)), f).toEqual([]);
     for (const { f, t } of code('apps/server/src')) expect(imports(t).filter(i => /apps\/client|\.\.\/client|@pole\/client|^three$/.test(i)), f).toEqual([]);
   });
+  it('the lessons, with their answers, are never sent to a phone', () => {
+    for (const { f, t } of [...code('apps/client/src'), ...code('places')]) expect(imports(t).filter(i => /lessons/.test(i)), f).toEqual([]);
+    expect(readFileSync('packages/content/src/index.ts', 'utf8')).not.toMatch(/lessons/);
+  });
   it('a building only uses its own folder and what is shared', () => {
     for (const { f, t } of code('places')) for (const i of imports(t)) expect(i.startsWith('./') || i.startsWith('../_shared/') || i.startsWith('@pole/content'), `${f} imports ${i}`).toBe(true);
   });

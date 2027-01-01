@@ -7,7 +7,7 @@ You are helping somebody contribute to Pole Simulator, a browser game on a real 
 - Work only in the folder of the task. A building is `places/<campus>/<building>/` and nothing else.
 - Do not reformat, rename or "improve" files you were not asked to change. It makes conflicts for everybody.
 - Do not add a dependency without the person asking for it.
-- The Simulator mode (energy, money, years of study) is only a draft to discuss, in `docs/SIMULATION.md`. Do not build parts of it or add them to the live game.
+- The Simulator mode (energy, money, years of study) is in `docs/SIMULATION.md`. The maintainer has started its rules and its storage. Do not build other parts of it or add them to the live game.
 - Do not add lines to `apps/client/src/game.js` when a new file can do it.
 
 ## Facts

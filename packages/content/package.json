@@ -1,1 +1,1 @@
-{"name":"@pole/content","private":true,"type":"module","exports":"./src/index.ts"}
+{"name":"@pole/content","private":true,"type":"module","exports":{".":"./src/index.ts","./lessons":"./src/lessons/index.ts"}}

@@ -1,0 +1,25 @@
+#studybar[hidden],#classroom[hidden],#studies[hidden]{display:none}
+#studybar{position:fixed;left:12px;top:184px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(300px,calc(100% - 80px))}
+#studybar button{min-height:44px;padding:5px 14px;border:2px solid #ffffff60;border-radius:16px;background:#14213ae6;color:#fff;font:900 16px/1.25 Nunito,sans-serif;text-align:left;white-space:pre-wrap;touch-action:manipulation}
+#studybar .low{border-color:#ff5a1f}#studybar .next b{display:block}#studybar .next span{font-size:13px;opacity:.85}#studybar .open{background:#19a866;border-color:#fff}
+#classroom{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;box-sizing:border-box;width:min(460px,calc(100% - 20px));max-height:calc(100% - 200px);overflow-y:auto;padding:14px 16px 10px;border-radius:22px;background:#fffdf6;color:#14213a;box-shadow:0 8px 30px #0009;font:700 16px/1.4 Nunito,sans-serif}
+#classroom .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}#classroom .head b{font:400 19px/1.15 "Lilita One",Impact,sans-serif;color:#c93420}#classroom .head span{flex:none;font-size:13px;opacity:.75}
+#classroom .time{height:6px;margin:8px 0 10px;border-radius:3px;background:#14213a1c;overflow:hidden}#classroom .time i{display:block;height:100%;width:100%;border-radius:3px;background:#ff8a1f}
+#classroom p{margin:0 0 10px}#classroom .idea{min-height:92px;font-size:19px;line-height:1.38}#classroom .wait{min-height:40px}#classroom .ask{font-size:18px;font-weight:900}
+#classroom .answers{display:grid;gap:7px;margin-bottom:8px}#classroom button{min-height:46px;padding:8px 14px;border:2px solid #14213a26;border-radius:14px;background:#fff;color:#14213a;font:800 16px/1.25 Nunito,sans-serif;text-align:left;touch-action:manipulation}
+#classroom .gone{opacity:.35}#classroom .right{background:#d3f3e0;border-color:#19a866;opacity:1}#classroom .wrong{background:#ffdcd6;border-color:#d8402a;opacity:1}
+#classroom .said{padding:8px 12px;border-radius:12px;background:#14213a0f;font-size:15px}#classroom .soft{width:100%;margin-bottom:8px;background:#ffe2a6;text-align:center}
+#classroom .foot{display:flex;justify-content:space-between;align-items:center}#classroom .foot small{font-size:13px;opacity:.75}#classroom .quit{min-height:44px;border:0;background:none;text-decoration:underline;font-size:14px}
+#studies{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;box-sizing:border-box;width:min(380px,calc(100% - 28px));max-height:calc(100% - 24px);overflow-y:auto;padding:18px;border-radius:22px;background:#fffdf6;color:#14213a;box-shadow:0 8px 30px #0009;font:700 16px/1.4 Nunito,sans-serif}
+#studies h2{margin:0 0 6px;font:400 28px/1.1 "Lilita One",Impact,sans-serif;color:#c93420}#studies h3{margin:14px 0 4px;font:400 19px "Lilita One",Impact,sans-serif}#studies p{margin:0 0 10px}#studies .big{font-size:20px;font-weight:900}#studies .good{padding:10px 12px;border-radius:12px;background:#d3f3e0}
+#studies ul{list-style:none;margin:0 0 12px;padding:0}#studies li{margin:8px 0;padding:10px 12px;border-radius:12px;background:#14213a0f}#studies small{display:block;padding:2px 12px;opacity:.8}
+#studies .row{position:relative;display:flex;justify-content:space-between;gap:12px;margin-top:6px;padding:9px 12px;border-radius:12px;background:#14213a0f;overflow:hidden}#studies .row b{text-align:right;white-space:pre-wrap}#studies .row i{position:absolute;left:0;bottom:0;height:4px;background:#19a866}
+#studies button{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:14px;background:#ff5a1f;color:#fff;font:900 17px Nunito,sans-serif;touch-action:manipulation}#studies .soft{background:#e6dfcf;color:#14213a}
+#studybar .deeds{display:flex;flex-direction:column;align-items:flex-start;gap:6px}#studybar .deeds button{background:#ff5a1f;border-color:#fff}#studybar .busy{padding:8px 14px;border-radius:16px;background:#ffe2a6;color:#14213a;font:900 16px/1.25 Nunito,sans-serif}#studybar .busy b{display:block}
+#studies .first{margin-top:14px;padding:0;text-align:center}#studies .ideas{margin-top:6px;background:#14213a}
+/* the title: two modes, and the story alone as a small link once the others are there */
+.mode{min-height:74px;padding:8px 16px;text-align:left}.mode b{display:block;font:400 25px/1.15 "Lilita One",Impact,sans-serif}.mode small{display:block;margin:0;font:700 14px/1.3 Nunito,sans-serif}
+#tcard #online{margin-top:0}#tcard #sim{margin-top:12px}#online[hidden],#sim[hidden],#simnote[hidden]{display:none}
+#online:not([hidden])~#play{min-height:44px;margin-top:10px;background:none;box-shadow:none;color:inherit;font:700 16px Nunito,sans-serif;text-decoration:underline}
+#title #simnote{color:#14213a;text-shadow:none;margin:0 0 8px;padding:9px 12px;border-radius:12px;background:#ffe2a6;font-size:15px}
+@media(max-height:560px){#studybar{top:120px}#classroom{max-height:calc(100% - 24px)}#classroom .idea{min-height:0}}

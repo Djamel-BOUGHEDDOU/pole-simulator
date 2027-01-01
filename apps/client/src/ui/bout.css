@@ -13,6 +13,6 @@
 #boutbar .score{display:flex;align-items:center;justify-content:space-between;gap:8px}#boutbar .score b{padding:3px 12px;border-radius:11px;font:400 19px "Lilita One",Impact,sans-serif}#boutbar time{flex:1;font:400 20px "Lilita One",Impact,sans-serif;font-variant-numeric:tabular-nums}
 #boutcount{position:fixed;left:0;right:0;top:36%;z-index:5;pointer-events:none;text-align:center;font:400 120px/1 "Lilita One",Impact,sans-serif;color:#ffd23c;-webkit-text-stroke:5px #14213a;text-shadow:0 7px 0 #14213a}#boutcount.now{font-size:84px;color:#ff5a3c}#boutcount.pop{animation:boutpop .95s ease-out both}
 @keyframes boutpop{0%{transform:scale(1.7);opacity:0}18%{transform:scale(1);opacity:1}70%{opacity:1}100%{transform:scale(.9);opacity:0}}
-body.bout #ring{display:none}
+body.bout #ring,body.boutbar #ring{display:none}
 @media(prefers-reduced-motion:reduce){#boutcount.pop{animation:none}}
 @media(max-height:560px){#boutbar{top:8px;left:140px}#boutquit{top:66px}#boutopen{bottom:70px}#boutboard{bottom:18px}#boutcount{top:20%;font-size:90px}}

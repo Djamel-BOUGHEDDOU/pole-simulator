@@ -29,3 +29,4 @@ export * from './respect.ts';
 export * from './arena.ts';
 export * from './settings.ts';
 export * from './app.ts';
+export * from './study.ts';
