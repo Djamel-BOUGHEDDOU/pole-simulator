@@ -1,5 +1,7 @@
 #boutopen{position:fixed;left:50%;bottom:290px;transform:translateX(-50%);z-index:2;min-height:54px;max-width:88vw;padding:8px 22px;border-radius:27px;background:#14213a;border:2px solid #ffc53a;color:#fff;font:400 19px "Lilita One",Impact,sans-serif;white-space:nowrap;touch-action:manipulation}
-#boutopen[hidden],#boutquit[hidden],#boutmenu[hidden],#boutbar[hidden],#boutcount[hidden],#boutbar.covered{display:none}
+#boutboard{position:fixed;left:50%;bottom:236px;transform:translateX(-50%);z-index:2;min-height:44px;padding:0 18px;border-radius:22px;background:#0c1322c4;border:2px solid #ffffff90;color:#fff;font:900 15px Nunito,sans-serif;white-space:nowrap;touch-action:manipulation}
+#boutmenu .best li{grid-template-columns:26px 1fr auto}#boutmenu .best span{font-size:13px}#boutmenu .you{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#ffe2a6}#boutmenu .you p{margin:2px 0 0;font-size:14px}#boutmenu .none{padding:18px 0;text-align:center}
+#boutboard[hidden],#boutopen[hidden],#boutquit[hidden],#boutmenu[hidden],#boutbar[hidden],#boutcount[hidden],#boutbar.covered{display:none}
 #boutmenu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(360px,calc(100% - 28px));max-height:calc(100% - 24px);overflow-y:auto;padding:16px;border-radius:22px;background:#fffdf6;color:#14213a;box-shadow:0 0 0 4px #ffc53a,0 12px 30px #0009;font:800 15px/1.35 Nunito,sans-serif}
 #boutmenu h2{margin:0 0 4px;font:400 28px/1.1 "Lilita One",Impact,sans-serif;color:#c93420}#boutmenu p{margin:0 0 12px}
 #boutmenu .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#boutmenu .modes button{min-height:76px;margin:0;border-radius:16px;background:#14213a;color:#fff}#boutmenu .modes b{display:block;font:400 22px/1.2 "Lilita One",Impact,sans-serif;color:#ffc53a}#boutmenu .modes small{font-size:13px}
@@ -13,4 +15,4 @@
 @keyframes boutpop{0%{transform:scale(1.7);opacity:0}18%{transform:scale(1);opacity:1}70%{opacity:1}100%{transform:scale(.9);opacity:0}}
 body.bout #ring{display:none}
 @media(prefers-reduced-motion:reduce){#boutcount.pop{animation:none}}
-@media(max-height:560px){#boutbar{top:8px;left:140px}#boutquit{top:66px}#boutopen{bottom:20px}#boutcount{top:20%;font-size:90px}}
+@media(max-height:560px){#boutbar{top:8px;left:140px}#boutquit{top:66px}#boutopen{bottom:70px}#boutboard{bottom:18px}#boutcount{top:20%;font-size:90px}}

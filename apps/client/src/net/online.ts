@@ -4,6 +4,7 @@ import TOWN from '@pole/map/town.json';
 import { HOUSES, RESTAURANTS } from '../places.ts';
 import { worldData } from '@pole/map';
 import { device } from './device.ts';
+import { accountKey } from './account.ts';
 import { ARENA_WORDS, BOUT_WORDS } from '@pole/content';
 import { ARENA, BOUT, keepOut, ropes, type BoutMsg, type BoutNews, inArena, ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
 
@@ -111,7 +112,7 @@ export async function netPlay(who: Who, h: Hooks) {
     changed: h.voiceChanged, problem: h.toast,
   });
 
-  const enter = (from?: string) => client.join(ROOM, { ...join, ...(from && { from }) });
+  const enter = (from?: string) => client.join(ROOM, { ...join, ...(accountKey() && { acc: accountKey() }), ...(from && { from }) });
   /** Joins and listens. Returns once the server has said who we are. */
   async function connect(from?: string) {
     const r = await enter(from);
@@ -342,6 +343,11 @@ export async function netPlay(who: Who, h: Hooks) {
     get hurt() { return hurt; },
     jump() { if (!hurt?.[1] && bench < 0 && !h.held() && !airborne(w, cur) && !wantJump) { wantJump = true; h.beep(); } },
     hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', h.fence() > 0 ? BOUT_WORDS.out : hurt[2] < -1 ? ARENA_WORDS.rise.replace('{s}', String(-2 - hurt[2])) : hurt[2] < 0 ? 'Waiting for help…' : hurt[2] < 8 ? 'Help is here' : `Help on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
+    /** Opens the page again and walks on from here, with new settings. */
+    again() {
+      try { sessionStorage.setItem(SEAT + '-at', String(Date.now())); sessionStorage.setItem(SEAT, JSON.stringify({ ...who, hj: join.hj, av: join.av, from: welcome.ticket })); } catch { /* starts at the door then */ }
+      location.href = location.pathname;
+    },
     dress(hj: number, av: AvatarCode) { join.hj = hj ? 1 : 0; join.av = av; if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
     /** For the tests. */

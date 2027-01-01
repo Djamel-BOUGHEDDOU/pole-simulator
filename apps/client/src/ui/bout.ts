@@ -1,5 +1,5 @@
 import { BOUT_WORDS as W } from '@pole/content';
-import { ARENA, BOUT, BOUT_MODES, type BoutMode, type BoutMsg, type BoutView } from '@pole/shared';
+import { ARENA, BOUT, BOUT_MODES, ratio, type ArenaBoard, type ScoreLine, type BoutMode, type BoutMsg, type BoutView } from '@pole/shared';
 import './bout.css';
 
 interface Actor { x: number; z: number; y?: number; jh?: number }
@@ -13,6 +13,8 @@ interface Setup {
   /** Turns the camera: everybody starts looking at the others. */
   face(): void;
   tone(f: number, d: number): void; win(): void;
+  /** The board of the week, to write on the one at the gate. */
+  board(top: ArenaBoard['top']): void;
 }
 /** The colours of the sides, and of each person when everyone is against everyone. */
 const SIDES = ['#2f7bff', '#ff3b30'], EACH = ['#2f7bff', '#ff3b30', '#ffc53a', '#19c37d', '#b46bff', '#ff8a1f', '#25d0e6', '#ff6fb5'];
@@ -21,13 +23,15 @@ const node = (tag: string, cls = '', text = '') => { const e = document.createEl
 const button = (text: string, f: (b: HTMLButtonElement) => void, cls = '') => { const b = node('button', cls, text) as HTMLButtonElement; b.type = 'button'; b.onclick = () => f(b); return b; };
 
 /** The organised fights of the arena on this phone: the button at the ring, the list, the score, the count, the result. */
-export function createBoutUi({ T, scene, me, net, idle, face, tone, win }: Setup) {
-  const open = button('', () => tap()), menu = node('div'), bar = node('div'), big = node('div');
+export function createBoutUi({ T, scene, me, net, idle, face, tone, win, board }: Setup) {
+  const open = button('', () => tap()), menu = node('div'), bar = node('div'), big = node('div'), scores = button(W.board, () => { asking = true; send(['board']); });
+  scores.id = 'boutboard';
+  let asking = false, asked = false;
   open.id = 'boutopen'; menu.id = 'boutmenu'; bar.id = 'boutbar'; big.id = 'boutcount';
   menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', W.title); big.setAttribute('role', 'status');
   const quit = button('🏳️', () => { if (quit.className) return send(['leave']); quit.className = 'sure'; quit.textContent = W.sure; setTimeout(() => { quit.className = ''; quit.textContent = '🏳️'; }, 2500); });
   quit.id = 'boutquit'; quit.setAttribute('aria-label', W.giveUp);
-  for (const e of [open, menu, bar, big, quit]) { e.hidden = true; document.body.append(e); }
+  for (const e of [open, menu, bar, big, quit, scores]) { e.hidden = true; document.body.append(e); }
   let v: BoutView | null = null, at = 0, said = '', drawn = '', shown = false, hide = 0;
 
   const colour = (side: number) => (v?.mode == 'all' ? EACH : SIDES)[side] ?? '#fff';
@@ -60,6 +64,17 @@ export function createBoutUi({ T, scene, me, net, idle, face, tone, win }: Setup
     menu.append(list, button(W.ok, () => { menu.hidden = true; }));
     menu.hidden = false;
     if (good) win(); else tone(you ? 220 : 520, 0.25);
+  }
+
+  const lineOf = (s: ScoreLine) => fill(W.lineText, { wins: s[0], losses: s[1], kos: s[3], kd: ratio(s) });
+  function showBoard({ top, me: mine }: ArenaBoard) {
+    menu.replaceChildren(node('h2', '', W.best), node('p', '', W.again));
+    const list = node('ol', 'best');
+    top.forEach(([name, ...s], i) => { const li = node('li', i + 1 == mine?.place ? 'me' : ''); li.append(node('b', '', String(i + 1)), node('b', '', name), node('span', '', `${s[0]} ${W.head[0]} · ${W.head[1]} ${ratio(s)}`)); list.append(li); });
+    menu.append(top.length ? list : node('p', 'none', W.nobody));
+    if (mine) { const you = node('div', 'you'); you.append(node('b', '', mine.place ? fill(W.place, { n: mine.place }) : W.me), node('p', '', `${W.week}: ${lineOf(mine.week)}`), node('p', '', `${W.ever}: ${lineOf(mine.ever)}`)); menu.append(you); }
+    menu.append(node('p', '', W.counts), button(W.ok, () => { menu.hidden = true; }));
+    menu.hidden = false;
   }
 
   function drawBar() {
@@ -107,10 +122,16 @@ export function createBoutUi({ T, scene, me, net, idle, face, tone, win }: Setup
       quit.hidden = !running() || !mine();
       document.body.classList.toggle('bout', !quit.hidden);
     },
+    board(b: ArenaBoard) { board(b.top); if (asking) { asking = false; showBoard(b); } },
     /** A few times a second. */
     hud() {
+      // the board at the gate is written when somebody comes near
+      const close = Math.hypot(me.x - ARENA.x, me.z - ARENA.z) < 45;
+      if (close && !asked && net()) send(['board']);
+      asked = close;
       const near = Math.hypot(me.x - ARENA.x, me.z - ARENA.z) < BOUT.near, can = idle() && near && !running() && menu.hidden && !(v?.phase == 'open' && (v.you >= 0 || v.rows.length >= (BOUT_MODES[v.mode] * 2 || BOUT.most)));
       open.hidden = !can;
+      scores.hidden = !(idle() && near && !running() && menu.hidden);
       const text = v?.phase == 'open' ? `${W.join} · ${W.modes[v.mode][0]}` : W.organise;
       if (open.textContent != text) open.textContent = text;
       if (!menu.hidden && !near) menu.hidden = true;

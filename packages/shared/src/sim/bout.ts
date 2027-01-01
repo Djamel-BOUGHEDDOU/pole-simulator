@@ -1,3 +1,4 @@
+import type { ArenaBoard } from '../protocol/account.ts';
 import { ARENA } from './arena.ts';
 import { STEP } from './walk.ts';
 
@@ -8,10 +9,10 @@ export type BoutMode = keyof typeof BOUT_MODES;
  *  round: the longest round. pause: between two. wins: rounds to win. rounds: then it is over in any case. lost: seconds without a connection. shown: how long the result stays. */
 export const BOUT = { near: 18, fewest: 3, most: 8, open: 120, count: 3, round: 90, pause: 4, wins: 2, rounds: 5, lost: 10, shown: 20 } as const;
 
-export type BoutMsg = ['open', BoutMode] | ['join'] | ['leave'] | ['start'];
+export type BoutMsg = ['open', BoutMode] | ['join'] | ['leave'] | ['start'] | ['board'];
 export function parseBout(m: unknown): BoutMsg | null {
   if (!Array.isArray(m)) return null;
-  if (m.length == 1 && (m[0] == 'join' || m[0] == 'leave' || m[0] == 'start')) return [m[0]];
+  if (m.length == 1 && (m[0] == 'join' || m[0] == 'leave' || m[0] == 'start' || m[0] == 'board')) return [m[0]];
   return m.length == 2 && m[0] == 'open' && typeof m[1] == 'string' && Object.hasOwn(BOUT_MODES, m[1]) ? ['open', m[1] as BoutMode] : null;
 }
 
@@ -21,7 +22,7 @@ export interface BoutRow { id: number; name: string; side: number; up: 0 | 1; ko
  *  won: the side that won the last round, then the fight; -1: nobody; null: not known yet. */
 export interface BoutView { phase: 'open' | 'count' | 'fight' | 'pause' | 'over'; mode: BoutMode; rows: BoutRow[]; you: number; host: boolean; need: number; wins: number[]; round: number; left: number; won: number | null }
 /** 'e' to the phone. bout: what happens in the ring, null for nothing. call: somebody far away opened a fight. */
-export type BoutNews = { bout: BoutView | null } | { call: [mode: BoutMode, name: string] };
+export type BoutNews = { bout: BoutView | null } | { call: [mode: BoutMode, name: string] } | { board: ArenaBoard };
 
 interface Body { x: number; z: number; ry: number; sp: number; jh: number; vy: number }
 export interface Boxer { id: number; name: string; body: Body }

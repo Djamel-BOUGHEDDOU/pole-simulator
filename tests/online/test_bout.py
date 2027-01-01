@@ -62,6 +62,10 @@ try:
         check('three are enough',until(ali,"!document.querySelector('#boutbar .row button').disabled",4));ali.click('#boutbar .row button');check('it starts',phase(ali,'count',4));check('and runs',phase(omar,'fight',8));shot(ali,'all')
         for g in(sara,omar):g.click('#boutquit');g.click('#boutquit');g.wait_for_timeout(300)
         check('the last one wins',phase(ali,'over',4) and 'You won' in ali.inner_text('#boutmenu'),ali.evaluate(V))
+        ali.evaluate("document.querySelector('#boutmenu').hidden=true");ali.wait_for_timeout(400);ali.click('#boutboard');ok=until(ali,"document.querySelector('#boutmenu .you')",4);w=ali.inner_text('#boutmenu');check('the board of the week: Ali first, with both fights',ok and w.index('Ali')<w.index('Sara') and '2 wins' in w and 'Number 1' in w,w);shot(ali,'board')
+        ali.evaluate("document.querySelector('#boutmenu').hidden=true");shot(ali,'gate')
+        if OUT:
+            import base64;u=ali.evaluate("(()=>{game.shot(8,-175,2.4,8.5,-167.9,3.2);return document.querySelector('#view').toDataURL('image/png')})()");open(f'{OUT}/sign.png','wb').write(base64.b64decode(u.split(',')[1]))
         logs=''.join(f.read_text(encoding='utf-8') for f in pathlib.Path(DATA,'logs').glob('*'));check('the log knows the fights',logs.count('"bout"')==2,logs.count('"bout"'))
         check('no page errors',not errs,errs);[b.close() for b in B]
 finally:

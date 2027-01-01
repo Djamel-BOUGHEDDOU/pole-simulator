@@ -6,7 +6,7 @@ x-game: &game
   init: true
   restart: unless-stopped
   volumes: ["data:/data"]
-  environment: { ADMIN_HOST: admin.polesimulator.online, MAX_PLAYERS: "200" }
+  environment: { ADMIN_HOST: admin.polesimulator.online, MAX_PLAYERS: "200", GOOGLE_CLIENT_ID: "" } # the public name of the game at Google, not a secret. Empty: no linking
   mem_limit: 700m
   memswap_limit: 700m
   cpus: 1

@@ -17,5 +17,6 @@ export const BOUT_WORDS = {
   sides: ['Blue', 'Red'], waiting: 'Waiting for {n} more', ready: 'Ready when you are', start: 'Start', leave: 'Leave', giveUp: 'Give up', sure: 'Sure?',
   round: 'Round {n}', fight: 'FIGHT!', wonRound: '{who} won the round', drawRound: 'Nobody won the round', out: 'You are out until the next round',
   won: 'You won!', lost: 'You lost', draw: 'Nobody won', winner: '{who} won the fight', kos: 'knock-outs', ok: 'Close',
+  board: '🏆 Board of the week', best: 'Best of the week', again: 'A new week starts every Sunday.', nobody: 'Nobody yet. Be the first!', head: ['wins', 'K/D'], me: 'You', week: 'This week', ever: 'Ever', lineText: '{wins} wins, {losses} losses, {kos} knock-outs, K/D {kd}', place: 'Number {n} this week', counts: 'Only organised fights count, three a day with the same people.',
   call: 'A fight is starting in the arena!', callText: '{who} opened {mode}. Fight, or watch from the stands.', watch: 'The ring is taken. Watch from the stands.',
 } as const;

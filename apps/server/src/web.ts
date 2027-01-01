@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import express, { type Application, type Request } from 'express';
 import { feedbackRoutes } from './feedback/web.ts';
 import type { Store } from './feedback/store.ts';
+import { openPlayers } from './players/store.ts';
+import { playerRoutes } from './players/web.ts';
 import { activities } from './jerya/index.ts';
 import { jeryaRoutes } from './jerya/web.ts';
 import { relayed } from './secure.ts';
@@ -41,6 +43,7 @@ export function web(app: Application, players: () => PlayerRow[], ban: (id: numb
   });
   app.get('/inspector/logs/:day', (q, s) => { const day = String(q.params.day); if (DAY.test(day)) s.download(`${LOGS}/${day}.jsonl`, `pole-simulator-${day}.jsonl`, e => { if (e && !s.headersSent) s.status(404).end(); }); else s.status(404).end(); });
   feedbackRoutes(app, store, owner);
+  playerRoutes(app, openPlayers());
   jeryaRoutes(app, activities, owner);
   // the chat, for the owner only. What somebody wrote never goes to the log
   app.get('/inspector/chat', (_q, s) => { if (s.locals.owner === true) s.json(chatDesk()); else s.status(403).end(); });
