@@ -6,7 +6,8 @@ interface Person { x: number; z: number; y: number; ry: number; sp: number; jh: 
 interface Me extends Person { ride: 0 | 'bike' | 'board'; cycle?: Thing; v: number; sr: number }
 interface Tools { things: Thing[]; /** The bike of a race, made when it is needed. */ lent(): Thing; me: Me; height(x: number, z: number): number }
 
-const LEAN = 0.16, WHEEL = 0.62;
+/** SEEN: a standing bike further away than this is not drawn. */
+const LEAN = 0.16, WHEEL = 0.62, SEEN = 110;
 
 /** The campus bikes while playing online: the server says where each one is and who is on it. Your own is drawn by the game, like alone. */
 export function createBikes({ things, lent, me, height }: Tools) {
@@ -46,7 +47,7 @@ export function createBikes({ things, lent, me, height }: Tools) {
           return;
         }
         u.x = x / 100; u.z = z / 100;
-        u.g.visible = !by || !!c; // its rider is out of sight, and so is the bike
+        u.g.visible = by ? !!c : Math.hypot(u.x - me.x, u.z - me.z) < SEEN; // its rider is out of sight, and so is the bike
         u.g.position.set(u.x, height(u.x, u.z), u.z);
         u.g.rotation.set(0, ry / 1000, LEAN);
       });

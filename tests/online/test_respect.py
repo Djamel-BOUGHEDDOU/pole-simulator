@@ -56,6 +56,14 @@ try:
         o=b.new_context(viewport={'width':390,'height':844}).new_page();o.on('pageerror',lambda e:errs.append(str(e)[:300]));o.goto(URL+'inspector');o.wait_for_selector('[data-forgive]');t=o.inner_text('#reports');check('the owner sees who, why, where',all(x in t for x in('Omar','Lina','Bad words','chat','voice')),t);o.locator('#breaks').scroll_into_view_if_needed();shot(o,'owner')
         o.click('[data-forgive]');o.wait_for_timeout(400);omar.click('.rsp .plain');omar.wait_for_selector('#online:visible');enter(omar,'Omar');check('and can let them back at once',until(omar,'game.voiceUi',15))
         omar.reload();enter(omar,'zebi');check('no bad word above a head',until(omar,'game.voiceUi',20) and until(sara,"game.net.friends().some(f=>f.name.startsWith('Student'))"),sara.evaluate('game.net.friends().map(f=>f.name)'))
+        # a name that got around the list, reported from the settings
+        def name_report(g,who):
+            g.evaluate('game.settings.open()');g.select_option('#settings .names select',label=who);g.click('#settings .names button')
+            ok='is reported' in g.inner_text('#settings .names') and g.locator(f'#settings .names option:text-is("{who}")').count()==0
+            if who=='Omar2' and g is ali:g.evaluate("document.querySelector('#settings .names').scrollIntoView()");shot(ali,'name_report')
+            g.click('#settings .done');return ok
+        bad_one=join('Omar2');until(ali,"game.net.friends().some(f=>f.name=='Omar2')");ok=[name_report(g,'Omar2') for g in(ali,lina)];bad_one.wait_for_timeout(500);check('a name is reported from the settings, without any voice',all(ok) and not bad_one.query_selector('.rsp.rest'),ok)
+        check('the owner sees it',until(o,"[...document.querySelectorAll('#reports tr')].filter(r=>r.textContent.includes('Omar2')&&r.textContent.includes('invalid name')).length==2",8))
         logs=''.join(f.read_text(encoding='utf-8') for f in pathlib.Path(DATA,'logs').glob('*'));check('the log counts, without what was said','"warned"' in logs and '"break"' in logs and '"reported"' in logs and 'ka7ba' not in logs and 'القحبة' not in logs)
         check('no page errors',not errs,errs);b.close()
 finally:

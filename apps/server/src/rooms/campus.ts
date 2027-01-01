@@ -177,7 +177,7 @@ export class CampusRoom extends Room {
     });
     this.onMessage('z', (client: Client, raw: unknown) => {
       const p = this.players.get(client.sessionId), m = parseRespect(raw), about = m && [...this.players].find(([, o]) => o.look.id == m[1]);
-      if (p && m && about && !this.over && this.voice.heard(p.look.id, m[1])) this.reported(client.sessionId, about[0], m[2], 'voice');
+      if (p && m && about && !this.over && (m[2] == 'name' || this.voice.heard(p.look.id, m[1]))) this.reported(client.sessionId, about[0], m[2], m[2] == 'name' ? 'name' : 'voice');
     });
     this.onMessage('x', (client: Client, raw: unknown) => { if (!this.over) this.chat.message(client.sessionId, raw); });
     this.crowd = createCrowd(world, places, this.rand, () => ++this.ids);
@@ -404,7 +404,7 @@ export class CampusRoom extends Room {
 
   onLeave(client: Client) { if (this.players.has(client.sessionId)) this.gone(client.sessionId); }
 
-  private reported(by: string, about: string, why: string, where: 'voice' | 'chat') {
+  private reported(by: string, about: string, why: string, where: 'voice' | 'chat' | 'name') {
     const id = this.players.get(about)?.look.id, from = this.players.get(by)?.look.id;
     if (this.respect.report(by, about, why, where)) log('reported', { id, by: from, why, where });
   }

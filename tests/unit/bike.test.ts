@@ -10,7 +10,8 @@ const go = (c: Rider, seconds: number, a = 0, l = 1) => { for (let i = 0; i < Ma
 
 describe('campus bikes', () => {
   it('somebody can stand next to every one of them, and ride away', () => {
-    expect(stands.length).toBe(5);
+    expect(stands.length).toBe(36);
+    stands.forEach((s, i) => stands.slice(0, i).forEach(o => expect(Math.hypot(s.x - o.x, s.z - o.z), `${i}`).toBeGreaterThan(1.5)));
     for (const s of stands) {
       const near = [0, 1, 2, 3, 4, 5, 6, 7].some(i => { const c = at(s.x + Math.sin(i * 0.785) * 1.5, s.z + Math.cos(i * 0.785) * 1.5); w.bump(c, 0.6); return Math.hypot(c.x - s.x, c.z - s.z) < BIKE_REACH && !w.blocked(c.x, c.z, s.x, s.z); });
       expect(near, JSON.stringify(s)).toBe(true);

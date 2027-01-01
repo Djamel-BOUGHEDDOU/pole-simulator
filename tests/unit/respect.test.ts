@@ -106,6 +106,7 @@ describe('an update of the server', () => {
 
 it('what travels is checked', () => {
   for (const r of REASONS) expect(isReason(r.key)).toBe(true);
+  expect(parseRespect(['report', 5, 'name'])).toEqual(['report', 5, 'name']);
   expect(parseRespect(['report', 5, 'words'])).toEqual(['report', 5, 'words']);
   for (const m of [null, ['report', 5], ['report', '5', 'words'], ['report', 5, 'A B'], ['report', -1, 'words'], ['warn', 1, 'words']]) expect(parseRespect(m)).toBeNull();
   expect(parseRefusal('599 words')).toEqual({ seconds: 599, why: 'words' });

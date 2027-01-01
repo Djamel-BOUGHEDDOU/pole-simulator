@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { roads, world as w } from '../../apps/server/src/world.ts';
-import { ACT, HEALTH, BUTTONS, LIMITS, MAX_AMBULANCES, MAX_NURSES, MOVES, SAFE, SIREN, STEP, createFoot, createRescue, drive, fighter, kick, recover, revive, seeded, strike } from '../../packages/shared/src/index.ts';
+import { ACT, BIKE_SPEED, HEALTH, BUTTONS, LIMITS, MAX_AMBULANCES, MAX_NURSES, MOVES, SAFE, SIREN, STEP, createFoot, createRescue, drive, fighter, kick, recover, revive, seeded, strike } from '../../packages/shared/src/index.ts';
 
 const quick = [...BUTTONS.kick.tap, ...BUTTONS.punch.tap];
 const HERE = { x: -20, z: -30 }; // open square
 const someone = (dx: number, dz: number, ry = 0) => ({ body: { x: HERE.x + dx, z: HERE.z + dz, ry }, f: { ...fighter(), safe: 0 } });
 const run = (all: ReturnType<typeof someone>[], s: number) => { const hits = []; for (let i = 0; i < Math.round(s / STEP); i++) for (const p of all) { recover(w, p); const r = strike(w, p); if (r) hits.push(r); } return hits; };
+/** Nothing to bump into: only the jump is measured. */
+const OPEN = { ...w, bump() {}, blocked: () => false } as unknown as typeof w;
 const spots = w.graph.filter(g => g[0] > LIMITS.x0 + 20 && g[0] < LIMITS.x1 - 20 && g[1] > LIMITS.z0 + 20 && g[1] < LIMITS.z1 - 20);
 
 describe('fights', () => {
@@ -18,6 +20,16 @@ describe('fights', () => {
     }
     expect(kick(b, 0, [a, b])).toBe(false); // on the ground
     kick(a, 0, [a, b]); expect(a.f.aim).toBe(null); // and left in peace
+  });
+  it('catches somebody who rides past at full speed, from every side', () => {
+    for (let m = 0; m < MOVES.length; m++) for (const [dx, dz, ry] of [[3, 0, 0], [0, 3, Math.PI / 2], [-4, 0, -Math.PI / 2], [0, 4, Math.PI], [2, -5, 0]]) {
+      const a = someone(0, 0), b = someone(dx, dz, ry), c = { body: { ...b.body, bike: 2, v: BIKE_SPEED }, f: b.f };
+      kick(a, m, [a, c]); let hit = 0;
+      for (let t = 0; t < 1; t += STEP) { c.body.x += Math.sin(ry) * BIKE_SPEED * STEP; c.body.z += Math.cos(ry) * BIKE_SPEED * STEP; if (strike(OPEN, a)) hit++; }
+      expect(hit, `move ${m} from ${dx} ${dz}`).toBe(1);
+      const far = { body: { ...b.body, x: HERE.x + 30, bike: 2, v: 0 }, f: { ...fighter(), safe: 0 } }, d = someone(0, 0);
+      kick(d, m, [d, far]); expect(d.f.aim).toBe(null);
+    }
   });
   it('cannot kick faster by asking more often, nor with a move that does not exist', () => {
     for (let m = 0; m < MOVES.length; m++) {

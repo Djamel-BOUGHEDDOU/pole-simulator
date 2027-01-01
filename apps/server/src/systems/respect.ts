@@ -90,7 +90,7 @@ export function createRespect({ file, out, now = Date.now, seconds = BREAK }: Se
       return n;
     },
     /** Returns whether it was accepted. The same phone counts once for each person. */
-    report(key: string, about: string, why: string, where: 'voice' | 'chat'): boolean {
+    report(key: string, about: string, why: string, where: 'voice' | 'chat' | 'name'): boolean {
       const h = here.get(key), o = here.get(about), reason = REASONS.find(r => r.key == why);
       if (!h || !o || !reason || h.device == o.device) return false;
       const me = person(h.device), p = person(o.device);

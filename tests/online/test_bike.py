@@ -37,8 +37,10 @@ try:
         check('the button offers a ride',until(A,"document.querySelector('#ba').innerText=='Ride'") and until(B,"document.querySelector('#ba').innerText=='Ride'"),(A.inner_text('#ba'),B.inner_text('#ba')));shot(A,'1-beside')
         A.click('#ba');check('Ali is on the bike',bool(until(A,"game.me.ride=='bike'")))
         check('no kicks from the saddle, one button to get off',bool(until(A,"document.querySelector('#ba').innerText=='Get off'")) and A.is_hidden('#bp') and A.is_hidden('#bw') and A.is_visible('#bj'))
-        check('Omar sees it, and cannot take it',bool(until(B,f'{ALI}.act==1')) and bool(until(B,"document.querySelector('#ba').hidden")))
-        B.evaluate("()=>{game.net.room.send('b');game.net.room.send('b',{bike:0,x:0})}");B.wait_for_timeout(500);check('not even with a modified client',B.evaluate('!game.me.ride') and A.evaluate("game.me.ride=='bike'"))
+        check('Omar sees it',bool(until(B,f'{ALI}.act==1')))
+        ON="game.USE.filter(u=>u.t=='bike').indexOf(game.me.cycle)"
+        B.evaluate("()=>{game.net.room.send('b');game.net.room.send('b',{bike:0,x:0})}");B.wait_for_timeout(600);check('he gets another one, never the one of Ali',B.evaluate("game.me.ride=='bike'") and A.evaluate("game.me.ride=='bike'") and A.evaluate(ON)!=B.evaluate(ON),(A.evaluate(ON),B.evaluate(ON)))
+        B.evaluate("game.net.room.send('b')");check('and off again',bool(until(B,'!game.me.ride')))
         x0=info(A);A.evaluate('game.net.room.send("f",0)');A.evaluate('game.joy(.35,-.94)');T=[];V=[]
         for i in range(16):
             A.wait_for_timeout(90);T.append(B.evaluate(ALI));V.append(A.evaluate('game.me.v'))
@@ -53,7 +55,7 @@ try:
         A.evaluate('game.joy(0,1)');A.wait_for_timeout(500);A.evaluate('game.joy(0,0)');until(A,'!game.me.v&&!game.me.jh');A.wait_for_timeout(300)
         # the ghost of the phone and the truth of the server may differ while getting on, never while riding
         i=info(A);q=B.evaluate(ALI);check('both phones agree after the ride',far(i,q)<.1,(i['x'],q['x']));check('the phone guessed the ride right',i['biggestError']<3,round(i['biggestError'],2))
-        A.click('#ba');check('Ali gets off',bool(until(A,'!game.me.ride')));A.wait_for_timeout(500);a=A.evaluate(BIKES);c=B.evaluate(BIKES);k=min(range(5),key=lambda n:far(a[n],info(A)))
+        A.click('#ba');check('Ali gets off',bool(until(A,'!game.me.ride')));A.wait_for_timeout(500);a=A.evaluate(BIKES);c=B.evaluate(BIKES);k=min(range(len(a)),key=lambda n:far(a[n],info(A)))
         check('the bike stays beside, for both',far(a[k],info(A))<2.6 and far(a[k],c[k])<.05 and c[k]['seen'],(a[k],c[k]));shot(A,'4-off')
         w=info(A);s=0
         for x,y in((0,-1),(0,1),(1,0)): # the ride may have ended in front of a wall
@@ -61,6 +63,21 @@ try:
         check('walks again',s>1,round(s,2))
         # a modified client: many rides asked for at once
         A.evaluate("()=>{for(let i=0;i<40;i++)game.net.room.send('b')}");A.wait_for_timeout(500);check('flooding does not break the room',info(B)['online']==2)
+        # Omar kicks while Ali rides: Ali falls off
+        def mount():
+            for _ in range(60):
+                if A.evaluate('!!game.me.ride'):return
+                d=A.evaluate(f"(()=>{{const b={BIKES}[{k}];return[b.x,b.z,Math.hypot(b.x-game.me.x,b.z-game.me.z)]}})()")
+                if A.evaluate("!document.querySelector('#ba').hidden&&document.querySelector('#ba').innerText=='Ride'"):A.evaluate('game.joy(0,0)');A.evaluate("document.querySelector('#ba').click()");A.wait_for_timeout(700)
+                else:A.evaluate("([x,z])=>{game.setYaw(Math.atan2(game.me.x-x,game.me.z-z),.3);game.joy(0,-.5)}",d);A.wait_for_timeout(80)
+        A.wait_for_timeout(700);mount();v=0;A.wait_for_timeout(400);check('on the bike for the kick',bool(A.evaluate('!!game.me.ride')),A.evaluate('[game.me.ride,document.querySelector("#ba").innerText,game.net.hurt,game.mode]'));t=time.time()
+        while A.evaluate('!!game.me.ride') and time.time()-t<25:
+            # both towards each other, and Omar kicks as soon as the bike is near
+            o=info(B);i=info(A);A.evaluate("([x,z])=>{game.setYaw(Math.atan2(game.me.x-x,game.me.z-z),.3);game.joy(0,-1)}",[o['x'],o['z']])
+            B.evaluate("([x,z])=>{game.setYaw(Math.atan2(game.me.x-x,game.me.z-z),.3);game.joy(0,-1)}",[i['x'],i['z']]);v=A.evaluate('game.me.sp')
+            if far(o,i)<7:B.evaluate("game.net.room.send('f',0)")
+            B.wait_for_timeout(50)
+        A.evaluate('game.joy(0,0)');B.evaluate('game.joy(0,0)');fell=not A.evaluate('!!game.me.ride');check('a kick throws a rider off the bike',fell and bool(A.evaluate('game.net.hurt')),(round(time.time()-t,1),v,A.evaluate('game.net.hurt')));shot(B,'5-fell');B.evaluate("game.joy(0,1)");B.wait_for_timeout(1500);B.evaluate('game.joy(0,0)')
         # somebody who leaves on a bike does not take it along
         if not A.evaluate('!!game.me.ride'):
             for _ in range(40):

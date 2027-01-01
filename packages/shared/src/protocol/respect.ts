@@ -3,7 +3,7 @@ export const WARNINGS = 3, REPORTS = 3, BREAK = 600;
 /** Whoever was in voice range this long ago can still be reported for what they said, in seconds. */
 export const HEARD_FOR = 300;
 
-/** 'z' from the phone: somebody said this in the voice chat. why: a key of REASONS. A message is reported in the chat itself. */
+/** 'z' from the phone: somebody said this in the voice chat, or, with why 'name', has a bad name: that needs no voice. why: a key of REASONS. A message is reported in the chat itself. */
 export type RespectMsg = ['report', player: number, why: string];
 export type BreakWhy = 'words' | 'reports';
 /** 'z' to the phone. break: you are out for so many seconds. The connection ends right after it. */
