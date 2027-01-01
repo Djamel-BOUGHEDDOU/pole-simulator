@@ -13,6 +13,14 @@ export type Lamp = [number, number, number];
 /** The ground under a pool of light never leans more than this: a wall next to the lamp is not a slope. */
 export const STEEPEST = 0.3;
 
+/** When the lamps come on, when they are fully on, and the same for going off in the morning: minutes of the day, as HOURS in daylight.ts. */
+const DUSK = 1080, DARK = 1210, DAWN = 350, DAY = 430;
+/** How much the lamps and the lit windows are on at this minute, 0 to 1. The whole night: online the clock goes on past midnight. */
+export function nightOf(minute: number): number {
+  const part = (v: number) => Math.min(1, Math.max(0, v));
+  return Math.max(part((minute - DUSK) / (DARK - DUSK)), part((DAY - minute) / (DAY - DAWN)));
+}
+
 /** How the ground leans: what it rises for one unit east and one unit south, measured reach away on both sides. */
 export function slopeAt(height: (x: number, z: number) => number, x: number, z: number, reach: number): [number, number] {
   const lean = (a: number, b: number) => Math.min(STEEPEST, Math.max(-STEEPEST, (a - b) / (2 * reach))) || 0;
@@ -28,8 +36,10 @@ const LIFT = 0.13;
 const WARM = [1, 0.82, 0.55];
 
 const FADE = 'uniform vec2 fade;uniform float power;';
+/** A lamp that is wholly behind the end of the fog gives no light: put it outside the picture, so that not one pixel is worked out for it. */
+const gone = (matrix: string, reach: number) => `if(-(${matrix}*instanceMatrix[3]).z-${dec(reach)}>fade.y){gl_Position=vec4(2.,2.,2.,1.);return;}`;
 const GLOW_VERTEX = `attribute vec3 shape;varying vec3 k;varying float far;${FADE}
-void main(){vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);p.xy+=shape.xy*shape.z;
+void main(){${gone('modelViewMatrix', GLOBE + CONE)}vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);p.xy+=shape.xy*shape.z;
 // a halo is a square that faces the eye; the cone is brightest where the eye looks through most of it
 vec3 n=normalize(normalMatrix*mat3(instanceMatrix)*normal);k=shape.z>0.?shape:vec3(abs(dot(n,normalize(p.xyz))),position.y/${GLOBE.toFixed(2)},0.);
 far=1.-smoothstep(fade.x,fade.y,-p.z);gl_Position=projectionMatrix*p;}`;
@@ -37,7 +47,7 @@ const GLOW_FRAGMENT = `varying vec3 k;varying float far;${FADE}
 void main(){float a;if(k.z>0.){float r=length(k.xy);a=pow(max(1.-r,0.),2.6)*.75+pow(max(1.-r*3.,0.),2.)*.8;}else a=pow(k.x,1.5)*k.y*(.25+.75*k.y)*(1.-smoothstep(.8,1.,k.y))*.55;
 gl_FragColor=vec4(vec3(${WARM.map(dec)})*(a*power*far),1.);}`;
 const POOL_VERTEX = `attribute vec2 slope;varying vec2 k;varying float far;${FADE}
-void main(){vec4 w=instanceMatrix*vec4(position,1.);w.y+=dot(slope,w.xz-instanceMatrix[3].xz);vec4 p=viewMatrix*w;k=position.xz/${POOL.toFixed(1)};
+void main(){${gone('viewMatrix', POOL)}vec4 w=instanceMatrix*vec4(position,1.);w.y+=dot(slope,w.xz-instanceMatrix[3].xz);vec4 p=viewMatrix*w;k=position.xz/${POOL.toFixed(1)};
 far=1.-smoothstep(fade.x,fade.y,-p.z);gl_Position=projectionMatrix*p;}`;
 const POOL_FRAGMENT = `varying vec2 k;varying float far;${FADE}
 void main(){float r=min(dot(k,k),1.),a=(1.-r)*(1.-r);gl_FragColor=vec4(vec3(${WARM.map(dec)})*(a*power*far),1.);}`;
@@ -79,11 +89,14 @@ export function createLampLight(T: any, lamps: Lamp[], height: (x: number, z: nu
   pools.geometry.setAttribute('slope', new T.InstancedBufferAttribute(slopes, 2));
   for (const m of [pools, glow]) { m.frustumCulled = false; m.matrixAutoUpdate = false; }
   pools.renderOrder = 6; glow.renderOrder = 7;
+  let built = false;
   return {
     meshes: [pools, glow],
-    /** night: 0 by day, when nothing is drawn, to 1. near and far: where the fog starts and ends, so that the lights drown in it as the lamps do. */
+    /** night: 0 by day, when nothing is drawn, to 1. near and far: where the fog starts and ends, so that the lights drown in it as the lamps do.
+     *  The very first picture draws them once, unlit: the two shaders are built while the game loads, not at dusk in the middle of a walk. */
     set(night: number, near: number, far: number) {
-      glow.material.visible = pools.material.visible = night > 0.01;
+      glow.material.visible = pools.material.visible = night > 0.01 || !built;
+      built = true;
       uniforms.power.value = night; uniforms.fade.value.set(near, far);
     },
   };
