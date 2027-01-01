@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { chatDesk, forgive, handOver, judgeChat, ready, respectDesk } from './rooms/campus.ts';
+import { chatDesk, forgive, handOver, judgeChat, ready, respectDesk, tellRules } from './rooms/campus.ts';
+import { rules, setRules } from './systems/rules.ts';
 import { keepAssets } from './systems/assets.ts';
 import { fileURLToPath } from 'node:url';
 import express, { type Application, type Request } from 'express';
@@ -51,6 +52,14 @@ export function web(app: Application, players: () => PlayerRow[], ban: (id: numb
     const what = (['remove', 'mute', 'allow', 'keep'] as const).find(w => w == q.params.what), done = !!what && judgeChat(what, Number(q.params.n));
     if (done && what != 'keep') log('chat ' + what);
     s.status(done ? 200 : 404).json(done ? {} : { error: 'This is not there any more.' });
+  });
+  // the switches of the owner
+  app.get('/inspector/rules', (_q, s) => { if (s.locals.owner === true) s.json(rules()); else s.status(403).end(); });
+  app.post('/inspector/rules', owner, express.json({ limit: '1kb' }), (q, s) => {
+    const brawl: unknown = q.body?.brawl;
+    if (typeof brawl != 'boolean') return void s.status(400).json({ error: 'On or off?' });
+    if (brawl != rules().brawl) { setRules({ brawl }); tellRules(); log(brawl ? 'fights everywhere' : 'fights in the ring'); }
+    s.json(rules());
   });
   // who was reported, for what and by whom, and who is on a break: for the owner only
   app.get('/inspector/respect', (_q, s) => { if (s.locals.owner === true) s.json(respectDesk()); else s.status(403).end(); });

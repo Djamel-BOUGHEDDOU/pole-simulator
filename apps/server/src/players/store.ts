@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS arena_score (
   PRIMARY KEY (player, week)
 );
 CREATE INDEX IF NOT EXISTS arena_score_week ON arena_score(week, wins DESC);
+CREATE TABLE IF NOT EXISTS kd (player TEXT PRIMARY KEY, kills INTEGER NOT NULL DEFAULT 0, deaths INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS arena_met (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, who));`;
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -60,6 +61,13 @@ export function openPlayers(folder = DATA, now: () => number = Date.now) {
       });
       return true;
     },
+    /** One player knocked another out, anywhere. Returns what both did so far. */
+    knocked(by: string, out: string): { by: [number, number]; out: [number, number] } {
+      const add = db.prepare('INSERT INTO kd (player, kills, deaths) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET kills = kills + excluded.kills, deaths = deaths + excluded.deaths');
+      const of = (p: string): [number, number] => { const r = db.prepare('SELECT kills, deaths FROM kd WHERE player = ?').get(p) as any; return [r.kills, r.deaths]; }; // any: a row
+      all(() => { add.run(by, 1, 0); add.run(out, 0, 1); });
+      return { by: of(by), out: of(out) };
+    },
     board(player?: string): ArenaBoard {
       const week = weekOf(now()), rows = db.prepare(`SELECT * FROM arena_score WHERE week = ? ORDER BY ${ORDER}`).all(week) as any[], at = player ? rows.findIndex(r => r.player == player) : -1;
       const ever = player ? db.prepare(`SELECT ${SUM} FROM arena_score WHERE player = ?`).get(player) : null;
@@ -76,6 +84,8 @@ export function openPlayers(folder = DATA, now: () => number = Date.now) {
         db.prepare(`INSERT INTO arena_score (player, week, name, wins, losses, draws, kos, outs) SELECT ?, week, name, wins, losses, draws, kos, outs FROM arena_score WHERE player = ?
           ON CONFLICT DO UPDATE SET name = excluded.name, wins = wins + excluded.wins, losses = losses + excluded.losses, draws = draws + excluded.draws, kos = kos + excluded.kos, outs = outs + excluded.outs`).run(account, phone);
         db.prepare('DELETE FROM arena_score WHERE player = ?').run(phone);
+        db.prepare('INSERT INTO kd (player, kills, deaths) SELECT ?, kills, deaths FROM kd WHERE player = ? ON CONFLICT DO UPDATE SET kills = kills + excluded.kills, deaths = deaths + excluded.deaths').run(account, phone);
+        db.prepare('DELETE FROM kd WHERE player = ?').run(phone);
         giveStudent(db, phone, account);
       });
       return token;
@@ -100,7 +110,7 @@ export function openPlayers(folder = DATA, now: () => number = Date.now) {
       return rev + 1;
     },
     /** Everything about this account, for good. */
-    erase(account: string) { all(() => { for (const [t, c] of [['account_save', 'account'], ['account_session', 'account'], ['arena_score', 'player'], ['student', 'player'], ['diploma', 'player'], ['account', 'id']]) db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).run(account); }); },
+    erase(account: string) { all(() => { for (const [t, c] of [['account_save', 'account'], ['account_session', 'account'], ['arena_score', 'player'], ['kd', 'player'], ['student', 'player'], ['diploma', 'player'], ['account', 'id']]) db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).run(account); }); },
     close() { db.close(); },
   };
 }

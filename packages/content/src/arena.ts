@@ -2,9 +2,13 @@
 export const ARENA_WORDS = {
   name: 'the arena', map: '⚔️ Arena', gate: 'ARENA', gateAr: 'الحلبة',
   way: 'Show me the way', later: 'Later',
-  enter: 'You are in the ring. Show us your skills!', leave: 'Out of the ring. Nobody can hit you here.',
+  enter: 'You are in the ring. Show us your skills!', leave: 'Out of the ring. Nobody can hit you here.', leaveOpen: 'Out of the ring.',
+  everywhere: '⚔️ Fights are open everywhere!', only: 'Fights are only in the ring now.',
   badge: 'IN THE RING', rise: 'Back on your feet in {s} s',
 };
+
+/** After a knock-out. {kd}: knock-outs / times knocked out. */
+export const KO_WORDS = { by: 'Knocked out by', them: 'Their K/D: {kd}', mine: 'Your K/D: {kd}', back: 'Back in {s}', won: 'You knocked out {who}! Your K/D: {kd}' };
 
 /** The organised fights. */
 export const BOUT_WORDS = {

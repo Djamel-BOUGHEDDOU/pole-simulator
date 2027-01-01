@@ -26,7 +26,7 @@ export function keepOut(p: { x: number; z: number }) {
   if (d < least) { p.x = ARENA.x + (d ? dx / d : 0) * least; p.z = ARENA.z + (d ? dz / d : -1) * least; }
 }
 /** Seconds on the floor after a knock-out in the ring. No ambulance comes: people get up by themselves. */
-export const COUNT_OUT = 5;
+export const COUNT_OUT = 3;
 
 /** Three stands, each with three rows. at: the middle of the stand, 0 = east, a quarter turn = south. Every row takes one jump. */
 export const STANDS = { at: [0, Math.PI / 2, Math.PI], wide: 0.56, from: 10.1, row: 0.8, step: 0.62, rows: 3 } as const;
