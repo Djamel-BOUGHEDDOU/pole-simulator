@@ -8,7 +8,7 @@ interface Setup {
   /** Gets up from the seat. */
   up(): void;
   /** The orange line to the school, null when already inside. */
-  way: { inside(): boolean; go(): void };
+  way: { inside(): boolean; go(): void; /** Metres to the seat, by the arrows. null: no arrows. */ left(): number | null; /** A closed door on the way, just ahead. */ shut(): boolean; /** Nothing else is being followed. */ free(): boolean };
   /** Walking around, nothing else open. */
   idle(): boolean;
   /** Only when this phone is not linked and this server can link. */
@@ -32,7 +32,7 @@ export function createStudyUi({ send, up, way, idle, link, ideas, toast, tone, w
   room.setAttribute('role', 'dialog'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', W.title);
   for (const e of [bar, room, sheet]) { e.hidden = true; document.body.append(e); }
   for (const t of ['keydown', 'keyup'] as const) sheet.addEventListener(t, e => { e.stopPropagation(); if (e.key == 'Escape') sheet.hidden = true; });
-  let did = '', free = 0, heard = '', me: StudyView | null = null, cls: ClassView | null = null, ends = 0, all = 1, drawn = '', waiting: (() => void) | null = null;
+  let did = '', free = 0, heard = '', me: StudyView | null = null, cls: ClassView | null = null, ends = 0, all = 1, called = '', drawn = '', waiting: (() => void) | null = null;
   const open = (...parts: (Node | string)[]) => { sheet.replaceChildren(...parts); sheet.hidden = false; sheet.scrollTop = 0; };
   const close = (text = W.close) => button(text, () => { sheet.hidden = true; }, 'soft');
 
@@ -128,14 +128,21 @@ export function createStudyUi({ send, up, way, idle, link, ideas, toast, tone, w
           : m.deeds.flatMap(d => d == 'study' ? m.fields.map(f => button(fill(W.deeds.study, { f: W.fields[f] }), () => send(['do', 'study', f]))) : [button(W.deeds[d] ?? d, () => send(['do', d as Deed]))])));
       }
       const n = me.next, at = n && (n.hours.find(h => clock <= h + LIFE.late) ?? n.hours[0]), now = n && at != null && clock >= at - LIFE.early && clock <= at + LIFE.late;
-      const t = JSON.stringify([me.energy, me.money, n?.kind, n?.name, at, now]);
+      const left = way.left(), lesson = `${me.semester}/${me.slot}/${at}`;
+      // once for each class: inside, where the arrows lead. Outside, when it opens, the way to the school
+      if (n && calm && sheet.hidden && !cls && called != lesson && (left != null && left > 3 || now && !way.inside() && way.free())) {
+        called = lesson;
+        if (left == null) way.go();
+        toast(fill(W.arrows, { room: n.room }));
+      }
+      const t = JSON.stringify([me.energy, me.money, n?.kind, n?.name, at, now, left, way.shut()]);
       if (t == drawn) return;
       drawn = t;
       values.textContent = `⚡ ${me.energy}   💵 ${me.money} DA`;
       values.classList.toggle('low', me.energy < 20);
       next.hidden = false;
       next.classList.toggle('open', !!now);
-      next.replaceChildren(...(n ? [node('b', '', `${hour(at!)} ${n.name || W.kinds[n.kind]}`), node('span', '', `${n.name && n.kind != 'class' ? W.kinds[n.kind] + ', ' : ''}${n.room}${now ? '. ' + W.open : ''}`)] : [node('b', '', me.more ? W.enroll : W.passed), node('span', '', W.title)]));
+      next.replaceChildren(...(n ? [node('b', '', `${hour(at!)} ${n.name || W.kinds[n.kind]}`), node('span', '', `${n.name && n.kind != 'class' ? W.kinds[n.kind] + ', ' : ''}${n.room}${left != null ? ', ' + fill(W.left, { m: left }) : ''}${way.shut() ? '. ' + W.door : now ? '. ' + W.open : ''}`)] : [node('b', '', me.more ? W.enroll : W.passed), node('span', '', W.title)]));
     },
     studies,
     get on() { return !!me; },

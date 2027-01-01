@@ -25,8 +25,8 @@ export const SEMESTERS: Semester[] = [
 
 export const STUDY_WORDS = {
   arcade: 'Arcade', arcadeWhy: 'Walk, chat, race, fight in the arena', sim: 'Simulator', simWhy: 'The student life, from year 1 to the diploma', alone: 'Play alone', note: 'You start in the first year. For now only ENSIA has lessons.',
-  welcome: 'Your first year', intro: ['⚡ Energy goes down in class', '🎓 Exercises and the exam make your mark: 10 of 20 passes', '📚 Study at the Library, eat and work at the restaurant, sleep in your residence', '🪑 Go to the room, sit on a free seat, and the class begins'], start: 'To class!',
-  next: 'Next', open: 'Open now: sit down', way: 'Show me the way', kinds: { class: 'Class', exam: 'Exam', retake: 'Retake' }, year: 'Year {y}, semester {s}', title: 'My studies', close: 'Close',
+  welcome: 'Your first year', intro: ['⚡ Energy goes down in class', '🎓 Exercises and the exam make your mark: 10 of 20 passes', '📚 Study at the Library, eat and work at the restaurant, sleep in your residence', '🪑 Follow the orange arrows to the room, sit on a free seat, and the class begins'], start: 'To class!',
+  next: 'Next', open: 'Open now: sit down', way: 'Follow the orange line to ENSIA', arrows: '{room}: follow the orange arrows', left: '{m} m', door: 'Open the door', kinds: { class: 'Class', exam: 'Exam', retake: 'Retake' }, year: 'Year {y}, semester {s}', title: 'My studies', close: 'Close',
   soon: 'starts at {t}', idea: 'Lesson {i} of {n}', ask: 'Question {i} of {n}', right: 'Right!', wrong: 'Not this one.', late: 'Time is over.', hint: 'Remove a wrong answer ({n})', leave: 'Leave class', here: '{n} students in this class', alone1: 'You are alone in this class',
   done: 'Class over', examDone: 'Exam over', score: '{r} of {n} right', passed: 'Semester passed!', average: 'Average: {a} of 20', retake: 'One more chance: the retake, for {m}.', again: 'This semester starts again. You keep your knowledge.', missed: 'You missed a class. Absences: {n} of 2.',
   deeds: { study: '📚 Study {f}', restaurant: '🍽️ Eat, 10 DA', job: '🧽 Wash dishes, +60 DA', sleep: '😴 Sleep' } as Record<string, string>,

@@ -3,6 +3,7 @@
 ## Next
 
 ### Added
+- The Simulator shows the way to class: orange arrows on the ground, from where you stand to a free seat in the right room, the same line on the map of ENSIA, and the metres that are left. Outside they lead to the school.
 - The floor of the ring is plain again: circles and the word, without the two crossed squares. "In the ring" no longer shows through the list of an organised fight.
 - The title has two modes, Arcade and Simulator. The Simulator opens with the first semester of ENSIA: three classes and an exam on the real seats of the school, in five sessions a day, together with whoever sits there. Energy, money and the next class are on the screen, the rest in "My studies". Study at the Library, eat and wash dishes at the university restaurant, sleep in your residence. A button asks everybody what to change in this first version. Somebody in the arcade sees nothing of it. The story of before is "Play alone".
 - The rules of the Simulator: energy, money, time, classes, absences, marks, retake, and lessons from older students. The students are kept on the server, where a phone cannot write marks or a diploma, and linking Google moves them to the account.
