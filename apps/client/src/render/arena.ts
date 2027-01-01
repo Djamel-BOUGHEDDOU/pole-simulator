@@ -14,9 +14,6 @@ function floor(g: CanvasRenderingContext2D) {
   g.fillStyle = '#c9683f'; g.beginPath(); g.arc(C, C, 512, 0, 7); g.fill();
   for (let i = 0, s = 7; i < 2600; i++) { s = s * 16807 % 2147483647; const a = s % 6283 / 1000, r = Math.sqrt((s >> 5) % 1000 / 1000) * 500; g.fillStyle = i % 2 ? '#ffffff12' : '#3a140a14'; g.fillRect(C + Math.cos(a) * r, C + Math.sin(a) * r, 3 + i % 5, 3 + i % 4); }
   ring(492, 36, INK); ring(464, 10, GOLD); ring(330, 8, '#ffffffb0'); ring(150, 10, '#ffffffd0');
-  // the eight-pointed star of our tiles
-  g.strokeStyle = '#ffffffd0'; g.lineWidth = 9; g.lineJoin = 'round';
-  for (const t of [0, Math.PI / 4]) { g.beginPath(); for (let i = 0; i < 4; i++) g.lineTo(C + Math.cos(t + i * Math.PI / 2) * 250, C + Math.sin(t + i * Math.PI / 2) * 250); g.closePath(); g.stroke(); }
   g.fillStyle = '#fff'; g.font = '900 92px "Noto Kufi Arabic",Tahoma,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ARENA_WORDS.gateAr, C, C - 6, 250);
 }
 function sign(g: CanvasRenderingContext2D) {
