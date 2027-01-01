@@ -8,3 +8,14 @@ export const ARENA_WORDS = {
   enter: 'You are in the ring. Show us your skills!', leave: 'Out of the ring. Nobody can hit you here.',
   badge: 'IN THE RING', rise: 'Back on your feet in {s} s',
 };
+
+/** The organised fights. */
+export const BOUT_WORDS = {
+  organise: '⚔️ Organise a fight', join: '⚔️ Join the fight', title: 'Organise a fight', close: 'Not now',
+  help: 'First to win 2 rounds. Everybody else watches from outside the ring.',
+  modes: { duel: ['1 vs 1', 'Two people'], pairs: ['2 vs 2', 'Four people'], fours: ['4 vs 4', 'Eight people'], all: ['Everyone', '3 to 8, last one standing'] },
+  sides: ['Blue', 'Red'], waiting: 'Waiting for {n} more', ready: 'Ready when you are', start: 'Start', leave: 'Leave', giveUp: 'Give up', sure: 'Sure?',
+  round: 'Round {n}', fight: 'FIGHT!', wonRound: '{who} won the round', drawRound: 'Nobody won the round', out: 'You are out until the next round',
+  won: 'You won!', lost: 'You lost', draw: 'Nobody won', winner: '{who} won the fight', kos: 'knock-outs', ok: 'Close',
+  call: 'A fight is starting in the arena!', callText: '{who} opened {mode}. Fight, or watch from the stands.', watch: 'The ring is taken. Watch from the stands.',
+} as const;

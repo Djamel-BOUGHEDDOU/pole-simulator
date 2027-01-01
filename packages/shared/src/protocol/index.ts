@@ -3,7 +3,7 @@ import type { Plate } from '../sim/restaurant.ts';
 import { SPECIALS, goodSetup, type Special, type WolfSetup, type WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 export const ROOM = 'campus';
 export const PORT = 2567;
 /** The same game over https, which phones ask for before they give the microphone. */
@@ -46,6 +46,7 @@ export type OrderState = [rider: number, distance: number];
 /** Your health, only while it is not full. down: knocked out. help: metres to the ambulance or the nurse, -1 while it is not on its way. */
 /** help: metres until somebody helps, -1 when nobody comes yet, -2 and less in the ring: back on your feet in (-2 - help) seconds. */
 export type HurtState = [hp: number, down: 0 | 1, help: number];
+/** 'e' from the phone: BoutMsg, about the organised fights in the arena. 'e' to the phone: BoutNews. */
 /** 'f' from the phone: the number of a kick in MOVES. The server decides whether it lands. 'f' to everybody near: who hit whom, and the health left. move: BY_BAT when a guard did it, BY_DOG when a dog did. */
 export type HitNews = [by: number, to: number, hp: number, move: number];
 /** 'n' both ways: the phone's own time, sent back untouched, to measure the ping. 'p' from the phone: PerfReport. 'l': LoadReport. */

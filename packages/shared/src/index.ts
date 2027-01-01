@@ -12,6 +12,7 @@ export * from './sim/kiosk.ts';
 export * from './sim/restaurant.ts';
 export * from './sim/fight.ts';
 export * from './sim/arena.ts';
+export * from './sim/bout.ts';
 export * from './sim/guards.ts';
 export * from './sim/dogs.ts';
 export * from './sim/foot.ts';

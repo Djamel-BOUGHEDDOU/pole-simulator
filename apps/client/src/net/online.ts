@@ -4,8 +4,8 @@ import TOWN from '@pole/map/town.json';
 import { HOUSES, RESTAURANTS } from '../places.ts';
 import { worldData } from '@pole/map';
 import { device } from './device.ts';
-import { ARENA_WORDS } from '@pole/content';
-import { inArena, ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
+import { ARENA_WORDS, BOUT_WORDS } from '@pole/content';
+import { ARENA, BOUT, keepOut, ropes, type BoutMsg, type BoutNews, inArena, ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
@@ -28,6 +28,10 @@ export interface Hooks {
   /** Held at the start line. */
   held(): boolean;
   tables(s: TablesNews): void;
+  /** The organised fights in the arena. */
+  bout(m: BoutNews): void;
+  /** 1: I fight and the edge holds me. -1: others fight and I stay outside. 0: the ring is free. */
+  fence(): number;
   delivered(item: string, rider?: Actor): void;
   /** A kick landed. by, to: null when out of sight. hp: what is left. */
   hit(by: Actor | undefined, to: Actor | undefined, hp: number, move: number): void;
@@ -122,6 +126,7 @@ export async function netPlay(who: Who, h: Hooks) {
     r.onMessage('g', (s: WolfState) => h.circle(s));
     r.onMessage('r', (s: RaceState) => h.race(s));
     r.onMessage('y', (m: RunNews) => { if (r == room) h.run(m); });
+    r.onMessage('e', (m: BoutNews) => { if (r == room) h.bout(m); });
     r.onMessage('t', (s: TablesNews) => h.tables(s));
     r.onMessage('x', (m: ChatNews) => h.chat(m));
     r.onMessage('z', (m: RespectNews) => { if (m[0] == 'warn') h.warned(m); else if (r == room) rest(m[1], m[2]); });
@@ -190,7 +195,7 @@ export async function netPlay(who: Who, h: Hooks) {
   /** Players on their feet, as drawn: the same people the server makes me walk around, a moment ago. The difference is small and slides away. */
   const LOW: number[] = [ACT.down, ACT.ride, ACT.bench, ACT.dine, ...Object.values(POSTURE)];
   const standing = () => h.racing(welcome.id) ? [] : [...others.values()].filter(o => o.look.kind == 'player' && !h.racing(o.look.id) && !LOW.includes(o.c.act ?? ACT.none) && Math.abs(o.c.x - cur.x) < 6 && Math.abs(o.c.z - cur.z) < 6).map(o => o.c);
-  const run = (c: Rider, [, a, l, j]: InputMsg, people: { x: number; z: number; jh?: number }[]) => travel(w, c, { a: a / 1000, l: l / 100, j: j == 1 }, people);
+  const run = (c: Rider, [, a, l, j]: InputMsg, people: { x: number; z: number; jh?: number }[]) => { travel(w, c, { a: a / 1000, l: l / 100, j: j == 1 }, people); const f = h.fence(); if (f > 0) ropes(c); else if (f < 0 && !inRoom(c.z)) keepOut(c); };
 
   /** The server is right. Take its state, then replay what it has not seen yet. */
   function reconcile(ack: number, [x, z, ry, jh, vy]: Self, [bike, v, sr]: RideState = [-1, 0, 0]) {
@@ -250,10 +255,13 @@ export async function netPlay(who: Who, h: Hooks) {
     c.x = x; c.z = z; c.ry = mixAngle(p.ry, q.ry, k); c.jh = mix(p.jh, q.jh, k); c.act = p.act; c.sp = t - q.t > 400 ? 0 : q.sp;
   }
 
+  const inRing = () => Math.hypot(cur.x - ARENA.x, cur.z - ARENA.z) < BOUT.near;
   function kick(move: number) {
     if (inRoom(cur.z) || cur.bike >= 0 || bench >= 0 || h.racing(welcome.id)) return; // nobody fights inside, on a bike or on a bench
     const t = performance.now();
     if (down || gone || hurt?.[1] || t < cool) return;
+    if (h.fence() < 0 && !welcome.brawl && inRing()) { cool = t + 400; return h.toast(BOUT_WORDS.watch); }
+    if (h.fence() > 0 && h.held()) return;
     if (!welcome.brawl && !inArena(cur)) { cool = t + 400; return h.invite(); }
     cool = t + MOVES[move].every * 1000;
     leap = t + MOVES[move].hit * 1000;
@@ -267,7 +275,7 @@ export async function netPlay(who: Who, h: Hooks) {
     step(dt: number) {
       if (gone) return;
       for (const m of inbox.splice(0)) read(m);
-      const s = hurt?.[1] || bench >= 0 || performance.now() < leap ? { a: 0, l: 0, x: 0 } : h.stick();
+      const s = hurt?.[1] || bench >= 0 || h.held() || performance.now() < leap ? { a: 0, l: 0, x: 0 } : h.stick();
       acc += dt;
       while (acc >= STEP) {
         acc -= STEP;
@@ -294,6 +302,7 @@ export async function netPlay(who: Who, h: Hooks) {
       h.look(dt, s);
     },
     race(m: RaceMsg) { if (!down) room.send('r', m); },
+    bout(m: BoutMsg) { if (!down) room.send('e', m); },
     table(m: TableMsg) { if (!down) room.send('t', m); },
     wolf(m: WolfMsg) { if (!down) room.send('g', m); },
     /** False: not sent, the line is cut. */
@@ -332,7 +341,7 @@ export async function netPlay(who: Who, h: Hooks) {
     },
     get hurt() { return hurt; },
     jump() { if (!hurt?.[1] && bench < 0 && !h.held() && !airborne(w, cur) && !wantJump) { wantJump = true; h.beep(); } },
-    hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < -1 ? ARENA_WORDS.rise.replace('{s}', String(-2 - hurt[2])) : hurt[2] < 0 ? 'Waiting for help…' : hurt[2] < 8 ? 'Help is here' : `Help on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
+    hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', h.fence() > 0 ? BOUT_WORDS.out : hurt[2] < -1 ? ARENA_WORDS.rise.replace('{s}', String(-2 - hurt[2])) : hurt[2] < 0 ? 'Waiting for help…' : hurt[2] < 8 ? 'Help is here' : `Help on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     dress(hj: number, av: AvatarCode) { join.hj = hj ? 1 : 0; join.av = av; if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
     /** For the tests. */

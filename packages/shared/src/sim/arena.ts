@@ -18,6 +18,11 @@ export function ropes(p: { x: number; z: number }) {
   const dx = p.x - ARENA.x, dz = p.z - ARENA.z, d = Math.hypot(dx, dz), most = ARENA.r - 0.6;
   if (d > most) { p.x = ARENA.x + dx / d * most; p.z = ARENA.z + dz / d * most; }
 }
+/** While a fight is on the ring belongs to the fighters: whoever only watches stays outside. */
+export function keepOut(p: { x: number; z: number }) {
+  const dx = p.x - ARENA.x, dz = p.z - ARENA.z, d = Math.hypot(dx, dz), least = ARENA.r + 0.5;
+  if (d < least) { p.x = ARENA.x + (d ? dx / d : 0) * least; p.z = ARENA.z + (d ? dz / d : -1) * least; }
+}
 /** Seconds on the floor after a knock-out in the ring. No ambulance comes: people get up by themselves. */
 export const COUNT_OUT = 5;
 
