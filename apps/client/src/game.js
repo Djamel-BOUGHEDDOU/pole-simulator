@@ -9,7 +9,7 @@ import { createRooms } from './render/room.ts';
 import { createDoorMarks } from './render/doors.ts';
 import { createDaylight, linearLight } from './render/daylight.ts';
 import { createSky } from './render/sky.ts';
-import { createLampLight } from './render/lamps.ts';
+import { createLampLight, slopeAt } from './render/lamps.ts';
 import { createShine } from './render/pbr.ts';
 import { GRADE_GLSL } from './render/tone.ts';
 import { createWind } from './render/wind.ts';
@@ -35,6 +35,7 @@ import { createGates } from './ui/gates.ts';
 import { createVans } from './render/ambulance.ts';
 import { lie, pump, rising, settle, wake } from './render/down.ts';
 import { plant } from './render/ik.ts';
+import { onGround } from './render/quat.ts';
 import { createDogBodies } from './render/dogs.ts';
 import { createBikes } from './render/bikes.ts';
 import { parkBench } from './render/benches.ts';
@@ -306,7 +307,7 @@ const alphaM=(t0,at=.45,kind,t=clean(t0))=>[airy(new T.MeshLambertMaterial({map:
 {const sh=new T.Shape();[[-2.05,.42],[-2.1,.85],[-1.95,1.08],[-1.35,1.14],[-.85,1.62],[.55,1.66],[1.15,1.16],[1.95,1],[2.1,.8],[2.08,.42]].forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));const bodyG=new T.ExtrudeGeometry(sh,{depth:1.5,bevelEnabled:true,bevelSize:.1,bevelThickness:.12,bevelSegments:2,steps:1});bodyG.translate(0,0,-.75);bodyG.rotateY(-Math.PI/2);
  ['#e9e9e6','#8c1f28','#2d5f8f','#3b3f46','#b9bcc0'].forEach((c,j)=>{const P=CAMPUS.c.filter((_,i)=>i%5==j);if(!P.length)return;const L=[part(bodyG,c)];const gl='#1c2833';L.push(part(bx(1.42,.34,.06),gl,0,1.41,.84,1,1,1,-.86),part(bx(1.42,.36,.06),gl,0,1.4,-1.09,1,1,1,.8));for(const e of[-1,1]){L.push(part(bx(.05,.32,.78),gl,e*.875,1.38,.12),part(bx(.05,.32,.6),gl,e*.875,1.38,-.62),part(bx(.26,.14,.06),'#fff6d8',e*.6,.84,2.17),part(bx(.26,.14,.06),'#b3121c',e*.6,.9,-2.17));for(const z of[-1.3,1.3])L.push(part(cyl(.36,.36,.24,14),'#17181b',e*.78,.36,z,1,1,1,0,1.571),part(cyl(.2,.2,.26,10),'#a9adb3',e*.79,.36,z,1,1,1,0,1.571))}
  L.push(part(bx(.7,.16,.05),'#f4f4ee',0,.62,2.19),part(bx(1.7,.14,.1),'#22252a',0,.46,2.14),part(bx(1.7,.14,.1),'#22252a',0,.46,-2.14));
- chunk(merge(L),shine.paint(),P,(m,p)=>{m.position.set(p[0],H(p[0],p[1])+.12,p[1]);m.rotation.y=p[2];m.scale.setScalar(.95)},{far:190});P.forEach(p=>lowBox(p[0],p[1],3,3))})}
+ chunk(merge(L),shine.paint(),P,(m,p)=>{m.position.set(p[0],H(p[0],p[1])+.12,p[1]);m.quaternion.fromArray(onGround(...slopeAt(H,p[0],p[1],1.3),p[2]));m.scale.setScalar(.95)},{far:190});P.forEach(p=>lowBox(p[0],p[1],3,3))})}
 // twin globe lamps, like the ones on the promenade
 let lampLight;{const L=[];for(const q of CAMPUS.r){const pr=q.t==1&&q.p.length>9&&q.p.every(a=>EL(a[0],a[1])>1.1&&EL(a[0],a[1])<1.75)&&q.p.some(a=>a[1]<0),st=q.t==0&&q.w==4.6;if(!pr&&!st)continue;let k=4;for(let i=1;i<q.p.length;i++){const a=q.p[i-1],b=q.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(k<l){const e=pr?-1:1,o=pr?3.1:q.w/2+1.7,x=a[0]+(b[0]-a[0])*k/l-(b[1]-a[1])/l*o*e,z=a[1]+(b[1]-a[1])*k/l+(b[0]-a[0])/l*o*e;if(x>-218&&x<260&&z>-198&&z<236&&!cellOf(x,z).some(s=>s.low?Math.hypot(s.x-x,s.z-z)<1.4:inP(s.p,x,z)||edge(s.p,x,z).d<1)&&!CAMPUS.s.some(f=>edge([[f[0],f[1]],[f[3],f[4]]],x,z).d<f[6]/2+1)&&!CAMPUS.r.some(r=>r.p.some((a,j)=>j&&edge([r.p[j-1],a],x,z).d<r.w/2+.45)))L.push([x,z,Math.atan2(b[0]-a[0],b[1]-a[1])]);k+=pr?10:19}k-=l}}
  const at=(m,p)=>{m.position.set(p[0],H(p[0],p[1]),p[1]);m.rotation.y=p[2]};chunk(merge([part(cyl(.06,.1,4.4,8),'#dfe2e6',0,2.2,0),part(cyl(.16,.2,.5,8),'#c9ccd2',0,.25,0),part(cyl(.035,.035,1.1,6),'#dfe2e6',0,4.15,0,1,1,1,1.571)]),new T.MeshLambertMaterial({vertexColors:true}),L,at,{far:140});const gm=new T.MeshLambertMaterial({color:'#f7f6ef',emissive:0xffe6b0,emissiveIntensity:0});glow.push(gm);chunk(merge([part(sph(.27),'#fff',0,4.45,.55),part(sph(.27),'#fff',0,4.45,-.55)]),gm,L,at,{sh:0,far:200});L.forEach(p=>lowBox(p[0],p[1],.3,.3));lampLight=createLampLight(T,L,H,!LITE);sc.add(...lampLight.meshes)}

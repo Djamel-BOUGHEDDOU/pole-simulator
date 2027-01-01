@@ -1,12 +1,16 @@
 import { DOG_LOOKS } from '@pole/content';
 import { DOG, SMALL } from '@pole/shared';
+import { slopeAt } from './lamps.ts';
+import { type Quat, slerp, standing, tilt } from './quat.ts';
 
 /** any: Three.js r128 has no types. */
 interface Tools { T: any; scene: any; part: any; merge: any; box: any; cyl: any; sph: any; height(x: number, z: number): number; ear(): { x: number; z: number }; audio(): AudioContext | null | undefined; far: number; calm: boolean; on(): boolean }
-export interface DogBody { dog: true; kind: number; x: number; z: number; y: number; ry: number; sp: number; jh: number; act: number; g: any; body: any; head: any; jaw: any; tail: any; legs: any[]; ph: number; barked: number; k: Record<string, number> }
+export interface DogBody { dog: true; kind: number; x: number; z: number; y: number; ry: number; sp: number; jh: number; act: number; g: any; body: any; head: any; jaw: any; tail: any; legs: any[]; ph: number; barked: number; k: Record<string, number>; lean?: Quat }
 
 /** How far a bark is heard, units. */
 const HEARD = 45;
+/** The ground is measured this far on each side of a dog, and its body follows the lean this fast, per second. */
+const PAWS = 0.6, LEAN = 9;
 
 export function createDogBodies(k: Tools) {
   const { T, part, box, cyl, sph } = k, dogs: DogBody[] = [], shapes: Record<number, any> = {};
@@ -77,7 +81,7 @@ export function createDogBodies(k: Tools) {
         const dx = d.x - me.x, dz = d.z - me.z, far = Math.hypot(dx, dz);
         if ((d.act == DOG.bark || d.act == DOG.growl || d.act == DOG.bite) && now > d.barked && far < HEARD) { d.barked = now + (d.act == DOG.growl ? 0.7 : 0.26 + Math.random() * 0.3); bark(d, d.act == DOG.growl, 1 - far / HEARD, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / 16); }
         d.g.visible = far < k.far && !!(d.x || d.z);
-        if (!d.g.visible) continue;
+        if (!d.g.visible) { d.lean = undefined; continue; }
         const small = d.kind == SMALL, s = Math.sin(d.ry), c = Math.cos(d.ry), a = k.height(d.x + s * 0.6, d.z + c * 0.6), b = k.height(d.x - s * 0.6, d.z - c * 0.6), moving = d.sp > 0.3, act = d.act, ease = Math.min(1, dt * 10), t = now;
         const sit = act == DOG.sit, lie = act == DOG.lie, bow = act == DOG.bow, loud = act == DOG.bark || act == DOG.bite;
         // a trot when it walks, a gallop when it runs
@@ -87,7 +91,11 @@ export function createDogBodies(k: Tools) {
         for (const i of Object.keys(want) as (keyof typeof want)[]) d.k[i] += (want[i] - d.k[i]) * ease;
         const hop = act == DOG.jump && !k.calm ? Math.abs(Math.sin(t * 7)) * 0.55 : fast ? Math.abs(Math.sin(d.ph)) * 0.12 : moving ? Math.abs(Math.sin(d.ph)) * 0.04 : 0, shiver = act == DOG.shake && !k.calm ? Math.sin(t * 60) * 0.025 : 0;
         d.g.position.set(d.x, (a + b) / 2 + (small ? -0.06 : 0), d.z);
-        d.g.rotation.set(-Math.atan((a - b) / 1.2), d.ry, 0);
+        // all four paws on the ground, also across a slope: one turn around one axis, which three angles in a row do not give.
+        // Where the ground bends the body follows at an even pace (slerp); where it heads is exact
+        const ground = tilt(...slopeAt(k.height, d.x, d.z, PAWS));
+        d.lean = d.lean ? slerp(d.lean, ground, Math.min(1, dt * LEAN)) : ground;
+        d.g.quaternion.fromArray(standing(d.lean, d.ry));
         d.body.position.set(shiver, d.k.y + hop, act == DOG.bite ? 0.25 : 0);
         d.body.rotation.x = d.k.pitch - (act == DOG.jump ? 0.25 : 0);
         d.head.rotation.set(d.k.hx - d.k.pitch * 0.6, act == DOG.sniff ? Math.sin(t * 2) * 0.3 : 0, act == DOG.wag ? Math.sin(t * 3) * 0.08 : 0);
