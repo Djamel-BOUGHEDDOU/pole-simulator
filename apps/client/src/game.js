@@ -34,6 +34,7 @@ import { createControls } from './ui/controls.ts';
 import { createGates } from './ui/gates.ts';
 import { createVans } from './render/ambulance.ts';
 import { lie, pump, rising, settle, wake } from './render/down.ts';
+import { plant } from './render/ik.ts';
 import { createDogBodies } from './render/dogs.ts';
 import { createBikes } from './render/bikes.ts';
 import { parkBench } from './render/benches.ts';
@@ -807,7 +808,7 @@ function think(c,dt){if(c.st=='courier'||c.st=='wolf'||c.st=='seller'||c.post&&c
  if(c.wait>0){c.wait-=dt;return}if(c.node==null)c.node=nearest(c.x,c.z);const n=G[c.node];go(c,n[0]+(c.off||(c.off=R()*2-1)),n[1]+c.off,3.2,dt);c.tm=(c.tm||0)+dt;
  if(Math.hypot(c.x-n[0],c.z-n[1])<2.2||c.tm>12){c.tm=0;let o=n[2].filter(i=>i!=c.last&&mayGo(c,i));if(!o.length)o=n[2];let m=pick(o);const far=c.kind=='guard'?Math.hypot(n[0]-c.home.x,n[1]-c.home.z)>40:Math.hypot((n[0]-10)/190,(n[1]-20)/170)>1;if(far){const h=c.kind=='guard'?c.home:{x:10,z:0};m=n[2].reduce((a,b)=>Math.hypot(G[b][0]-h.x,G[b][1]-h.z)<Math.hypot(G[a][0]-h.x,G[a][1]-h.z)?b:a)}c.last=c.node;c.node=m;if(R()<.06)c.wait=R()*5}}
 // joints: 0 L arm, 1 L elbow, 2 R arm, 3 R elbow, 4 L leg, 5 L knee, 6 R leg, 7 R knee, 8 torso pitch, 9 torso twist, 10 head, 11 lift, 12 body pitch, 13 arm spread
-const PZ=new Float32Array(14);
+const PZ=new Float32Array(14),FEET=by3(14,22,30); // further than FEET, nobody sees where a foot stands
 function pose(c,dt){
  const f=Math.exp(-7*dt);if(Math.abs(c.kx)+Math.abs(c.kz)>.1){c.x+=c.kx*dt;c.z+=c.kz*dt;c.kx*=f;c.kz*=f;bump(c,.6)}
  {const gy=H(c.x,c.z);c.y+=(gy-c.y)*Math.min(1,dt*18);if(Math.abs(gy-c.y)>2)c.y=gy}
@@ -840,7 +841,7 @@ function pose(c,dt){
   if(c.atk>0)switch(c.mv){case 1:p[0]=-1.6;p[1]=-.1;p[9]=-.55;p[8]=.25;break;case 2:p[2]=-1.6;p[3]=-.1;p[9]=.6;p[8]=.25;break;case 3:p[2]=-1.45;p[3]=-.9;p[9]=1.05;p[8]=.3;p[13]=.5;break;case 4:p[2]=-2.6;p[3]=-1;p[9]=.7;p[8]=-.2;p[11]=.15;break;case 5:p[6]=-1.5;p[7]=1.7;p[8]=.25;break;case 6:p[0]=p[2]=-2;p[1]=p[3]=-.3;p[8]=.55;break;case 7:p[2]=-1.9;p[3]=-.5;p[9]=.3;break;case 8:p[2]=-2.5;p[3]=-.5;p[13]=.3;break;case 9:p[0]=p[2]=-.9;p[1]=p[3]=-.5;p[13]=.9;p[8]=-.12}
   if(c.hurt>0){p[8]=-.35;p[10]=.4;p[9]=.4}}
  const wild=stunt(c,p,dt),z=c.pz,e=1-Math.exp(-(wild||c.atk>0||c.hurt>0?30:15)*dt);for(let i=0;i<14;i++){z[i]+=(p[i]-z[i])*e;if(!(Math.abs(z[i])<9))z[i]=p[i]}
- const[a,b,q,h,l,k,m,n]=c.J;a.rotation.set(z[0],0,-z[13]);b.rotation.x=z[1];q.rotation.set(z[2],0,z[13]);h.rotation.x=z[3];l.rotation.x=z[4];k.rotation.x=z[5];m.rotation.x=z[6];n.rotation.x=z[7];c.tor.rotation.set(z[8],z[9],0);c.head.rotation.set(-z[8]*.7+z[10]*.3,-z[9]*.8+z[10],0);c.bd.rotation.x=z[12];settle(c,z,H,bump);whirl(c);
+ const[a,b,q,h,l,k,m,n]=c.J;a.rotation.set(z[0],0,-z[13]);b.rotation.x=z[1];q.rotation.set(z[2],0,z[13]);h.rotation.x=z[3];l.rotation.x=z[4];k.rotation.x=z[5];m.rotation.x=z[6];n.rotation.x=z[7];c.tor.rotation.set(z[8],z[9],0);c.head.rotation.set(-z[8]*.7+z[10]*.3,-z[9]*.8+z[10],0);c.bd.rotation.x=z[12];settle(c,z,H,bump);whirl(c);plant(c,z,H,dt,!!wild||d>FEET);
  c.g.position.set(c.x,c.y+c.jh,c.z);c.g.rotation.y=c.ry;
  if(c.bar){const b=c.bar;b.visible=!c.down&&c.act!=ACT.down&&c.hp<c.max&&!(net&&performance.now()-c.hitAt>6000);if(b.visible){b.scale.x=Math.max(.02,c.hp/c.max);b.rotation.y=yaw-c.ry}}}
 function sim(dt){
