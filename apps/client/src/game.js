@@ -9,6 +9,7 @@ import { createRooms } from './render/room.ts';
 import { createDoorMarks } from './render/doors.ts';
 import { createDaylight, linearLight } from './render/daylight.ts';
 import { createSky } from './render/sky.ts';
+import { createLampLight } from './render/lamps.ts';
 import { GRADE_GLSL } from './render/tone.ts';
 import { createWind } from './render/wind.ts';
 import { GROUND, createAmbience } from './sound/ambience.ts';
@@ -305,8 +306,8 @@ const alphaM=(t0,at=.45,kind,t=clean(t0))=>[airy(new T.MeshLambertMaterial({map:
  L.push(part(bx(.7,.16,.05),'#f4f4ee',0,.62,2.19),part(bx(1.7,.14,.1),'#22252a',0,.46,2.14),part(bx(1.7,.14,.1),'#22252a',0,.46,-2.14));
  chunk(merge(L),new T.MeshPhongMaterial({vertexColors:true,shininess:70,specular:0x555a60}),P,(m,p)=>{m.position.set(p[0],H(p[0],p[1])+.12,p[1]);m.rotation.y=p[2];m.scale.setScalar(.95)},{far:190});P.forEach(p=>lowBox(p[0],p[1],3,3))})}
 // twin globe lamps, like the ones on the promenade
-{const L=[];for(const q of CAMPUS.r){const pr=q.t==1&&q.p.length>9&&q.p.every(a=>EL(a[0],a[1])>1.1&&EL(a[0],a[1])<1.75)&&q.p.some(a=>a[1]<0),st=q.t==0&&q.w==4.6;if(!pr&&!st)continue;let k=4;for(let i=1;i<q.p.length;i++){const a=q.p[i-1],b=q.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(k<l){const e=pr?-1:1,o=pr?3.1:q.w/2+1.7,x=a[0]+(b[0]-a[0])*k/l-(b[1]-a[1])/l*o*e,z=a[1]+(b[1]-a[1])*k/l+(b[0]-a[0])/l*o*e;if(x>-218&&x<260&&z>-198&&z<236&&!cellOf(x,z).some(s=>s.low?Math.hypot(s.x-x,s.z-z)<1.4:inP(s.p,x,z)||edge(s.p,x,z).d<1)&&!CAMPUS.s.some(f=>edge([[f[0],f[1]],[f[3],f[4]]],x,z).d<f[6]/2+1)&&!CAMPUS.r.some(r=>r.p.some((a,j)=>j&&edge([r.p[j-1],a],x,z).d<r.w/2+.45)))L.push([x,z,Math.atan2(b[0]-a[0],b[1]-a[1])]);k+=pr?10:19}k-=l}}
- const at=(m,p)=>{m.position.set(p[0],H(p[0],p[1]),p[1]);m.rotation.y=p[2]};chunk(merge([part(cyl(.06,.1,4.4,8),'#dfe2e6',0,2.2,0),part(cyl(.16,.2,.5,8),'#c9ccd2',0,.25,0),part(cyl(.035,.035,1.1,6),'#dfe2e6',0,4.15,0,1,1,1,1.571)]),new T.MeshLambertMaterial({vertexColors:true}),L,at,{far:140});const gm=new T.MeshLambertMaterial({color:'#f7f6ef',emissive:0xffe6b0,emissiveIntensity:0});glow.push(gm);chunk(merge([part(sph(.27),'#fff',0,4.45,.55),part(sph(.27),'#fff',0,4.45,-.55)]),gm,L,at,{sh:0,far:200});L.forEach(p=>lowBox(p[0],p[1],.3,.3))}
+let lampLight;{const L=[];for(const q of CAMPUS.r){const pr=q.t==1&&q.p.length>9&&q.p.every(a=>EL(a[0],a[1])>1.1&&EL(a[0],a[1])<1.75)&&q.p.some(a=>a[1]<0),st=q.t==0&&q.w==4.6;if(!pr&&!st)continue;let k=4;for(let i=1;i<q.p.length;i++){const a=q.p[i-1],b=q.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(k<l){const e=pr?-1:1,o=pr?3.1:q.w/2+1.7,x=a[0]+(b[0]-a[0])*k/l-(b[1]-a[1])/l*o*e,z=a[1]+(b[1]-a[1])*k/l+(b[0]-a[0])/l*o*e;if(x>-218&&x<260&&z>-198&&z<236&&!cellOf(x,z).some(s=>s.low?Math.hypot(s.x-x,s.z-z)<1.4:inP(s.p,x,z)||edge(s.p,x,z).d<1)&&!CAMPUS.s.some(f=>edge([[f[0],f[1]],[f[3],f[4]]],x,z).d<f[6]/2+1)&&!CAMPUS.r.some(r=>r.p.some((a,j)=>j&&edge([r.p[j-1],a],x,z).d<r.w/2+.45)))L.push([x,z,Math.atan2(b[0]-a[0],b[1]-a[1])]);k+=pr?10:19}k-=l}}
+ const at=(m,p)=>{m.position.set(p[0],H(p[0],p[1]),p[1]);m.rotation.y=p[2]};chunk(merge([part(cyl(.06,.1,4.4,8),'#dfe2e6',0,2.2,0),part(cyl(.16,.2,.5,8),'#c9ccd2',0,.25,0),part(cyl(.035,.035,1.1,6),'#dfe2e6',0,4.15,0,1,1,1,1.571)]),new T.MeshLambertMaterial({vertexColors:true}),L,at,{far:140});const gm=new T.MeshLambertMaterial({color:'#f7f6ef',emissive:0xffe6b0,emissiveIntensity:0});glow.push(gm);chunk(merge([part(sph(.27),'#fff',0,4.45,.55),part(sph(.27),'#fff',0,4.45,-.55)]),gm,L,at,{sh:0,far:200});L.forEach(p=>lowBox(p[0],p[1],.3,.3));lampLight=createLampLight(T,L,H,!LITE);sc.add(...lampLight.meshes)}
 // ---------- SKY ----------
 const heaven=createSky(T,noiseT(512,7,4,2.6)),sky=heaven.mesh;sc.add(sky);
 // railway and train
@@ -936,7 +937,7 @@ function hud(){phone.update();jerya.update();chat.update();$('phoneb').hidden=ph
  buttons();drawMap()}
 const C1=new T.Color,DARK=new T.Color('#1a2130');
 function light(){const t=mode=='title'||trying?640:rooms.shown>=0?720:S.t,h=(t-780)/420,east=-h*45-22;heaven.set(t,east,36,cam,C1);sc.background=rooms.shown>=0?DARK:C1;sc.fog.color.copy(sc.background);
- const n=clamp((t-1080)/130,0,1);daylight(t);for(const m of glow)m.emissiveIntensity=n*.95;sun.position.set(me.x+east,me.y+48-18*clamp(Math.abs(h),0,1)**2,me.z+36);sun.target.position.set(me.x,me.y,me.z)}
+ const n=clamp((t-1080)/130,0,1);daylight(t);for(const m of glow)m.emissiveIntensity=n*.95;lampLight.set(n,sc.fog.near,sc.fog.far);sun.position.set(me.x+east,me.y+48-18*clamp(Math.abs(h),0,1)**2,me.z+36);sun.target.position.set(me.x,me.y,me.z)}
 let cd=8.5,tilt=.36,camY=0;const cp=new T.Vector3;
 /* ---------- WARDROBE: the player's own body, seen from the front, above the choices ---------- */
 let lookA=0;const wardrobe=createWardrobe({turn(px){lookA-=px*.012},change(c){Object.assign(S,{hj:c.hj,av:packAvatar(c.av)});dress()},done(c){keepLook();cam.clearViewOffset();lookDone(c)}});let lookDone=()=>{};
