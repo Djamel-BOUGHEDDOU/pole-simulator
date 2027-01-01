@@ -4,6 +4,25 @@
 
 ### Added
 - Nurses on bicycles. When both ambulances are busy, one nurse rides to each person who still lies on the ground, gets off, treats them alone and rides on. Up to 8 at once.
+- A sky worked out from the air itself (Rayleigh scattering): blue by day, pale at the horizon, orange around a low sun, a long dark blue dusk, stars at night. The light on the campus, the clouds and the fog take their colour from the same sum, so far buildings fade into the sky behind them. On every graphics level.
+- The lamps light the night: each one glows, with a cone of light in the air under it and a pool of light on the ground, from dusk to dawn, windows too. Two draws for all the lamps together, on every level, none by day.
+- Glass, metal and the paint of cars reflect the sky (PBR materials), on the levels mid and high. The picture they reflect is small and is drawn again as the day goes on.
+- Feet find the ground (inverse kinematics): whoever stands on a slope or on a kerb bends one knee and has both soles on the ground. Walking looks as before. For the people near the camera.
+- The dogs and the parked cars lean with the ground under them (quaternions), instead of standing level on a slope.
+- The two dogs have a coat (shell fur): short on the face and the legs, longer on the chest, the back and the tail, and it lies the way a dog's hair lies. On the levels mid and high, within 40 m of the camera, where single hairs can be told apart: three more draws for a dog, none further away.
+- Parked cars have a rounded body (subdivision surface) in place of a folded box: a bonnet that runs down, a cabin that leans in, roof rails, a door post between the side windows. The same number of draws. A car is 912 triangles, 3 648 on the level high.
+- The ground is darker where less sky can be seen (ambient occlusion by casting rays): at the foot of walls, in the corners of buildings, in the yards of the residences. Worked out once while the game opens, and painted into the picture of the ground: nothing more to draw afterwards. On every level.
+- What crosses the picture when the view turns or the player runs is smeared along its way, as on film (motion blur). The player stays sharp. On the level high only, and not for whoever asked their device for less motion. It is the first thing given up when frames get slow.
+
+### Changed
+- Every colour goes through a film curve (ACES) on its way to the screen: bright things keep their colour instead of burning to white, and nights are dark without being black. On every level.
+- Fewer draws: a bike at its stand is 3 pieces instead of 29, and the soda machines and bins are copies of one model. A view of the esplanade on the lowest level: 222 draws before, 192 now.
+
+### Known
+- None of the new graphics has been tried on a real phone yet. They were measured on a laptop only, where the cost is too small to see. To compare on a phone: `?q=lite`, `?q=low`, `?q=mid`, `?q=high` at the end of the address.
+- Opening the game takes a little longer, for the shade of the ground: 0.2 s more on a laptop slowed down four times (6.2 s before, 6.4 s now).
+- Motion blur follows the camera only. A car, a dog or a person that moves by itself is not smeared.
+- Rays are cast once, for the shade of the ground. Light that is followed ray by ray in every frame is out of reach of a phone's browser, and is not in the game.
 
 ## v0.7.0, 31 December 2026
 
