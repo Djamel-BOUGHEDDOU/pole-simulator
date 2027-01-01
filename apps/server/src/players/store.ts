@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { SAVE_SLOTS, type ArenaBoard, type BoutResult, type SaveSlot, type ScoreLine } from '@pole/shared';
 import { DATA } from '../feedback/store.ts';
+import { STUDY_TABLES, giveStudent } from '../study/store.ts';
 
 // No email, no real name, no picture: an account is a fingerprint of the number Google gives, which means nothing anywhere else.
 // Without an account a player is a fingerprint of the random key of their phone.
@@ -38,7 +39,7 @@ export const googleKey = (sub: string) => 'g' + sha('google ' + sub).slice(0, 32
 export function openPlayers(folder = DATA, now: () => number = Date.now) {
   mkdirSync(folder, { recursive: true });
   const db = new DatabaseSync(folder + '/pole.db');
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000;' + TABLES);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000;' + TABLES + STUDY_TABLES);
   const all = (f: () => void) => { db.exec('BEGIN IMMEDIATE'); try { f(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } };
   const SUM = 'SUM(wins) AS wins, SUM(losses) AS losses, SUM(draws) AS draws, SUM(kos) AS kos, SUM(outs) AS outs';
   const line = (r: any): ScoreLine => [r.wins ?? 0, r.losses ?? 0, r.draws ?? 0, r.kos ?? 0, r.outs ?? 0]; // any: a row
@@ -75,6 +76,7 @@ export function openPlayers(folder = DATA, now: () => number = Date.now) {
         db.prepare(`INSERT INTO arena_score (player, week, name, wins, losses, draws, kos, outs) SELECT ?, week, name, wins, losses, draws, kos, outs FROM arena_score WHERE player = ?
           ON CONFLICT DO UPDATE SET name = excluded.name, wins = wins + excluded.wins, losses = losses + excluded.losses, draws = draws + excluded.draws, kos = kos + excluded.kos, outs = outs + excluded.outs`).run(account, phone);
         db.prepare('DELETE FROM arena_score WHERE player = ?').run(phone);
+        giveStudent(db, phone, account);
       });
       return token;
     },
@@ -98,7 +100,7 @@ export function openPlayers(folder = DATA, now: () => number = Date.now) {
       return rev + 1;
     },
     /** Everything about this account, for good. */
-    erase(account: string) { all(() => { for (const [t, c] of [['account_save', 'account'], ['account_session', 'account'], ['arena_score', 'player'], ['account', 'id']]) db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).run(account); }); },
+    erase(account: string) { all(() => { for (const [t, c] of [['account_save', 'account'], ['account_session', 'account'], ['arena_score', 'player'], ['student', 'player'], ['diploma', 'player'], ['account', 'id']]) db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).run(account); }); },
     close() { db.close(); },
   };
 }
