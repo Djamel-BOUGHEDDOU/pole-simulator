@@ -49,7 +49,7 @@ def match(gs,secs,until_=lambda:False,tag=None):
         if gs[0].evaluate(f'!!{V}?.result') and tag and 'result' not in kinds:kinds.add('result');gs[0].wait_for_timeout(400);shot(gs[0],f'{tag}_result')
         gs[0].wait_for_timeout(60)
     return n,kinds
-srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'PORT':str(PORT),'TEST_SPAWN':'-42.5,-45.4','DATA_DIR':DATA},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
+srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'PORT':str(PORT),'FIGHTS':'everywhere','TEST_SPAWN':'-42.5,-45.4','DATA_DIR':DATA},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
 try:
     for _ in range(100):
         try:urllib.request.urlopen(f'http://localhost:{PORT}/',timeout=1);break

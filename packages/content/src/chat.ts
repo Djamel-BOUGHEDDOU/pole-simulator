@@ -8,4 +8,4 @@ export const CHAT_PHRASES: { icon: string; text: string; place?: string }[] = [
 ];
 export const MEET_AT = 'Meet me at {place}';
 /** Places to meet that are not a building. The others come from places/. */
-export const CHAT_SPOT_NAMES = { wolf: 'the Loup-Garou circle', kiosk: 'the kiosk' };
+export const CHAT_SPOT_NAMES = { wolf: 'the Loup-Garou circle', kiosk: 'the kiosk', arena: 'the arena' };

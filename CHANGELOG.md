@@ -8,6 +8,8 @@
 - Report somebody with a reason, for what they said in the voice chat in the last five minutes or for a message. Three people on at least two connections, and that player has the same break. Nobody is told who reported. The owner sees reports and breaks in the inspector and can end a break. A new reason is one line in `packages/content/src/respect.ts`.
 - A name with a bad word becomes "Student".
 
+- The arena, in a clearing in the north next to the wide road: a ring, three stands, flags, lamps at night and a gate. Online, players can hit each other only inside the ring; the server decides. Outside, the punch and kick buttons invite to the arena and show the way. Whoever is knocked out there counts to five and stands up, without an ambulance. The arena is invented, it does not exist on the real campus. Four trees made room. Protocol 18. `FIGHTS=everywhere` on the server brings the old rule back.
+
 ### Fixed
 - Ordinary words were covered: "Niger", "pique-nique", the French "as".
 - A player who is refused, because of an old version or a full campus, is no longer written to the log as a server error.

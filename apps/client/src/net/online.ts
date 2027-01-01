@@ -4,7 +4,8 @@ import TOWN from '@pole/map/town.json';
 import { HOUSES, RESTAURANTS } from '../places.ts';
 import { worldData } from '@pole/map';
 import { device } from './device.ts';
-import { ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
+import { ARENA_WORDS } from '@pole/content';
+import { inArena, ON_BREAK, parseRefusal, type BreakWhy, type RespectNews, restaurantSolids, type MealMsg, type PlatesMsg, onMap, inRoom, airborne, POSTURE, ACT, BUTTONS, HOLD_FOR_BIG, MOVES, type HitButton, type HitNews, type HurtState, type AvatarCode, type LoadReport, type PerfReport, HOLD_TIME, PORT, PROTOCOL_VERSION, ROOM, STEP, createWorld, onFoot, seeded, travel, type BikeState, type RideState, type Rider, type InputMsg, type JoinOptions, type Delivered, type Look, type OrderState, type Pose, type Rand, type Roster, type Self, type Snapshot, type VoiceMsg, type VoiceNews, type Welcome, type WolfMsg, type WolfState, type RaceMsg, type RaceState, type RunMsg, type RunNews, type TableMsg, type TablesNews, type ChatMsg, type ChatNews } from '@pole/shared';
 
 /** A body on screen. Built and animated by the game, moved from here. */
 interface Actor { x: number; z: number; y: number; ry: number; sp: number; jh: number; act?: number; hold?: number; eat?: number; snack?: number; v?: number; sr?: number }
@@ -30,6 +31,8 @@ export interface Hooks {
   delivered(item: string, rider?: Actor): void;
   /** A kick landed. by, to: null when out of sight. hp: what is left. */
   hit(by: Actor | undefined, to: Actor | undefined, hp: number, move: number): void;
+  /** A kick or a punch outside the ring. */
+  invite(): void;
   /** Your own stunt, at once, without waiting for the server. */
   kick(move: number): void;
   voiceChanged(): void;
@@ -251,6 +254,7 @@ export async function netPlay(who: Who, h: Hooks) {
     if (inRoom(cur.z) || cur.bike >= 0 || bench >= 0 || h.racing(welcome.id)) return; // nobody fights inside, on a bike or on a bench
     const t = performance.now();
     if (down || gone || hurt?.[1] || t < cool) return;
+    if (!welcome.brawl && !inArena(cur)) { cool = t + 400; return h.invite(); }
     cool = t + MOVES[move].every * 1000;
     leap = t + MOVES[move].hit * 1000;
     h.kick(move);
@@ -328,7 +332,7 @@ export async function netPlay(who: Who, h: Hooks) {
     },
     get hurt() { return hurt; },
     jump() { if (!hurt?.[1] && bench < 0 && !h.held() && !airborne(w, cur) && !wantJump) { wantJump = true; h.beep(); } },
-    hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < 0 ? 'Waiting for help…' : hurt[2] < 8 ? 'Help is here' : `Help on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
+    hud() { if (hurt?.[1]) h.hud(clock, 'Knocked out', hurt[2] < -1 ? ARENA_WORDS.rise.replace('{s}', String(-2 - hurt[2])) : hurt[2] < 0 ? 'Waiting for help…' : hurt[2] < 8 ? 'Help is here' : `Help on its way: ${hurt[2]} m`); else h.hud(clock, online == 1 ? 'You are alone here' : `${online} players here`, names()); },
     dress(hj: number, av: AvatarCode) { join.hj = hj ? 1 : 0; join.av = av; if (!down) room.send('a', [hj ? 1 : 0, av]); },
     menu() { h.panel('Online', `${online == 1 ? 'Nobody else is online yet.' : `${online} players on campus.`} ${names()}`, 'Back to campus', () => {}); },
     /** For the tests. */

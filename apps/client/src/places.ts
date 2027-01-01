@@ -1,6 +1,6 @@
 import DOORS from '@pole/map/doors.json';
 import { CHAT_SPOT_NAMES } from '@pole/content';
-import { CIRCLE, furnish, openRestaurants, withRestaurants, kioskAt, type Door, type Place, type Restaurant, type RestaurantFile, type Spot, BENCH_SPOTS, chairsOf } from '@pole/shared';
+import { ARENA, CIRCLE, furnish, openRestaurants, withRestaurants, kioskAt, type Door, type Place, type Restaurant, type RestaurantFile, type Spot, BENCH_SPOTS, chairsOf } from '@pole/shared';
 import type { Zone } from './render/zones.ts';
 
 /* Every folder in /places is one building. They are found here by themselves: adding one never changes a shared file. How to: places/README.md */
@@ -37,5 +37,5 @@ export const MEETINGS: Meeting[] = (() => {
   const door = (k: string) => HOUSES.find(d => d.key == k)!, one = [...places.values()].filter(p => p.doors.length == 1).map(p => front(door(p.doors[0]), p.name)).sort((a, b) => a.name.localeCompare(b.name));
   const by = (d: Door) => one.reduce((a, b) => Math.hypot(a.x - d.x, a.z - d.z) < Math.hypot(b.x - d.x, b.z - d.z) ? a : b).name;
   const food = HOUSES.filter(d => d.name == 'Restaurant').map(d => front(d, `${d.name}, ${by(d)}`)).sort((a, b) => a.name.localeCompare(b.name)), k = kioskAt(HOUSES);
-  return [{ key: 'wolf', name: CHAT_SPOT_NAMES.wolf, x: CIRCLE.x, z: CIRCLE.z + CIRCLE.r + 2 }, { key: 'kiosk', name: CHAT_SPOT_NAMES.kiosk, x: k.x + Math.sin(k.ry) * 2.5, z: k.z + Math.cos(k.ry) * 2.5 }, ...one, ...food];
+  return [{ key: 'wolf', name: CHAT_SPOT_NAMES.wolf, x: CIRCLE.x, z: CIRCLE.z + CIRCLE.r + 2 }, { key: 'arena', name: CHAT_SPOT_NAMES.arena, x: ARENA.gate.x, z: ARENA.gate.z + 1.5 }, { key: 'kiosk', name: CHAT_SPOT_NAMES.kiosk, x: k.x + Math.sin(k.ry) * 2.5, z: k.z + Math.cos(k.ry) * 2.5 }, ...one, ...food];
 })();

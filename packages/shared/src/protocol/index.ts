@@ -3,7 +3,7 @@ import type { Plate } from '../sim/restaurant.ts';
 import { SPECIALS, goodSetup, type Special, type WolfSetup, type WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 17;
+export const PROTOCOL_VERSION = 18;
 export const ROOM = 'campus';
 export const PORT = 2567;
 /** The same game over https, which phones ask for before they give the microphone. */
@@ -44,6 +44,7 @@ export type BikeState = [x: number, z: number, ry: number, by: number];
 /** Your order on its way: the rider and how far away, in units. Sent only while there is one. */
 export type OrderState = [rider: number, distance: number];
 /** Your health, only while it is not full. down: knocked out. help: metres to the ambulance or the nurse, -1 while it is not on its way. */
+/** help: metres until somebody helps, -1 when nobody comes yet, -2 and less in the ring: back on your feet in (-2 - help) seconds. */
 export type HurtState = [hp: number, down: 0 | 1, help: number];
 /** 'f' from the phone: the number of a kick in MOVES. The server decides whether it lands. 'f' to everybody near: who hit whom, and the health left. move: BY_BAT when a guard did it, BY_DOG when a dog did. */
 export type HitNews = [by: number, to: number, hp: number, move: number];
@@ -56,7 +57,8 @@ export interface Delivered { item: string; rider: number }
 /** 'm' to every phone, once a second: where each player is, for the map. Whole units. */
 export type Roster = [id: number, name: string, x: number, z: number][];
 /** ticket: secret, only this phone knows it. 'u' to the phone: a new version is waiting, join it with your ticket. */
-export interface Welcome { ticket: string; id: number; seed: number; spawn: [x: number, z: number, ry: number] }
+/** brawl: this server allows fights everywhere, not only in the arena. */
+export interface Welcome { brawl?: 1; ticket: string; id: number; seed: number; spawn: [x: number, z: number, ry: number] }
 
 /** 'g' from the phone, about the Loup-Garou circle. */
 export type WolfMsg = ['join'] | ['leave'] | ['start'] | ['pick', number] | ['setup', WolfSetup];

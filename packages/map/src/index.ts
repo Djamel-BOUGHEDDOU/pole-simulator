@@ -1,4 +1,4 @@
-import { benchSolids, tableSolids, type Grid, type GraphNode, type Pt, type Residence, type Solid } from '@pole/shared';
+import { arenaSolids, cleared, levelArena, benchSolids, tableSolids, type Grid, type GraphNode, type Pt, type Residence, type Solid } from '@pole/shared';
 
 /** The long loop stands alone on purpose: inside decodeGrid, the fast compiler of Node 24.13 (Maglev) sometimes gave the campus the corner of the grid decoded before it. */
 function bytes(base64: string): Uint8Array<ArrayBuffer> {
@@ -27,5 +27,10 @@ export interface Places { spawn: Record<string, [number, number, number]>; peopl
 export const roadLines = (campus: any): Pt[][] => campus.r.filter((q: any) => q.t == 0).map((q: any) => q.p); // any: generated JSON
 
 /** Everything the simulation needs, from the JSON files. The town only gives the heights outside the campus. more: obstacles that do not come from the map, like the restaurants. */
+/** The heights of the campus, as both sides use them. */
+export const campusGround = (campus: any) => levelArena(decodeGrid(campus.h)); // any: generated JSON
+/** The trees that stand in the game. */
+export const campusTrees = (campus: any): Pt[] => campus.t.filter(([x, z]: Pt) => !cleared(x, z)); // any: generated JSON
+
 export const worldData = (campus: any, townHeights: any, solids: any, more: Solid[] = []) => // any: generated JSON, too large to type usefully
-  ({ ground: decodeGrid(campus.h), around: decodeGrid(townHeights), graph: campus.g as GraphNode[], residences: campus.dm as Residence[], solids: [...decodeSolids(solids), ...benchSolids(), ...more, ...tableSolids()] });
+  ({ ground: campusGround(campus), around: decodeGrid(townHeights), graph: campus.g as GraphNode[], residences: campus.dm as Residence[], solids: [...decodeSolids(solids).filter(s => !(s.low && cleared(s.x!, s.z!))), ...arenaSolids(), ...benchSolids(), ...more, ...tableSolids()] });
