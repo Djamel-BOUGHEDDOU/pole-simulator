@@ -6,14 +6,14 @@ import { type Quat, slerp, standing, tilt } from './quat.ts';
 
 /** any: Three.js r128 has no types. */
 interface Tools { T: any; scene: any; part: any; merge: any; box: any; cyl: any; sph: any; height(x: number, z: number): number; ear(): { x: number; z: number }; audio(): AudioContext | null | undefined; far: number; calm: boolean; on(): boolean; /** Layers of fur on a dog: 0 for none. */ fur: number; /** Where the camera is. */ eye(): { x: number; y: number; z: number } }
-export interface DogBody { dog: true; kind: number; x: number; z: number; y: number; ry: number; sp: number; jh: number; act: number; g: any; body: any; head: any; jaw: any; tail: any; legs: any[]; ph: number; barked: number; k: Record<string, number>; lean?: Quat; coat?: { near(far: number): void }; shells: any[] }
+export interface DogBody { dog: true; kind: number; x: number; z: number; y: number; ry: number; sp: number; jh: number; act: number; g: any; body: any; head: any; jaw: any; tail: any; legs: any[]; ph: number; barked: number; k: Record<string, number>; lean?: Quat; coat?: { material: any; near(far: number): void }; shells: any[] }
 
 /** How far a bark is heard, units. */
 const HEARD = 45;
 /** The ground is measured this far on each side of a dog, and its body follows the lean this fast, per second. */
 const PAWS = 0.6, LEAN = 9;
 /** Past this the coat is not drawn: it would make the dog one pixel wider. Units from the camera. */
-const FUR_FAR = 40;
+const FUR_FAR = 20;
 
 export function createDogBodies(k: Tools) {
   const { T, part, box, cyl, sph } = k, dogs: DogBody[] = [], shapes: Record<number, any> = {}, fur = createFur(T, k.fur);
@@ -89,7 +89,7 @@ export function createDogBodies(k: Tools) {
       dogs.push(d);
       return d;
     },
-    remove(d: DogBody) { k.scene.remove(d.g); dogs.splice(dogs.indexOf(d), 1); },
+    remove(d: DogBody) { k.scene.remove(d.g); for (const q of d.shells) fur.drop(q); d.coat?.material.dispose(); dogs.splice(dogs.indexOf(d), 1); },
     step(dt: number, yaw: number) {
       const me = k.ear(), now = performance.now() / 1000;
       for (const d of dogs) {

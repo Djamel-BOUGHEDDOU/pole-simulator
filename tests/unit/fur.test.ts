@@ -104,6 +104,21 @@ test('a coat is one draw: as many copies of the body as there are layers, sharin
   expect(body.attributes.furGroom).toBeUndefined(); // the body itself is left as it was
 });
 
+test('a coat that is given back takes nothing of the body with it', async () => {
+  const T = await three(), body = new T.SphereGeometry(0.3, 8, 6), n = body.attributes.position.count, before = Object.keys(body.attributes).sort(), corners = body.attributes.position, order = body.index;
+  const fur = createFur(T, 5), coat = fur.coat(), shell = fur.shell(body, groom(body.attributes.normal.array, [n], [{ long: 0.07, lay: 0.6 }], [0, -0.35, -1]), 0.07, coat.material);
+  const gone: string[] = []; let forgotten: string[] = [], list: unknown = 0;
+  // what the renderer is told to forget is what the shape still holds at that moment
+  shell.geometry.addEventListener('dispose', () => { gone.push('shape'); forgotten = Object.keys(shell.geometry.attributes).sort(); list = shell.geometry.index; });
+  shell.addEventListener('dispose', () => gone.push('copies'));
+  fur.drop(shell);
+  expect(gone.sort()).toEqual(['copies', 'shape']);
+  expect(forgotten).toEqual(['furGroom', 'furLayer']); // the hair, and not the corners another dog of the same kind is drawn with
+  expect(list).toBeNull();
+  expect(Object.keys(body.attributes).sort()).toEqual(before);
+  expect(body.attributes.position).toBe(corners); expect(body.index).toBe(order);
+});
+
 test('each animal has its own coat, all coats share one program, and far away the hairs close into a smooth coat', async () => {
   const T = await three(), fur = createFur(T, 5), a = fur.coat(), b = fur.coat();
   expect(a.material).not.toBe(b.material);

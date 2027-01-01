@@ -97,5 +97,14 @@ export function createFur(T: any, layers: number) {
       shell.frustumCulled = true; // all copies are in one place
       return shell;
     },
+    /** Gives back what shell() took from the graphics chip. The corners belong to the body, which other animals wear too: they are
+     *  taken out first, so that only the hair is forgotten. */
+    drop(shell: any) {
+      const g = shell.geometry;
+      for (const name of Object.keys(g.attributes)) if (name != 'furGroom' && name != 'furLayer') g.deleteAttribute(name);
+      g.setIndex(null);
+      g.dispose();
+      shell.dispose();
+    },
   };
 }
