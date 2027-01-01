@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createChat, type Chat } from '../../apps/server/src/systems/chat.ts';
-import { mask } from '../../apps/server/src/systems/mask.ts';
-import { CHAT_PHRASES, INSULTS, MEET_AT } from '../../packages/content/src/index.ts';
+import { mask, SPELLINGS } from '../../apps/server/src/systems/mask.ts';
+import { CHAT_PHRASES, MEET_AT } from '../../packages/content/src/index.ts';
 import { CHAT_KEPT, CHAT_MAX, CHAT_SPOTS, cleanChat, createCircle, parseChat, seeded, type ChatLine, type ChatNews } from '../../packages/shared/src/index.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'pole-'));
@@ -25,9 +25,9 @@ describe('what a phone sends', () => {
     expect(cleanChat('\uD83D x')).toBe('x');
   });
   it('is refused when it has another shape', () => {
-    for (const m of [null, 5, 'say', [], ['say'], ['say', 5], ['say', {}], ['say', 'a', 5], ['say', 'a', '../x'], ['say', 'a', 'd0', 1], ['report'], ['report', -1], ['report', 1.5], ['report', '7'], ['remove', 7]]) expect(parseChat(m), JSON.stringify(m)).toBeNull();
+    for (const m of [null, 5, 'say', [], ['say'], ['say', 5], ['say', {}], ['say', 'a', 5], ['say', 'a', '../x'], ['say', 'a', 'd0', 1], ['report'], ['report', -1], ['report', 1.5], ['report', '7'], ['report', 7], ['report', 7, 'No!'], ['remove', 7]]) expect(parseChat(m), JSON.stringify(m)).toBeNull();
     expect(parseChat(['say', 'a', 'd0'])).toEqual(['say', 'a', 'd0']);
-    expect(parseChat(['report', 1798700000000])).toEqual(['report', 1798700000000]);
+    expect(parseChat(['report', 1798700000000, 'words'])).toEqual(['report', 1798700000000, 'words']);
   });
 });
 
@@ -47,7 +47,7 @@ describe('masks', () => {
     for (const t of ['je suis en retard, attends', 'salam khouya labes?', 'وين راكم؟ نتلاقاو قدام المكتبة', 'class at the assembly', 'I passed the assessment', 'كلاس', 'لكس', 'الفاكس', 'زبدة', 'the dogs bite', 'nikon', 'reputed', 'Scunthorpe', 'a b c d']) expect(mask(t), t).toBe(t);
     for (const p of CHAT_PHRASES) expect(mask(p.text)).toBe(p.text);
   });
-  it('every word of the list works', () => { for (const w of INSULTS) expect(mask(w.replace('*', '')).replace(/[* ]/g, ''), w).toBe(''); });
+  it('every word of the list works', () => { for (const w of Object.values(SPELLINGS).flat()) expect(mask(w.replace(/[*!]/g, '')).replace(/[* ]/g, ''), w).toBe(''); });
   it('long nonsense takes no time', () => { const t = performance.now(); for (const s of ['0 ', 'a.', 'a-', '1.', 'ا ', '@']) mask(s.repeat(80)); expect(performance.now() - t).toBeLessThan(200); });
 });
 
@@ -133,8 +133,8 @@ describe('the chat', () => {
     for (const k of ['bad', 'sara', 'omar']) w.enter(k);
     w.say('bad', 'something ugly');
     const id = (w.got.get('sara')!.at(-1)![1] as ChatLine)[0];
-    for (const k of ['sara', 'sara', 'omar', 'bad']) w.chat.message(k, ['report', id]);
-    w.chat.message('sara', ['report', 12345]);
+    for (const k of ['sara', 'sara', 'omar', 'bad']) w.chat.message(k, ['report', id, 'words']);
+    w.chat.message('sara', ['report', 12345, 'words']);
     expect(w.chat.desk().reports).toEqual([{ id, name: 'bad', text: 'something ugly', times: 2, removed: false, muted: false }]);
     expect(w.chat.remove(id)).toBe(true);
     expect(w.got.get('omar')!.at(-1)).toEqual(['gone', id]);

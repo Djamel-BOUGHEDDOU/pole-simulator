@@ -66,13 +66,14 @@ try:
         B.wait_for_timeout(700);check('a changed phone cannot call somebody who is far',B.evaluate('got.length')==0,B.evaluate('got'))
         A.evaluate('game.joy(0,-1)');ok=until(B,V+'.peers.length',25);A.evaluate('game.joy(0,0)');check('coming back connects again',ok and until(B,heard))
         # moderation
-        B.evaluate("window.got=[]");B.click('#micb');B.click('#vlist button:nth-of-type(2)');B.click('#voice .go');B.wait_for_timeout(300)
+        B.evaluate("window.got=[]");B.click('#micb');B.click('#vlist button:nth-of-type(2)');B.click('.rsp [data-why=noise]');B.click('#voice .go');B.wait_for_timeout(300)
         ctx=ssl._create_unverified_context()
         def post(h,url=URL):
             try:return urllib.request.urlopen(urllib.request.Request(url+f'inspector/remove/{a}',method='POST',headers=h),timeout=5,context=ctx if url[4]=='s' else None).status
             except urllib.error.HTTPError as e:return e.code
+        R=lambda:json.loads(urllib.request.urlopen(URL+'inspector/respect',timeout=5).read())['reports']
         D=lambda:json.loads(urllib.request.urlopen(URL+'inspector/data',timeout=5).read())
-        check('a report reaches the inspector',[(r['by'],r['about']) for r in D()['reports']]==[('Bilal','Amina')],D()['reports'])
+        check('a report reaches the inspector',[(r['by'],r['about'],r['where']) for r in R()]==[('Bilal','Amina','voice')],R())
         check('nobody else can remove a player',post({})==403 and post({'x-inspector':'1'},f'https://localhost:{DOOR}/')==404 and A.evaluate(V+'.mic')=='open')
         check('the owner removes a player from the voice chat',post({'x-inspector':'1'})==200 and until(A,f"{V}.banned&&{V}.mic=='off'") and until(B,f'!{V}.peers.length'))
         A.evaluate("game.net.room.send('v',['on',1])");B.wait_for_timeout(700);check('and they stay out',B.evaluate(V+'.peers.length')==0 and next(x for x in D()['players'] if x['id']==a)['voice']=='removed')

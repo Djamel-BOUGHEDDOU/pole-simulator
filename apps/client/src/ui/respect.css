@@ -1,0 +1,9 @@
+/* Reporting somebody, and the short break. Calm colours: nobody is told off here. */
+.rsp{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:#0b1326a6;color:#14213a;font:700 16px/1.45 Nunito,sans-serif}
+.rsp .in{width:min(440px,100%);max-height:94%;overflow-y:auto;touch-action:pan-y;background:#fffdf6;border-radius:24px 24px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+.rsp h2{margin:0;font-size:28px;line-height:1.1}.rsp p{margin:8px 0 0}.rsp button{display:block;width:100%;min-height:50px;margin-top:8px;padding:6px 14px;border:0;border-radius:14px;background:#e6eaf2;color:#14213a;font:900 16px/1.25 Nunito,sans-serif;text-align:start;touch-action:manipulation}
+.rsp button:active{background:#ffe08a}.rsp button.plain{background:none;text-align:center;text-decoration:underline;text-underline-offset:3px}
+.rsp.rest{align-items:center;background:#14506b}.rsp.rest .in{width:min(400px,calc(100% - 28px));border-radius:24px;padding:24px 20px 16px;text-align:center}
+.rsp.rest svg{width:84px;height:84px;display:block;margin:0 auto 8px;fill:none;stroke:#14506b;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round}
+.rsp.rest [lang=ar]{font-size:17px;line-height:1.7}.rsp.rest .time{margin-top:14px;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
+.rsp.rest button{text-align:center}.rsp.rest button.main{background:#19a866;color:#fff}.rsp.rest button.main:disabled{background:#dfe5ea;color:#5a6678}
