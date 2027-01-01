@@ -12,6 +12,7 @@ import { createSky } from './render/sky.ts';
 import { createLampLight, nightOf, slopeAt } from './render/lamps.ts';
 import { createShine } from './render/pbr.ts';
 import { carBody } from './render/car.ts';
+import { groundShade } from './render/ao.ts';
 import { GRADE_GLSL } from './render/tone.ts';
 import { createWind } from './render/wind.ts';
 import { GROUND, createAmbience } from './sound/ambience.ts';
@@ -135,7 +136,7 @@ const groundAt=(x,z)=>{if(inRoom(z))return GROUND.floor;const i=x-HG.x|0,j=z-HG.
 // real metres east/south of the ENSIA pin -> game units
 const M2=p=>p.map(a=>[a[0]/2,a[1]/2]),PT=CAMPUS.pt,EL=(x,z)=>Math.hypot((x+14)/80.5,(z+72.5)/55.5);
 const shape=(g,p)=>{g.beginPath();p.forEach((a,i)=>g[i?'lineTo':'moveTo'](a[0],a[1]));g.closePath()},curve=(g,p)=>{g.beginPath();const n=p.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let q=m(p[n-1],p[0]);g.moveTo(...q);p.forEach((a,i)=>{q=m(a,p[(i+1)%n]);g.quadraticCurveTo(a[0],a[1],q[0],q[1])});g.closePath()};
-let isGreen=()=>false;
+let isGreen=()=>false,shadeGround=()=>{};
 {const W=HX-HG.x,L=HZ-HG.z,K=Math.min(by3(2.7,3.8,5.4),rd.capabilities.maxTextureSize/W),cv=document.createElement('canvas');cv.width=W*K|0;cv.height=L*K|0;const g=cv.getContext('2d');
  // base: Sentinel-2 vegetation index, bare earth -> grass
  {const n=CAMPUS.nv,b=atob(n.d),c=document.createElement('canvas');c.width=n.w;c.height=n.h;const q=c.getContext('2d'),I=q.createImageData(n.w,n.h);for(let i=0;i<b.length;i++){const v=clamp((b.charCodeAt(i)/255-.22)*2.1,0,1),e=[158,122,84],f=[88,116,56];for(let k=0;k<3;k++)I.data[i*4+k]=e[k]+(f[k]-e[k])*v;I.data[i*4+3]=255}q.putImageData(I,0,0);g.fillStyle='#a88a5e';g.fillRect(0,0,cv.width,cv.height);g.imageSmoothingQuality='high';g.scale(K,K);g.translate(-HG.x,-HG.z);g.drawImage(c,-230,-210,n.w*2.5,n.h*2.5)}
@@ -155,6 +156,8 @@ let isGreen=()=>false;
  const t=new T.CanvasTexture(cv);t.anisotropy=8;once(t);
  const mesh=(G,m,uv,skip,dy)=>{const P=[],U=[],I=[];for(let j=0;j<G.nz;j++)for(let i=0;i<G.nx;i++){P.push(G.x+i*G.c,G.v[j*G.nx+i]/100+dy,G.z+j*G.c);if(uv)U.push(i/(G.nx-1),1-j/(G.nz-1))}for(let j=0;j<G.nz-1;j++)for(let i=0;i<G.nx-1;i++){if(skip&&skip(G.x+i*G.c,G.z+j*G.c))continue;const n=j*G.nx+i;I.push(n,n+G.nx,n+1,n+1,n+G.nx,n+G.nx+1)}const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P,3));if(uv)q.setAttribute('uv',new T.Float32BufferAttribute(U,2));q.setIndex(I);q.computeVertexNormals();const k=new T.Mesh(q,m);k.receiveShadow=true;sc.add(k)};
  {const D=g.getImageData(0,0,cv.width,cv.height).data;isGreen=(x,z)=>{const i=((z-HG.z)*K|0)*cv.width+((x-HG.x)*K|0),a=D[i*4],b=D[i*4+1],c=D[i*4+2];return b>a*1.04&&b>c*1.3}}
+ // less light from the sky at the feet of walls and in the yards: rays are cast once, when the buildings stand, and the ground is painted with what they find
+ shadeGround=B=>{const c=2,s=groundShade(B,H,HG.x,HG.z,W,L,c),a=document.createElement('canvas');a.width=s.nx;a.height=s.nz;a.getContext('2d').putImageData(new ImageData(s.rgba,s.nx,s.nz),0,0);g.globalCompositeOperation='multiply';g.drawImage(a,HG.x,HG.z,s.nx*c,s.nz*c);g.globalCompositeOperation='source-over'};
  // outside the campus: the Sentinel-2 image itself, with real roads drawn on top
  const ON=by3(1024,1024,2048),oc=document.createElement('canvas');oc.width=oc.height=ON;const og=oc.getContext('2d'),ot=new T.CanvasTexture(oc);ot.anisotropy=8;og.fillStyle='#9c8a62';og.fillRect(0,0,ON,ON);{const im=new Image();im.onload=()=>{og.setTransform(1,0,0,1,0,0);og.imageSmoothingQuality='high';og.drawImage(im,0,0,ON,ON);const k=ON/1260;og.setTransform(k,0,0,k,620*k,620*k);og.lineCap=og.lineJoin='round';for(const[c,e]of[['#cfc6b4',1.4],['#6b6e74',0]])for(const q of TOWN.r){og.lineWidth=q[0]+e;og.strokeStyle=c;og.beginPath();for(let i=1;i<q.length;i+=2)og[i>1?'lineTo':'moveTo'](q[i],q[i+1]);og.stroke()}for(const b of TOWN.b){og.beginPath();for(let i=1;i<b.length;i+=2)og[i>1?'lineTo':'moveTo'](b[i],b[i+1]);og.closePath();og.strokeStyle='#b8ab94';og.lineWidth=3;og.stroke()}once(ot);ot.needsUpdate=true};im.src=TOWN.img}
  mesh(HG,grain(new T.MeshLambertMaterial({map:t}),.42,.5,.35),1,0,0);mesh(OG,grain(new T.MeshLambertMaterial({map:ot}),.2,.45,.2),1,(x,z)=>x>HG.x&&x+OG.c<HX&&z>HG.z&&z+OG.c<HZ,-.6)}
@@ -240,6 +243,7 @@ for(const b of CAMPUS.b){if(b.k=='dorm')b.h=17;const own=b.k=='aud'||b.k=='lib'|
  for(const p of[b.p,...b.q])p.forEach((a,i)=>{const c=p[(i+1)%p.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]),u=Math.max(L>2.5?1:.12,Math.round(L/3.4)),v=Math.max(1,Math.round(b.h/3.1)),y=b.y+b.h,o=b.y-4,k=-4/b.h*v;W.P.push(a[0],o,a[1],c[0],o,c[1],c[0],y,c[1],a[0],o,a[1],c[0],y,c[1],a[0],y,a[1]);W.U.push(0,k/2,u/2,k/2,u/2,v/2,0,k/2,u/2,v/2,0,v/2);for(const q of[.86,.86,1.08,.86,1.08,1.08])W.C.push(q,q,q);M.push(a[0],y,a[1],c[0],y,c[1],c[0],y+.8,c[1],a[0],y,a[1],c[0],y+.8,c[1],a[0],y+.8,a[1])});
  const V=b.p.map(a=>new T.Vector2(a[0],a[1])),H=b.q.map(q=>q.map(a=>new T.Vector2(a[0],a[1]))),all=[...b.p,...b.q.flat()];for(const t of T.ShapeUtils.triangulateShape(V,H))for(const i of t)roof.push(all[i][0],b.y+b.h+.05,all[i][1]);
  const xs=b.p.map(a=>a[0]),zs=b.p.map(a=>a[1]);b.x=xs.reduce((a,c)=>a+c)/xs.length;b.z=zs.reduce((a,c)=>a+c)/zs.length;addSolid({p:b.p,h:b.h,y:b.y,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs),b})}
+shadeGround(solid.filter(o=>o.b).map(o=>({p:o.p,q:o.b.q,y:o.y,h:o.h})));
 for(const k in wall){build(facade(k),wall[k].P,wall[k].U,1).geometry.setAttribute('color',new T.Float32BufferAttribute(wall[k].C,3));build(two(k=='home'?'#b9a180':'#e3dccd'),rim[k],0,1)}
 // real depth on the walls: floor bands, base, cornice and vertical fins
 {const band=[],fin=[],fin2=[],base=[],ochre=[],greyb=[];for(const b of CAMPUS.b){if(['home','small','sta','lib','aud'].includes(b.k)||b.e=='527117')continue;const rb=RIBBON.includes(b.k);const p=b.p,ar=p.reduce((a,q,i)=>{const n=p[(i+1)%p.length];return a+q[0]*n[1]-n[0]*q[1]},0),sg=ar>0?1:-1,v=Math.max(1,Math.round(b.h/3.1));p.forEach((a,i)=>{const c=p[(i+1)%p.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<2.6)return;const tx=(c[0]-a[0])/L,tz=(c[1]-a[1])/L,nx=tz*sg,nz=-tx*sg;
