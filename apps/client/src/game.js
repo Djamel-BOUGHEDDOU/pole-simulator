@@ -35,6 +35,7 @@ import { createChat } from './ui/chat.ts';
 import { createArena } from './render/arena.ts';
 import { createArenaUi } from './ui/arena.ts';
 import { createBoutUi } from './ui/bout.ts';
+import { enterTakesOffer } from './ui/offer.ts';
 import { createSettings } from './ui/settings.ts';
 import { createSync } from './net/account.ts';
 import { takeBreak } from './ui/respect.ts';
@@ -765,7 +766,8 @@ const keyDown=a=>{if(MOVE[a]){K[MOVE[a]]=1;return}if(mode=='title'||mode=='look'
  if(a=='menu'&&mode=='menu')$('mclose').onclick();else if(mode=='play'&&KEYS[a])KEYS[a]();else if(a=='use'||a=='jump'||a=='punch'){if(mode=='talk')next();else if(mode=='quiz')$('qok').onclick()}};
 const keyUp=a=>{if(MOVE[a])K[MOVE[a]]=0;if(a=='punch'||a=='kick')endP();if(a=='jump')endJ();if(a=='talk'&&voiceUi)voiceUi.press(false)};
 addEventListener('keydown',e=>{K.shift=e.shiftKey;if(e.key=='Escape'){phone.close();controls.close()}});addEventListener('keyup',e=>{K.shift=e.shiftKey});
-const controls=createControls({view:$('view'),touch,down:keyDown,up:keyUp,walking:()=>(mode=='play'||mode=='online')&&!phone.isOpen&&$('panel').hidden&&!(voiceUi&&voiceUi.isOpen),turn(dx,dy){yaw-=dx;pit=clamp(pit+dy*.75,.06,1.2);lookT=1.5}});
+if(!touch)enterTakesOffer(()=>(mode=='play'||mode=='online')&&!phone.isOpen&&$('panel').hidden);
+const controls=createControls({view:$('view'),touch,down:keyDown,up:keyUp,walking:()=>(mode=='play'||mode=='online')&&!phone.isOpen&&$('panel').hidden&&!(voiceUi&&voiceUi.isOpen)&&!boutUi.isOpen,turn(dx,dy){yaw-=dx;pit=clamp(pit+dy*.75,.06,1.2);lookT=1.5}});
 if(SOURCE){$('source').hidden=false;$('source').firstChild.href=SOURCE}
 if(!touch){$('help').hidden=true;$('help').after(controls.guide)}
 const V=$('view'),sk=$('stick');

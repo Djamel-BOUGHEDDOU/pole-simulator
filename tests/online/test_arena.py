@@ -53,6 +53,11 @@ try:
         ali.evaluate('game.joy(0,0)');walk(omar,3,-169,.8,6);walk(ali,3,-166.3,.7);ali.evaluate('game.setYaw(0,.3)');ali.click('#bp');ali.wait_for_timeout(700);check('somebody who only watches is never hit',not omar.evaluate('game.net.hurt'))
         # on the map, and as a place to meet
         check('a place to meet',omar.evaluate("game.MEETINGS.some(m=>m.key=='arena')"));ali.click('#map');ali.wait_for_timeout(500);shot(ali,'map');ali.click('#bigx')
+        # a laptop: the mouse is locked to the camera, Enter presses what is offered
+        l=B[0].new_context(viewport={'width':1366,'height':768}).new_page();l.set_default_timeout(20000);l.on('pageerror',lambda e:errs.append(str(e)[:300]));l.route('**/fonts.*/**',lambda r:r.abort());l.goto(URL+'?q=low');l.wait_for_selector('#play:not([disabled])');l.click('#online');l.click('[data-v=ai]');l.fill('#nick','Lap');l.click('#whogo');l.wait_for_function('game.voiceUi');l.wait_for_timeout(500)
+        if not l.evaluate('game.controls.locked'):l.mouse.click(900,300);l.wait_for_timeout(300)
+        l.keyboard.press('Enter');check('laptop: Enter opens the menu of the fights, the mouse is free',until(l,"!document.querySelector('#boutmenu').hidden&&!game.controls.locked",3));shot(l,'laptop');l.click('#boutmenu .soft');l.wait_for_timeout(300)
+        walk(l,-32,-174,1.5,20);l.keyboard.press('j');check('laptop: the invitation',until(l,"!document.querySelector('#duel').hidden",3));l.keyboard.press('Enter');l.wait_for_timeout(1300);check('laptop: Enter shows the way',l.is_hidden('#duel') and 'arena' in l.inner_text('#goal').lower(),l.inner_text('#goal'))
         logs=''.join(f.read_text(encoding='utf-8') for f in pathlib.Path(DATA,'logs').glob('*'));check('the log knows fights of the ring','"ring":true' in logs)
         check('no page errors',not errs,errs);[b.close() for b in B]
 finally:

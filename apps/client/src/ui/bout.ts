@@ -150,6 +150,8 @@ export function createBoutUi({ T, scene, me, net, idle, face, tone, win, board }
     get fence() { return !running() ? 0 : mine() ? 1 : -1; },
     get held() { return !!mine() && (v!.phase == 'count' || v!.phase == 'pause'); },
     get running() { return running(); },
+    /** A menu or a result is open: the mouse is needed for it. */
+    get isOpen() { return !menu.hidden; },
     get view() { return v; },
     get age() { return performance.now() - at; },
   };
