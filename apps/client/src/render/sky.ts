@@ -78,15 +78,19 @@ export function sunState(up: number) {
   };
 }
 
+/** (1 - e^-x) / x: what is left of the light scattered along the way, when the air of the view and the air of the sun differ by x.
+ *  Written out this way there is no division by that difference: near zero the first terms of the series say the same. */
+const NEAR = 0.02;
+const along = (x: number) => Math.abs(x) <= NEAR ? 1 - x / 2 + x * x / 6 : (1 - Math.exp(-x)) / x;
+
 /** The light that comes from this direction of the sky, before the eye. Both are of length 1, y is up. */
 export function skyLight(d: Vec3, s: Vec3, sun = sunState(s[1])): Vec3 {
-  let m = mass(Math.max(d[1], 0) + HORIZON);
-  if (Math.abs(m - sun.mass) < 0.02) m = sun.mass + 0.02; // the answer divides by this difference
+  const m = mass(Math.max(d[1], 0) + HORIZON);
   const c = d[0] * s[0] + d[1] * s[1] + d[2] * s[2], up = Math.sqrt(Math.max(d[1], 0));
   const warm = sun.low * (0.5 + 0.5 * c), air = 0.75 * (1 + c * c), haze = HAZE * (1 - FORWARD * FORWARD) / Math.pow(1 + FORWARD * FORWARD - 2 * FORWARD * c, 1.5);
   return THROUGH.map((t, i) => {
     const seen = Math.exp(-t * m);
-    const once = (AIR[i] * air + haze) / t * m * (sun.left[i] - seen) / (m - sun.mass) * sun.strength[i] * Math.exp(-OZONE[i] * m);
+    const once = (AIR[i] * air + haze) * m * sun.left[i] * along(t * (m - sun.mass)) * sun.strength[i] * Math.exp(-OZONE[i] * m);
     return once + sun.fill * BLUE[i] * (1 - seen) * (1 + (Math.sqrt(seen) - 1) * warm) + (NIGHT_LOW[i] + (NIGHT_TOP[i] - NIGHT_LOW[i]) * up) * sun.night;
   }) as Vec3;
 }
@@ -108,9 +112,9 @@ export const AIR_GLSL = `uniform vec3 sun,left,strength;uniform vec4 state;
 float mass(float u){return 1.0/(u+0.025*exp(-11.0*u));}
 vec3 air(vec3 d){
 float m=mass(max(d.y,0.0)+${dec(HORIZON)}),c=dot(d,sun);
-if(abs(m-state.x)<0.02)m=state.x+0.02;
-vec3 t=${v3(AIR)}+${dec(HAZE)},seen=exp(-t*m);
-vec3 once=(${v3(AIR)}*(0.75*(1.0+c*c))+${dec(HAZE * (1 - FORWARD * FORWARD))}/pow(${dec(1 + FORWARD * FORWARD)}-${dec(2 * FORWARD)}*c,1.5))/t*m*(left-seen)/(m-state.x)*strength*exp(-${v3(OZONE)}*m);
+vec3 t=${v3(AIR)}+${dec(HAZE)},seen=exp(-t*m),x=t*(m-state.x),near=step(abs(x),vec3(${dec(NEAR)}));
+vec3 along=mix((1.0-exp(-x-near))/(x+near),1.0-x*0.5+x*x/6.0,near);
+vec3 once=(${v3(AIR)}*(0.75*(1.0+c*c))+${dec(HAZE * (1 - FORWARD * FORWARD))}/pow(${dec(1 + FORWARD * FORWARD)}-${dec(2 * FORWARD)}*c,1.5))*m*left*along*strength*exp(-${v3(OZONE)}*m);
 return once+state.y*${v3(BLUE)}*(1.0-seen)*mix(vec3(1.0),sqrt(seen),state.w*(0.5+0.5*c))+mix(${v3(NIGHT_LOW)},${v3(NIGHT_TOP)},sqrt(max(d.y,0.0)))*state.z;}`;
 
 /** The picture of the sky that shiny surfaces reflect holds the light itself, not the colour shown: up to this many times white, in 8 bits. */

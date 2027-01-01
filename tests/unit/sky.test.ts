@@ -83,6 +83,20 @@ test('nothing jumps: not from one minute to the next, not from one degree to the
   }
 });
 
+test('no ring where the view crosses as much air as the sunlight did', () => {
+  // there the light along the view is 0 / 0 on paper. Looked for with steps of a hundredth of a degree, at five heights of the sun
+  for (const minute of [RISE + 25, 520, 600, NOON, SET - 40]) {
+    const s = sunDirection(minute, -1, 1);
+    let last = skyColour([0, 0, 1], s), worst = 0;
+    for (let degrees = 0.01; degrees <= 90; degrees += 0.01) {
+      const a = degrees * Math.PI / 180, now = skyColour([0, Math.sin(a), Math.cos(a)], s);
+      worst = Math.max(worst, ...now.map((v, i) => Math.abs(v - last[i])));
+      last = now;
+    }
+    expect(worst * 255).toBeLessThan(0.25);
+  }
+});
+
 test('clouds take the colour of the light that reaches them', () => {
   const noon = cloudLight(sunHeight(NOON)), dusk = cloudLight(sunHeight(SET - 4)), night = cloudLight(sunHeight(1320));
   expect(Math.max(...noon) / Math.min(...noon)).toBeLessThan(1.25); // white
@@ -95,4 +109,5 @@ test('the shader is written from the same numbers as the function', () => {
   for (const n of [0.0464, 0.108, 0.2648, 0.0098, 0.0282, 0.0013]) expect(AIR_GLSL).toContain(String(n));
   expect(AIR_GLSL).not.toMatch(/[^.\d]\d+[,)*]/); // no whole numbers: a phone refuses them where it expects a decimal
   expect(AIR_GLSL).toContain('vec3 air(vec3 d)');
+  expect(AIR_GLSL).not.toContain('/(m-'); // nothing is divided by a difference of two amounts of air
 });
