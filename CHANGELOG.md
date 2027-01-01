@@ -21,6 +21,8 @@
 - Every colour goes through a film curve (ACES) on its way to the screen: bright things keep their colour instead of burning to white, and nights are dark without being black. On every level.
 - Fewer draws: a bike at its stand is 3 pieces instead of 29, and the soda machines and bins are copies of one model. A view of the esplanade on the lowest level: 222 draws before, 192 now.
 
+- The arena, in a clearing in the north next to the wide road: a ring, three stands, flags, lamps at night and a gate. Online, players can hit each other only inside the ring; the server decides. Outside, the punch and kick buttons invite to the arena and show the way. Whoever is knocked out there counts to five and stands up, without an ambulance. The arena is invented, it does not exist on the real campus. Four trees made room. Protocol 18. `FIGHTS=everywhere` on the server brings the old rule back.
+
 ### Fixed
 - Ordinary words were covered: "Niger", "pique-nique", the French "as".
 - A player who is refused, because of an old version or a full campus, is no longer written to the log as a server error.

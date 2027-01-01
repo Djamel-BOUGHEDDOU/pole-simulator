@@ -13,7 +13,7 @@ export type ChatNo = 'fast' | 'many' | 'same' | 'match' | 'muted' | 'bad';
 /** 'x' to the phone. all: everything there is, instead of what the phone had. no: refused, and seconds to wait. */
 export type ChatNews = ['all', ChatLine[], ChatState] | ['new', ChatLine] | ['gone', number] | ['state', ChatState] | ['no', ChatNo, number];
 /** Places to meet that are not a door. */
-export const CHAT_SPOTS = ['wolf', 'kiosk'] as const;
+export const CHAT_SPOTS = ['wolf', 'kiosk', 'arena'] as const;
 
 /* What joins or colours emoji stays. Control characters, everything that turns the direction round, and everything invisible goes. */
 const HIDDEN = /((?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F])\u200D(?=\p{Extended_Pictographic})|(?<=\p{Emoji})\uFE0F)|[\p{C}\p{Default_Ignorable_Code_Point}\u2800]/gu;

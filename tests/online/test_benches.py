@@ -10,7 +10,7 @@ def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i,flush=True);ok or bad.append(n)
 def serve(spawn): # its own folder: nothing is left over from the server before
     DATA.append(tempfile.mkdtemp(prefix='pole-benches-'))
-    srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'PORT':str(PORT),'TEST_SPAWN':spawn,'DATA_DIR':DATA[-1]},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
+    srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'PORT':str(PORT),'FIGHTS':'everywhere','TEST_SPAWN':spawn,'DATA_DIR':DATA[-1]},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
     for _ in range(100):
         try:urllib.request.urlopen(f'http://localhost:{PORT}/',timeout=1);break
         except Exception:time.sleep(.2)

@@ -26,3 +26,4 @@ export * from './quiz.ts';
 export * from './chat.ts';
 export * from './insults.ts';
 export * from './respect.ts';
+export * from './arena.ts';

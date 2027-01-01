@@ -9,7 +9,7 @@ sys.stdout.reconfigure(encoding='utf-8') # Windows: names of buttons have pictur
 ROOT=pathlib.Path(__file__).resolve().parents[2];PORT=int(os.environ.get('TEST_PORT','2651'));URL=f'http://localhost:{PORT}/?q=low';PARTS=[a for a in sys.argv[1:] if a in('foot','bike','alone')] or['foot','bike','alone'];OUT=([a for a in sys.argv[1:] if a not in PARTS] or [None])[0];DATA=tempfile.mkdtemp(prefix='pole-race-');bad=[]
 def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i,flush=True);ok or bad.append(n)
-srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'PORT':str(PORT),'TEST_SPAWN':'-15,-16.5','DATA_DIR':DATA},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
+srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'PORT':str(PORT),'FIGHTS':'everywhere','TEST_SPAWN':'-15,-16.5','DATA_DIR':DATA},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
 def page(b):
     g=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True).new_page();g.errs=[];g.set_default_timeout(20000);g.on('pageerror',lambda e:g.errs.append(str(e)[:300]))
     g.route('**/fonts.*/**',lambda r:r.abort());g.goto(URL);g.wait_for_selector('#play:not([disabled])');return g

@@ -1,0 +1,5 @@
+#duel{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:3;width:min(330px,calc(100% - 40px));padding:14px 16px 14px;border-radius:18px;background:#14213a;border:3px solid #ffc53a;color:#fff;text-align:center;font:700 15px/1.35 Nunito,sans-serif;box-shadow:0 8px 24px #0008;pointer-events:auto}
+#duel[hidden],#ring[hidden]{display:none}#duel b{display:block;font:400 24px/1.1 "Lilita One",Impact,sans-serif;color:#ffc53a}#duel p{margin:6px 0 10px}
+#duel div{display:flex;gap:8px}#duel button{flex:1;min-height:46px;border-radius:12px;border:0;background:#ff5a1f;color:#fff;font:900 15px Nunito,sans-serif;touch-action:manipulation}#duel button+button{flex:0 0 88px;background:#33415f}
+#ring{position:absolute;left:12px;top:184px;padding:5px 14px;border-radius:14px;background:#d8322a;border:2px solid #fff;color:#fff;font:900 13px/1.3 Nunito,sans-serif;letter-spacing:.04em;white-space:nowrap}
+@media(max-height:560px){#duel{top:12%}}

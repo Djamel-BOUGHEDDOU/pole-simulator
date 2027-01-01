@@ -9,6 +9,7 @@ The owner's decision, because few people are online at once: chill and fights sh
 - **Arcade** is the campus of today: chill, with one arena for fights. Nobody can hit anybody outside it.
 - The arena stands in the north of the map and attracts people. There you organise fights, and each player has a score: knock-outs and times knocked out (K/D), wins, losses.
 - The punch and kick buttons stay everywhere. Outside the arena they only show a message: go to the arena and show us your skills.
+- Step 1, the arena itself and peace everywhere else, was approved and is being built. Step 2, organised fights and scores, comes after.
 - **Simulation** comes later, as described below.
 
 ## First idea: three modes (1 January 2027)
