@@ -3,7 +3,7 @@ import type { Plate } from '../sim/restaurant.ts';
 import { SPECIALS, goodSetup, type Special, type WolfSetup, type WolfView } from '../sim/wolf.ts';
 
 /** Goes up on every change that an older phone would not understand. */
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 export const ROOM = 'campus';
 export const PORT = 2567;
 /** The same game over https, which phones ask for before they give the microphone. */
@@ -20,7 +20,8 @@ export type Gender = 'm' | 'f';
 /** What a phone says when it joins. */
 /** from: the ticket of an earlier visit, to get the same place back after an update or a crash of the server. */
 /** dev: a random key this phone made for itself. It only says that it is the same phone as before. */
-export interface JoinOptions { from?: string; dev?: string; v: number; name: string; g: Gender; sch: School; hj: 0 | 1; av: AvatarCode }
+/** acc: the secret of a phone that is linked to an account. */
+export interface JoinOptions { from?: string; dev?: string; acc?: string; v: number; name: string; g: Gender; sch: School; hj: 0 | 1; av: AvatarCode }
 /** One input: number, direction in thousandths of a radian, stick 0-100, jump 0/1. On a bike the direction is that of the stick, 0 = up. */
 export type InputMsg = [seq: number, a: number, l: number, j: 0 | 1];
 
@@ -46,6 +47,7 @@ export type OrderState = [rider: number, distance: number];
 /** Your health, only while it is not full. down: knocked out. help: metres to the ambulance or the nurse, -1 while it is not on its way. */
 /** help: metres until somebody helps, -1 when nobody comes yet, -2 and less in the ring: back on your feet in (-2 - help) seconds. */
 export type HurtState = [hp: number, down: 0 | 1, help: number];
+/** 'e' from the phone: BoutMsg, about the organised fights in the arena. 'e' to the phone: BoutNews. */
 /** 'f' from the phone: the number of a kick in MOVES. The server decides whether it lands. 'f' to everybody near: who hit whom, and the health left. move: BY_BAT when a guard did it, BY_DOG when a dog did. */
 export type HitNews = [by: number, to: number, hp: number, move: number];
 /** 'n' both ways: the phone's own time, sent back untouched, to measure the ping. 'p' from the phone: PerfReport. 'l': LoadReport. */
@@ -103,5 +105,5 @@ export function parseDress(m: unknown): DressMsg | null {
 
 export function parseJoin(o: any): JoinOptions | null { // any: this is raw text from the network
   if (!o || typeof o != 'object' || !SCHOOLS.includes(o.sch) || (o.g != 'm' && o.g != 'f')) return null;
-  return { ...(typeof o.from == 'string' && /^[\w-]{24}$/.test(o.from) && { from: o.from }), ...(typeof o.dev == 'string' && /^[\w-]{16,40}$/.test(o.dev) && { dev: o.dev }), v: Number(o.v), name: cleanName(o.name), g: o.g, sch: o.sch, hj: o.g == 'f' && o.hj == 1 ? 1 : 0, av: parseAvatar(o.av) ? o.av : packAvatar(newAvatar(() => 0.4, o.g)) };
+  return { ...(typeof o.from == 'string' && /^[\w-]{24}$/.test(o.from) && { from: o.from }), ...(typeof o.dev == 'string' && /^[\w-]{16,40}$/.test(o.dev) && { dev: o.dev }), ...(typeof o.acc == 'string' && /^[\w-]{32}$/.test(o.acc) && { acc: o.acc }), v: Number(o.v), name: cleanName(o.name), g: o.g, sch: o.sch, hj: o.g == 'f' && o.hj == 1 ? 1 : 0, av: parseAvatar(o.av) ? o.av : packAvatar(newAvatar(() => 0.4, o.g)) };
 }

@@ -33,6 +33,6 @@ describe('the arena', () => {
       expect(top, `stand ${a}: ${b.x} ${b.z}`).toBeGreaterThan(1.8);
       expect(inArena(b)).toBe(false);
     }
-    expect(arenaSolids()).toHaveLength(15);
+    expect(arenaSolids(), 'the board of the week is one of them').toHaveLength(16);
   });
 });

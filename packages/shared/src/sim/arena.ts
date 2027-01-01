@@ -11,12 +11,19 @@ export const ARENA = {
   y: 2.8,
   /** The gate, towards the road, and half of its width. */
   gate: { x: 3, z: -167.8, half: 3.3 },
+  /** The board with the best of the week, beside the gate. half: half of its width. */
+  board: { x: 9, z: -167.9, half: 1.9 },
 } as const;
 export const inArena = (p: { x: number; z: number }) => Math.hypot(p.x - ARENA.x, p.z - ARENA.z) < ARENA.r;
 /** The edge holds whoever is pushed, like the ropes of a ring. Out one walks. */
 export function ropes(p: { x: number; z: number }) {
   const dx = p.x - ARENA.x, dz = p.z - ARENA.z, d = Math.hypot(dx, dz), most = ARENA.r - 0.6;
   if (d > most) { p.x = ARENA.x + dx / d * most; p.z = ARENA.z + dz / d * most; }
+}
+/** While a fight is on the ring belongs to the fighters: whoever only watches stays outside. */
+export function keepOut(p: { x: number; z: number }) {
+  const dx = p.x - ARENA.x, dz = p.z - ARENA.z, d = Math.hypot(dx, dz), least = ARENA.r + 0.5;
+  if (d < least) { p.x = ARENA.x + (d ? dx / d : 0) * least; p.z = ARENA.z + (d ? dz / d : -1) * least; }
 }
 /** Seconds on the floor after a knock-out in the ring. No ambulance comes: people get up by themselves. */
 export const COUNT_OUT = 5;
@@ -39,6 +46,7 @@ export const arenaSolids = (): Solid[] => [
   ...STANDS.at.flatMap(a => Array.from({ length: STANDS.rows }, (_, i) => around(rowShape(a, i), (i + 1) * STANDS.step))),
   ...MASTS.map(([x, z]) => post(x, z)),
   ...[-1, 1].map(e => post(ARENA.gate.x + e * ARENA.gate.half, ARENA.gate.z)),
+  around([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([e, f]): Pt => [ARENA.board.x + e * ARENA.board.half, ARENA.board.z + f * 0.25])),
 ];
 
 const FLAT = 12.5, SOFT = 15;

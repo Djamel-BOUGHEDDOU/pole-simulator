@@ -31,7 +31,7 @@ try:
         a=n();g.evaluate('game.joy(0,-1)');g.wait_for_timeout(1500);g.evaluate('game.joy(0,0)');s=n()-a;check('running makes steps',4<=s<=20,s)
         g.wait_for_timeout(300);a=n();g.evaluate('game.doJ()');g.wait_for_timeout(1100);check('landing makes one noise',n()-a==1,n()-a)
         k=g.evaluate("[[-20,-60],[0,990]].map(p=>game.groundAt(...p))");G=g.evaluate("(()=>{const n=[0,0,0];for(let x=-150;x<150;x+=3)for(let z=-150;z<150;z+=3)n[game.groundAt(x,z)]++;return n})()");check('stone, soft ground and road are told apart',min(G)>300,(k,G))
-        g.click('#pause');g.click('[data-amb="0"]');g.click('#mclose');a=n();g.evaluate('game.joy(0,-1)');g.wait_for_timeout(800);g.evaluate('game.joy(0,0)');check('sounds off: silent',n()==a and not g.evaluate('game.ambience.playing'));g.evaluate('game.ambience.toggle()')
+        g.click('#pause');g.click('#setm');g.click('[data-set=sounds] button');g.click('#settings .done');g.click('#mclose');a=n();g.evaluate('game.joy(0,-1)');g.wait_for_timeout(800);g.evaluate('game.joy(0,0)');check('sounds off: silent',n()==a and not g.evaluate('game.ambience.playing'));g.evaluate('game.ambience.toggle()')
         g.evaluate('window.requestAnimationFrame=()=>0');g.evaluate('game.packAll()')
         w=g.evaluate(WAVE,[-20,-57,3,-20,-72,5.5]);check('leaves move in the wind',.003<w<.4,round(w,4)) # the palm trees of the square;w0=g.evaluate(WAVE,[-20,-42,40,-20.1,-42.1,0]);check('the ground does not',w0<.02,round(w0,4))
         if OUT:os.makedirs(OUT,exist_ok=True);g.screenshot(path=OUT+'/wind.png')

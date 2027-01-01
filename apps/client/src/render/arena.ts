@@ -1,5 +1,5 @@
-import { ARENA_WORDS } from '@pole/content';
-import { ARENA, MASTS, STANDS, rowShape } from '@pole/shared';
+import { ARENA_WORDS, BOUT_WORDS } from '@pole/content';
+import { ARENA, MASTS, STANDS, ratio, rowShape, type ArenaBoard } from '@pole/shared';
 
 /* The arena in the clearing in the north: ring, three wooden stands, masts with lamps and flags, and a gate towards the road.
  * Invented for the game: nothing like it stands on the real campus. */
@@ -24,6 +24,18 @@ function sign(g: CanvasRenderingContext2D) {
   g.fillStyle = RED; g.fillRect(0, 0, 1024, 22); g.fillRect(0, 234, 1024, 22);
   g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = GOLD; g.font = '400 150px "Lilita One",Impact,sans-serif'; g.fillText(ARENA_WORDS.gate, 330, 134, 560);
   g.fillStyle = '#fff'; g.font = '900 118px "Noto Kufi Arabic",Tahoma,Arial'; g.fillText(ARENA_WORDS.gateAr, 800, 124, 380);
+}
+
+function best(g: CanvasRenderingContext2D, top: ArenaBoard['top']) {
+  g.fillStyle = INK; g.fillRect(0, 0, 512, 512); g.fillStyle = RED; g.fillRect(0, 0, 512, 78);
+  g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '400 46px "Lilita One",Impact,sans-serif'; g.fillText(BOUT_WORDS.best, 256, 42, 480);
+  g.font = '900 24px Nunito,Arial'; g.fillStyle = '#ffffffb0'; g.textAlign = 'right'; g.fillText(BOUT_WORDS.head[0], 400, 102); g.fillText(BOUT_WORDS.head[1], 494, 102);
+  if (!top.length) { g.textAlign = 'center'; g.fillStyle = GOLD; g.font = '900 34px Nunito,Arial'; g.fillText(BOUT_WORDS.nobody, 256, 290, 470); }
+  top.slice(0, 7).forEach(([name, ...s], i) => {
+    const y = 148 + i * 54;
+    g.fillStyle = i % 2 ? '#1b2b4b' : '#22355a'; g.fillRect(10, y - 25, 492, 50);
+    g.fillStyle = i ? '#fff' : GOLD; g.font = '900 33px Nunito,Arial'; g.textAlign = 'left'; g.fillText(`${i + 1}  ${name}`, 24, y, 290); g.textAlign = 'right'; g.fillText(String(s[0]), 396, y); g.fillText(ratio(s), 492, y);
+  });
 }
 
 export function createArena({ T, scene, part, merge, cyl, box, tex, height, glow, still }: Tools) {
@@ -51,6 +63,12 @@ export function createArena({ T, scene, part, merge, cyl, box, tex, height, glow
   const words = tex(1024, 256, sign), board = new T.MeshLambertMaterial({ map: words, emissive: '#ffffff', emissiveMap: words, emissiveIntensity: 0 });
   for (const back of [0, Math.PI]) { const m = new T.Mesh(new T.PlaneGeometry(G.half * 2 - 0.3, 1.65), board); m.position.set(G.x, gy + 5.5, G.z + (back ? -0.08 : 0.08)); m.rotation.y = back; all.add(m); }
 
+  // the best of the week, on both sides of a board
+  const B = ARENA.board, by = height(B.x, B.z), list = tex(512, 512, g => best(g, [])), sheet = new T.MeshLambertMaterial({ map: list, emissive: '#ffffff', emissiveMap: list, emissiveIntensity: 0 });
+  for (const e of [-1, 1]) L.push(part(box(0.22, 4.6, 0.22), RED, B.x + e * B.half, by + 2.2, B.z));
+  L.push(part(box(B.half * 2, 3.5, 0.16), INK, B.x, by + 2.75, B.z));
+  for (const e of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), sheet); m.position.set(B.x, by + 2.75, B.z + e * 0.1); m.rotation.y = e < 0 ? Math.PI : 0; all.add(m); }
+
   // little flags on ropes from mast to mast
   const P: number[] = [], N: number[] = [], C: number[] = [], colour = new T.Color(), ropes: number[] = [];
   MASTS.forEach(([x, z], k) => {
@@ -69,9 +87,11 @@ export function createArena({ T, scene, part, merge, cyl, box, tex, height, glow
   body.castShadow = body.receiveShadow = true;
   all.add(disc, body, new T.Mesh(merge(lamps), lamp), flags, new T.LineSegments(buffer({ position: ropes }), new T.LineBasicMaterial({ color: INK })));
   scene.add(all);
-  glow.push(lamp, ground, board);
+  glow.push(lamp, ground, board, sheet);
   let time = 0;
   return {
+    /** Writes the best of the week on the board. */
+    board(top: ArenaBoard['top']) { const c = list.image as HTMLCanvasElement, g = c.getContext('2d')!; g.save(); g.setTransform(c.width / 512, 0, 0, c.height / 512, 0, 0); best(g, top); g.restore(); list.needsUpdate = true; },
     /** Once per picture: the flags move in the wind, only when somebody is near enough to see it. */
     step(dt: number, me: { x: number; z: number }) {
       if (still || Math.hypot(me.x - ARENA.x, me.z - ARENA.z) > 60) return;

@@ -1,0 +1,1 @@
+@media(hover:hover) and (pointer:fine){#duel button:first-of-type::after,#boutopen::after,#racejoin b::after,#wolfjoin b::after{content:" (Enter)";font-size:.72em;opacity:.85}}

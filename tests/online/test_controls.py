@@ -9,7 +9,7 @@ def check(n,ok,i=''):
     print('ok  ' if ok else 'FAIL',n,i,flush=True);ok or bad.append(n)
 def shot(g,n):
     if OUT:os.makedirs(OUT,exist_ok=True);g.screenshot(path=f'{OUT}/{n}.png')
-srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'PORT':str(PORT),'DATA_DIR':tempfile.mkdtemp(prefix='pole-')},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
+srv=subprocess.Popen(['node','--import','tsx','src/main.ts'],cwd=ROOT/'apps'/'server',env={**os.environ,'FIGHTS':'everywhere','PORT':str(PORT),'DATA_DIR':tempfile.mkdtemp(prefix='pole-')},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8')
 try:
     for _ in range(60):
         try:urllib.request.urlopen(URL,timeout=1);break

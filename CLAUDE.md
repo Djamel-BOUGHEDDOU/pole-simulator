@@ -104,6 +104,8 @@ python tests/online/test_avatar.py            # looks and usernames, needs pnpm 
 python tests/online/test_perf.py              # FPS display, graphics levels, inspector, needs pnpm build
 python tests/online/test_voice.py             # voices of two players, needs pnpm build. GPU=1 is faster, for every test
 python tests/online/test_arena.py             # the arena: no hits outside, invitation, knock-out inside, needs pnpm build
+python tests/online/test_bout.py              # organised fights, scores and the board, three players, needs pnpm build
+python tests/online/test_settings.py          # settings, graphics, the Google link with a pretend Google, needs pnpm build
 python tests/online/test_fight.py             # kicks, knock-out, ambulance, needs pnpm build
 python tests/online/test_nurses.py             # nurses on bicycles when both ambulances are busy, needs pnpm build
 python tests/online/test_feedback.py          # ideas and bugs, from the game to the inspector, needs pnpm build
