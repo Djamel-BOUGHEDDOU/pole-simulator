@@ -1,4 +1,4 @@
-import { SETTINGS_WORDS as W } from '@pole/content';
+import { APP_WORDS, SETTINGS_WORDS as W } from '@pole/content';
 import { account, accountKey } from '../net/account.ts';
 import './settings.css';
 
@@ -8,6 +8,8 @@ interface Setup {
   graphics: { names: string[]; kept(): number; now: number; pick(i: number): void };
   sounds: Choice; fps: Choice;
   toast(t: string): void;
+  /** The game on the home screen: the button is there only when this browser can do it. */
+  install: { can(): boolean; open(): void };
   /** The phone was linked, or not any more. */
   linked(): void;
 }
@@ -22,7 +24,7 @@ const google = () => (loading ??= new Promise((ok, no) => {
 const node = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 const button = (text: string, f: (b: HTMLButtonElement) => void, cls = '') => { const b = node('button', text, cls) as HTMLButtonElement; b.type = 'button'; b.onclick = () => f(b); return b; };
 
-export function createSettings({ graphics, sounds, fps, toast, linked }: Setup) {
+export function createSettings({ graphics, sounds, fps, toast, linked, install }: Setup) {
   const root = node('div'), box = node('div', '', 'in'), mine = node('section');
   root.id = 'settings'; root.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', W.title);
   root.append(box); document.body.append(root);
@@ -68,7 +70,7 @@ export function createSettings({ graphics, sounds, fps, toast, linked }: Setup) 
   return {
     open(then = () => {}) {
       closed = then;
-      box.replaceChildren(node('h2', W.title), node('h3', W.graphics), node('p', W.restarts), row([W.auto, ...graphics.names], graphics.kept() + 1, i => graphics.pick(i - 1), 'graphics'), node('small', W.now.replace('{level}', graphics.names[graphics.now])),
+      box.replaceChildren(node('h2', W.title), ...(install.can() ? [button('📲 ' + APP_WORDS.title, () => { close(); install.open(); }, 'install')] : []), node('h3', W.graphics), node('p', W.restarts), row([W.auto, ...graphics.names], graphics.kept() + 1, i => graphics.pick(i - 1), 'graphics'), node('small', W.now.replace('{level}', graphics.names[graphics.now])),
         node('h3', W.sounds), row(sounds.names, sounds.on(), sounds.pick, 'sounds'), node('h3', W.fps), row(fps.names, fps.on(), fps.pick, 'fps'), mine, button(W.close, close, 'done'));
       mine.replaceChildren();
       root.hidden = false; box.scrollTop = 0;

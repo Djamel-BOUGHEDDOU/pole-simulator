@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-visual">
 <title>Pole Simulator</title>
+<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#14213a">
+<link rel="icon" type="image/png" sizes="48x48" href="/app/icon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/apple-180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pole Simulator">
 <meta name="claude:search" content="A blocky 3D open-world campus game in the browser. You play a student: go to class or skip it, collect absences, lock on and fight a rival crew, grab, block, hide from guards, skate, run errands and finish five missions. The detailed 3D campus follows the real map of the Abdelhafid Ihaddaden pole: real hill heights, stairs, oval ring road, library, auditorium, five schools and six walled residences. Plays upright on a phone with touch, or with a keyboard. Also: school life simulator, brawler, student sandbox, open-world school game with lock-on fights, a trouble meter, skateboard and errands.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 </head><body>
@@ -14,6 +17,7 @@
 <h3>Your school</h3><div id="slist" role="group" aria-label="School"></div><p id="lives" role="status"></p><button class="go" id="whogo">Start</button></div>
 <div class="card" id="tcard"><button class="go" id="play" disabled>Loading campus…</button><button class="alt" id="fresh" hidden>Start over</button>
 <button class="go live" id="online" hidden>Play online</button>
+<div id="instp"></div>
 <button class="alt" id="setb">Settings</button>
 <button class="alt" id="mus">Tap for music</button><small id="help"></small><small id="source" hidden><a style="color:inherit" target="_blank" rel="noopener">Source code</a>, AGPL-3.0. Built by students, you can join.</small><small>Map data © <a href="https://www.openstreetmap.org/copyright" style="color:inherit">OpenStreetMap contributors</a>. Heights: Copernicus DEM © DLR/Airbus, ESA. Vegetation and surroundings: modified Copernicus Sentinel data 2026.</small></div></section>
 <div id="fade"></div>
